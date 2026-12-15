@@ -1,0 +1,143 @@
+{
+	"stage": 1,
+	"job": "Squire",
+	"characters": [
+		{
+			"id": "sq01",
+			"name": "Ren",
+			"hero": true,
+			"column": 0,
+			"frames": [
+				"01-ren-uniform.tres",
+				"01-ren-level-1.tres"
+			]
+		},
+		{
+			"id": "sq02",
+			"name": "Imani",
+			"hero": false,
+			"column": 1,
+			"frames": [
+				"02-imani-uniform.tres",
+				"02-imani-level-1.tres"
+			]
+		},
+		{
+			"id": "sq03",
+			"name": "Pip",
+			"hero": false,
+			"column": 2,
+			"frames": [
+				"03-pip-uniform.tres",
+				"03-pip-level-1.tres"
+			]
+		},
+		{
+			"id": "sq04",
+			"name": "Lys",
+			"hero": false,
+			"column": 3,
+			"frames": [
+				"04-lys-uniform.tres",
+				"04-lys-level-1.tres"
+			]
+		}
+	],
+	"atlases": {
+		"sprites": {
+			"file": "atlas/sprites.png",
+			"cell": [
+				128,
+				224
+			],
+			"anchor": [
+				64,
+				220
+			],
+			"rows": [
+				"uniform",
+				"level-1"
+			]
+		},
+		"portraits": {
+			"file": "atlas/portraits.png",
+			"cell": [
+				160,
+				160
+			],
+			"rows": [
+				"uniform-neutral",
+				"uniform-joy",
+				"uniform-worry",
+				"level-1-neutral",
+				"level-1-joy",
+				"level-1-worry"
+			]
+		},
+		"bubbles": {
+			"file": "atlas/bubbles.png",
+			"cell": [
+				160,
+				180
+			],
+			"rows": [
+				"uniform-neutral-bubble",
+				"uniform-joy-bubble",
+				"uniform-worry-bubble",
+				"level-1-neutral-bubble",
+				"level-1-joy-bubble",
+				"level-1-worry-bubble"
+			]
+		}
+	},
+	"outfits": {
+		"uniform": [],
+		"level-1": [
+			"squire_vest",
+			"practice_sword",
+			"leather_cuffs",
+			"belt_pouch"
+		]
+	},
+	"rarities": [
+		"Common",
+		"Uncommon",
+		"Rare",
+		"Epic",
+		"Legendary"
+	],
+	"equipment": [
+		{
+			"id": "squire_vest",
+			"name": "Squire vest",
+			"slot": "body",
+			"job": "Squire",
+			"level": 1,
+			"rarity": "Common"
+		},
+		{
+			"id": "practice_sword",
+			"name": "Practice sword",
+			"slot": "weapon",
+			"job": "Squire",
+			"level": 1,
+			"rarity": "Common"
+		},
+		{
+			"id": "leather_cuffs",
+			"name": "Leather cuffs",
+			"slot": "wrists",
+			"job": null,
+			"level": 1,
+			"rarity": "Common"
+		},
+		{
+			"id": "belt_pouch",
+			"name": "Belt pouch",
+			"slot": "accessory",
+			"job": null,
+			"level": 1,
+			"rarity": "Common"
+		}
+	]
+}
