@@ -1,0 +1,35 @@
+{
+  "name": "Broken Causeway",
+  "width": 12,
+  "depth": 9,
+  "heights": [
+    [3, 3, 2, 2, 1, 0, 0, 1, 2, 2, 3, 3],
+    [3, 2, 2, 1, 1, 0, 0, 1, 1, 2, 2, 3],
+    [2, 2, 1, 1, 0, 0, 0, 0, 1, 1, 2, 2],
+    [1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1],
+    [2, 2, 1, 1, 0, 0, 0, 0, 1, 1, 2, 2],
+    [3, 2, 2, 1, 1, 0, 0, 1, 1, 2, 2, 3],
+    [3, 3, 2, 2, 1, 0, 0, 1, 2, 2, 3, 3]
+  ],
+  "terrain": [
+    "xgggfwwfgggx",
+    "ggggfwwfgggg",
+    "gggfwwwwfggg",
+    "ddggwssswggd",
+    "ddsssssssssd",
+    "ddggwssswggd",
+    "gggfwwwwfggg",
+    "ggggfwwfgggg",
+    "xgggfwwfgggx"
+  ],
+  "player_spawns": [[0, 3], [0, 4], [0, 5], [1, 4], [1, 3]],
+  "enemies": [
+    {"unit": "ashfang", "cell": [10, 3]},
+    {"unit": "ashfang", "cell": [10, 5]},
+    {"unit": "brigand", "cell": [11, 4]},
+    {"unit": "brigand_archer", "cell": [11, 1]},
+    {"unit": "hedge_mage", "cell": [11, 7]}
+  ]
+}

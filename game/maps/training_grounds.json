@@ -1,0 +1,32 @@
+{
+  "name": "Training Grounds",
+  "width": 10,
+  "depth": 8,
+  "heights": [
+    [0, 0, 0, 1, 1, 1, 0, 0, 0, 0],
+    [0, 0, 1, 1, 2, 2, 1, 0, 0, 0],
+    [0, 0, 1, 2, 3, 3, 2, 1, 0, 0],
+    [0, 0, 1, 2, 4, 4, 2, 1, 0, 0],
+    [0, 0, 1, 2, 3, 3, 2, 1, 1, 0],
+    [0, 0, 0, 1, 2, 2, 1, 1, 2, 2],
+    [0, 0, 0, 0, 1, 1, 0, 1, 2, 3],
+    [0, 0, 0, 0, 0, 0, 0, 1, 2, 3]
+  ],
+  "terrain": [
+    "ggwggggdgg",
+    "ggwgfggddg",
+    "gwwgsssgdg",
+    "gwgfssssgg",
+    "gwggsssxgg",
+    "wwgggsgggs",
+    "wggfgggggs",
+    "wgggggdgss"
+  ],
+  "player_spawns": [[0, 0], [1, 0], [0, 1], [1, 1], [2, 0]],
+  "enemies": [
+    {"unit": "brigand", "cell": [8, 6]},
+    {"unit": "brigand", "cell": [6, 7]},
+    {"unit": "brigand_archer", "cell": [9, 7]},
+    {"unit": "hedge_mage", "cell": [8, 7]}
+  ]
+}

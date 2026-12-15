@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tactics Studio Art
+GenericName=Game Art Workspace
+Comment=Blender, Krita and a pixel-art editor on their own workspaces
+Exec=@BIN@ art
+Icon=blender
+Terminal=false
+Categories=Graphics;Development;
+Keywords=art;sprites;models;tactics;

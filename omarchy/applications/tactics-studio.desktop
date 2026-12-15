@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=Tactics Studio
+GenericName=Game Development Workspace
+Comment=Godot editor + project terminal for the tactics game
+Exec=@BIN@ dev
+Icon=godot
+Terminal=false
+Categories=Development;Game;
+Keywords=godot;gamedev;tactics;
+Actions=art;all;test;
+
+[Desktop Action art]
+Name=Art tools (Blender, Krita, pixel editor)
+Exec=@BIN@ art
+
+[Desktop Action all]
+Name=Everything
+Exec=@BIN@ all
+
+[Desktop Action test]
+Name=Run tests
+Exec=@BIN@ test

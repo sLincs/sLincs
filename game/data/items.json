@@ -1,0 +1,79 @@
+{
+  "iron_blade": {
+    "name": "Iron Blade",
+    "description": "Plain, reliable sword.",
+    "slot": "weapon",
+    "atk": 4,
+    "def": 0,
+    "mag": 0,
+    "res": 0,
+    "spd": 0,
+    "price": 300
+  },
+  "ash_bow": {
+    "name": "Ash Bow",
+    "description": "Light hunting bow.",
+    "slot": "weapon",
+    "atk": 3,
+    "def": 0,
+    "mag": 0,
+    "res": 0,
+    "spd": 0,
+    "price": 280
+  },
+  "oak_staff": {
+    "name": "Oak Staff",
+    "description": "Focuses magic.",
+    "slot": "weapon",
+    "atk": 1,
+    "def": 0,
+    "mag": 3,
+    "res": 0,
+    "spd": 0,
+    "price": 250
+  },
+  "leather_vest": {
+    "name": "Leather Vest",
+    "description": "Light armor.",
+    "slot": "armor",
+    "atk": 0,
+    "def": 2,
+    "mag": 0,
+    "res": 0,
+    "spd": 0,
+    "price": 150
+  },
+  "chain_coat": {
+    "name": "Chain Coat",
+    "description": "Heavy armor. Slows you down.",
+    "slot": "armor",
+    "atk": 0,
+    "def": 4,
+    "mag": 0,
+    "res": 0,
+    "spd": -1,
+    "price": 450
+  },
+  "swift_boots": {
+    "name": "Swift Boots",
+    "description": "Lighter steps.",
+    "slot": "accessory",
+    "atk": 0,
+    "def": 0,
+    "mag": 0,
+    "res": 0,
+    "spd": 1,
+    "price": 600
+  },
+  "healing_tonic": {
+    "name": "Healing Tonic",
+    "description": "Restores HP. (Item use not built yet.)",
+    "slot": "consumable",
+    "atk": 0,
+    "def": 0,
+    "mag": 0,
+    "res": 0,
+    "spd": 0,
+    "price": 50
+  }
+}

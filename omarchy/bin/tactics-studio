@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Tactics Studio: opens the game-dev workspace layout on Hyprland.
+#   tactics-studio        workspace 1: Godot editor   workspace 2: terminal in the repo
+#   tactics-studio art    workspace 3: Blender        workspace 4: Krita + pixel editor
+#   tactics-studio all    both
+#   tactics-studio test   terminal running the test suite
+set -euo pipefail
+
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/tactics-studio/config"
+# shellcheck source=/dev/null
+[ -f "$CONFIG" ] && . "$CONFIG"
+if [ -z "${PROJECT_DIR:-}" ] || [ ! -d "${PROJECT_DIR:-}/game" ]; then
+  notify-send "Tactics Studio" "Project not found. Run omarchy/install.sh from the repo." 2>/dev/null || true
+  echo "Project not found (PROJECT_DIR=${PROJECT_DIR:-unset}). Run omarchy/install.sh from the repo." >&2
+  exit 1
+fi
+MODE="${1:-dev}"
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+in_hyprland() { have hyprctl && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; }
+
+# launch WORKSPACE CMD...  — start an app on a workspace without stealing focus
+launch() {
+  local ws="$1"; shift
+  if in_hyprland; then
+    local cmd
+    cmd="$(printf '%q ' "$@")"
+    have uwsm && cmd="uwsm app -- $cmd"
+    hyprctl dispatch exec "[workspace $ws silent] $cmd" >/dev/null
+  else
+    setsid -f "$@" >/dev/null 2>&1 < /dev/null
+  fi
+}
+
+# Prints the terminal command plus the flag it needs before a command to run.
+terminal_cmd() {
+  local t
+  for t in xdg-terminal-exec alacritty ghostty kitty foot; do
+    if have "$t"; then
+      case "$t" in
+        alacritty|ghostty) echo "$t -e" ;;
+        *) echo "$t" ;;
+      esac
+      return
+    fi
+  done
+  echo "No terminal emulator found" >&2
+  exit 1
+}
+
+# terminal_in DIR [COMMAND]  — terminal whose shell starts in DIR (optionally running COMMAND)
+terminal_in() {
+  local dir="$1" run="${2:-}" term
+  term="$(terminal_cmd)"
+  if [ -n "$run" ]; then
+    launch "${WS:-2}" sh -c "cd $(printf '%q' "$dir") && exec $term sh -c $(printf '%q' "$run; exec \$SHELL")"
+  else
+    launch "${WS:-2}" sh -c "cd $(printf '%q' "$dir") && exec ${term% -e}"
+  fi
+}
+
+open_dev() {
+  if pgrep -f "godot.*--path $PROJECT_DIR/game" >/dev/null; then
+    echo "Godot is already open for this project"
+  else
+    launch 1 godot --editor --path "$PROJECT_DIR/game"
+  fi
+  WS=2 terminal_in "$PROJECT_DIR"
+}
+
+open_art() {
+  have blender && launch 3 blender
+  have krita && launch 4 krita
+  if have pixelorama; then launch 4 pixelorama
+  elif have libresprite; then launch 4 libresprite
+  fi
+}
+
+case "$MODE" in
+  dev) open_dev ;;
+  art) open_art ;;
+  all) open_dev; open_art ;;
+  test) WS=2 terminal_in "$PROJECT_DIR" "./scripts/test.sh" ;;
+  -h|--help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *) echo "Unknown mode '$MODE' (use dev, art, all or test)" >&2; exit 2 ;;
+esac
+
+if in_hyprland; then
+  case "$MODE" in
+    art) hyprctl dispatch workspace 3 >/dev/null ;;
+    test) hyprctl dispatch workspace 2 >/dev/null ;;
+    *) hyprctl dispatch workspace 1 >/dev/null ;;
+  esac
+fi

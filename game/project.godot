@@ -1,0 +1,26 @@
+; Engine configuration file.
+; Edit through the Godot editor when possible (Project > Project Settings).
+
+config_version=5
+
+[application]
+
+config/name="Tactics Project"
+config/description="Original tactical RPG (working title). Height-grid battles, modern isometric camera."
+run/main_scene="res://scenes/battle.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/tactics_tools/plugin.cfg")
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=2

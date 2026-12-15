@@ -1,0 +1,36 @@
+extends TestCase
+## Guards the real game content: run after any data or map edit.
+
+
+func test_data_is_consistent() -> void:
+	var errors := GameData.load_all().validate()
+	check(errors.is_empty(), "\n      ".join(errors))
+
+
+func test_maps_load_and_validate() -> void:
+	var db := GameData.load_all()
+	var maps := GameData.list_maps()
+	check(maps.size() > 0, "at least one map")
+	for path in maps:
+		var m := BattleMap.load_file(path)
+		check(m != null, "%s loads" % path)
+		if m != null:
+			var errors := m.validate(db)
+			check(errors.is_empty(), "%s: %s" % [path, ", ".join(errors)])
+			check_eq(BattleMap.from_dict(m.to_dict()).to_dict(), m.to_dict(), path + " round-trips")
+
+
+func test_units_build_from_data() -> void:
+	var db := GameData.load_all()
+	for id in db.table("units"):
+		var u := BattleUnit.from_data(db, id)
+		check(u.max_hp > 0 and u.spd > 0 and u.abilities.size() > 0, "%s has hp, speed and abilities" % id)
+
+
+func test_json_files_are_canonical() -> void:
+	var paths := GameData.list_maps()
+	for t in GameData.TABLES:
+		paths.append("%s/%s.json" % [GameData.DATA_DIR, t])
+	for path in paths:
+		var text := FileAccess.get_file_as_string(path)
+		check_eq(text, JsonUtil.pretty(JsonUtil.load_file(path)) + "\n", path + " is formatted (run scripts/format-data.sh)")

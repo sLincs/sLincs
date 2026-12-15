@@ -1,0 +1,59 @@
+# Tactics Project (working title)
+
+An original tactical RPG in the style of classic isometric tactics games, with a modern look: 3D height-grid battlefields, a smooth rotating camera, charge-time turns, and facing and height that matter. Everything here is a starting point. Swap in your own story, characters, items and world.
+
+![Battle prototype](docs/screenshots/battle.png)
+
+## What's in the box
+
+- **Playable battle prototype** (`game/`, Godot 4.8): move, act, rotate (Q/E), zoom, enemy AI, win and lose.
+- **Tactics tab in the Godot editor**, built for this game:
+  - **Map Editor:** paint heights, terrain and spawns on a grid, with a live 3D preview, undo, validation and one-click **Playtest**.
+  - **Game Data:** forms for jobs, abilities, items, units and terrain, with dropdowns for references and validation across all data and maps.
+  - **Balance Lab:** damage and hits-to-KO for any attacker, defender and ability, at every height and facing.
+- **Omarchy workstation installer** (`omarchy/install.sh`): Godot, Blender, Krita, GIMP, Inkscape, LibreSprite, Pixelorama, Blockbench, Material Maker, Audacity, LMMS, OBS, RenderDoc and more. It also adds a **Tactics Studio** launcher that opens Godot and a project terminal on their own Hyprland workspaces.
+- **Agent setup**: `AGENTS.md` (read by Claude, GPT and Qwen), headless tests and an AI-vs-AI smoke battle on every map.
+
+![Map Editor](docs/screenshots/map-editor.png)
+
+## Quick start on Omarchy
+
+```bash
+git clone <this repo> ~/Projects/tactics && cd ~/Projects/tactics
+./omarchy/install.sh            # add --dry-run first to preview; --help for options
+```
+
+Then press **Super+Space**, type **Tactics Studio**, and press Enter. Godot opens on workspace 1 and a terminal in the repo on workspace 2. Click **Tactics** at the top of the editor for the tools. The installer prints the shortcut key it picked; it only uses keys Omarchy hasn't already bound.
+
+Useful options:
+
+- `--with-ollama` installs a local LLM runtime for Qwen (picks CUDA, ROCm or Vulkan from your GPU).
+- `--with-export-templates` adds what you need to build release binaries.
+- `--with-aseprite` builds Aseprite from source.
+- `--uninstall` removes the launcher and shortcut. Packages stay.
+
+## Everyday commands
+
+```bash
+scripts/test.sh                  # all checks (run before committing)
+scripts/play.sh broken_causeway  # play a map
+scripts/format-data.sh           # tidy JSON after hand edits
+```
+
+## Where to change things
+
+- Stats, jobs, abilities, items, characters: **Tactics → Game Data**, or `game/data/*.json`.
+- Maps: **Tactics → Map Editor**, or `game/maps/*.json`.
+- Damage formula and facing and height rules: `game/src/core/combat.gd`.
+- Turn order: `game/src/core/turn_queue.gd`.
+- Battle flow, AI, visuals: `game/src/battle/battle.gd`.
+
+The characters, jobs and maps included now are placeholders to replace.
+
+## Suggested next steps
+
+1. Character sprites (billboarded, 4 directions) to replace the capsules.
+2. Job progression and equipment screens.
+3. A data-driven dialogue and story system (`data/dialogue/`).
+4. World map, party management, save and load.
+5. Hit chance, critical hits and status effects (seeded RNG), plus area abilities.
