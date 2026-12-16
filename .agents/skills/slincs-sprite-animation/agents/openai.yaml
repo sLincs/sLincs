@@ -1,0 +1,4 @@
+interface:
+  display_name: "sLincs · Sprite animation"
+  short_description: "Create and check eight-direction Godot walk cycles"
+  default_prompt: "Use $slincs-sprite-animation to check all Squire walk clips and flag any missing facings or shifting foot anchors."

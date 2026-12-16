@@ -1,0 +1,4 @@
+interface:
+  display_name: "sLincs · Editor tools"
+  short_description: "Build and test native Tactics editor panels"
+  default_prompt: "Use $slincs-editor-tools to trace the requested Tactics tab interaction and check it in the editor."

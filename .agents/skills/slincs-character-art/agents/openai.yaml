@@ -1,0 +1,4 @@
+interface:
+  display_name: "sLincs · Character art"
+  short_description: "Design consistent characters and mouthless portraits"
+  default_prompt: "Use $slincs-character-art to design a Squire appearance and matching dialogue portraits from the approved art."

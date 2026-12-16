@@ -1,0 +1,4 @@
+interface:
+  display_name: "sLincs · Map design"
+  short_description: "Validate height grids, terrain and battle spawns"
+  default_prompt: "Use $slincs-map-design to audit a battle map and explain any deployment or movement issues."

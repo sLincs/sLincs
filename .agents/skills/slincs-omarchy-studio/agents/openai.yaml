@@ -1,0 +1,4 @@
+interface:
+  display_name: "sLincs · Omarchy studio"
+  short_description: "Open and verify the sLincs editor on Omarchy"
+  default_prompt: "Use $slincs-omarchy-studio to open the Squires preview on Omarchy and confirm that the walk is playing."

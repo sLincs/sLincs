@@ -1,0 +1,42 @@
+---
+name: slincs-godot
+description: Start here for any sLincs (Lincs' Crusade of Magic and Vigor) work in Godot. Project orientation, where each kind of change belongs, which sLincs skill to load next, and how to verify with the pinned engine.
+---
+# sLincs project guide
+
+Locate the checkout by `game/project.godot`, `scripts/GODOT_VERSION` and `game/addons/tactics_tools/plugin.cfg`. On Omarchy the usual path is `~/Work/sLincs`. Cloud threads work in their own clone. Confirm the target and current branch before editing. The Squires tab and `game/art/squires/` exist only on branches that include the art work. Read the current `AGENTS.md` at the repo root. Where it disagrees with this skill, follow `AGENTS.md`.
+
+## Choose the owner of the change
+
+- Pure grid rules, movement, charge time, combat and unit construction live in `game/src/core/`. Keep them deterministic, independent of scene nodes and covered by tests. Pass a seeded RandomNumberGenerator when randomness is part of the task.
+- The battle controller and HUD in `game/src/battle/` own input, presentation and turn flow. Terrain shared by the game and editor lives in `game/src/shared/map_builder.gd`.
+- Game Data reads gameplay tables in `game/data/`. Maps live in `game/maps/`. The Squires tab reads a separate art manifest in `game/art/squires/party.json`. Check the requested screen before choosing a file.
+- The editor extension lives in `game/addons/tactics_tools/`. Use typed GDScript, tabs and the surrounding code-built UI patterns. Reserve `@tool` for code that runs in the editor.
+
+## Load the matching skill
+
+- Turn order, movement, facing, height, damage, enemy AI → `slincs-battle-rules`
+- Jobs, abilities, items, units, new schema fields → `slincs-game-data`
+- Battle maps, terrain, spawns → `slincs-map-design`
+- Tactics editor tabs → `slincs-editor-tools`
+- Character looks, outfits, portraits → `slincs-character-art`
+- Walk cycles, SpriteFrames, sprites on the battle grid → `slincs-sprite-animation`
+- Opening the editor on the Omarchy VM → `slincs-omarchy-studio`
+- Engine-level work, genre design, numbers, UI, saves, story, assets, QA, releases and agent handoffs → the general game-dev skills in the same folder: `godot-engineering`, `tactics-rpg-design`, `game-balance`, `godot-game-ui`, `game-save-system`, `game-narrative`, `game-asset-pipeline`, `game-qa`, `godot-export-release` and `ai-team-handoff`. `new-godot-game` spins a new game off this one.
+
+## Prove the result
+
+Check the engine version in `scripts/GODOT_VERSION`. The scripts prefer `GODOT`, then an engine on PATH, then the pinned cache. If needed, use the repository's checksum-verified downloader and select its result explicitly.
+
+```bash
+export GODOT="$(./scripts/get-godot.sh)"
+"$GODOT" --version
+```
+
+Choose the narrowest applicable filter, for example `scripts/test.sh --only=pathfinder`, `--only=content`, `--only=tools` or `--only=squire_preview`. Filters match file and method names. Check that at least one test ran.
+
+For a visible change, exercise the affected view. On a machine without a screen, capture frames as described in `game-qa`. Before a project commit, run `scripts/test.sh` once for import, tests and a simulated battle on every map. Read each outcome. A draw can complete a simulation. Review the diff, include relevant script UIDs and import metadata, and keep `game/.godot/` out of Git.
+
+## Keep these skills true
+
+Project skills live in `.agents/skills/`, and `.claude/skills` links there, so Claude and GPT read the same files in Local and Cloud threads. `slincs-*` skills are specific to this game. The others are a general game-dev toolkit that `new-godot-game` copies into new games. When a change alters something a skill states, update that skill in the same commit. That covers file paths, rules, commands, limits and art specs. Keep each SKILL.md short. Move long detail into a `references/` file next to it.
