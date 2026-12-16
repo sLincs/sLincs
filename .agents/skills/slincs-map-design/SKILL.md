@@ -10,7 +10,7 @@ Start from one relevant file in `game/maps/`. State the intended tactical decisi
 
 - Each cell is `[x, z]`. Arrays and terrain strings are indexed by row Z then column X. Each of `heights` and `terrain` has exactly `depth` rows of `width` entries. Check the raw input before loading. `BattleMap.from_dict` fills omissions and the setters clamp values.
 - Use the current limits in `game/src/core/battle_map.gd` and single-character terrain keys in `game/data/terrain.json`. Check actual walkability and move cost. The shared `MapBuilder.cell_to_world` places feet at the tile top.
-- Keep player spawns and enemy cells disjoint, in bounds and walkable. Enemy records use `unit` and `cell`. Confirm that enemy IDs point to the intended team. The number and order of player cells determine who deploys.
+- Keep player spawns and enemy cells disjoint, in bounds and walkable. Enemy records use `unit` and `cell`. Confirm that enemy IDs point to the intended team. The number and order of player cells determine who deploys: the battle file's `party` in order, or for a plain map skirmish the player units in table order.
 - Inspect entry lanes from both sides with representative units. A legal spawn can still be isolated by height. Check turn-one range, staging space and routes around allies. Allow intentional isolation when the encounter calls for it.
 
 ## Validate
@@ -25,4 +25,6 @@ engine="$(./scripts/get-godot.sh)" || exit 1
 "$engine" --headless --path game --script "$skill/scripts/check_map.gd" -- res://maps/training_grounds.json
 ```
 
-Review warnings about team choice or deployment capacity. For hand edits use the project formatter with care because it rewrites every data and map file. Run `scripts/test.sh --only=content` and play the target via `scripts/play.sh training_grounds` with its actual stem. A pending Map Editor Playtest file (`game/.godot/tactics_playtest.cfg`) overrides `--map` once, so check the printed `Battle map:` line before trusting a run. In Map Editor compare paint, undo, save, reopen and Playtest when relevant. To see the map without a screen, capture frames as described in `game-qa`.
+Review warnings about team choice or deployment capacity. For hand edits use the project formatter with care because it rewrites every data, map and battle file. Run `scripts/test.sh --only=content` and play the target via `scripts/play.sh training_grounds` with its actual stem. `play.sh` prefers `game/battles/<stem>.json` over `game/maps/<stem>.json`, and with no argument plays the opening battle. A pending Map Editor Playtest file (`game/.godot/tactics_playtest.cfg`) overrides `--map` and `--battle` once, so check the printed `Battle map:` (plain map) or `Battle:` (battle file) line before trusting a run.
+
+A story battle in `game/battles/` points at a map and adds the party, damage rules and events (format at the top of `game/src/core/battle_state.gd`). Moving spawns or enemies changes its story tests, so also run `scripts/test.sh --only=opening_battle` after editing `forest_road`. In Map Editor compare paint, undo, save, reopen and Playtest when relevant. To see the map without a screen, capture frames as described in `game-qa`.

@@ -1,8 +1,9 @@
 @tool
 class_name Combat
 extends RefCounted
-## Damage and range rules. Deterministic on purpose so balance is testable.
-## Add hit chance / crits on top of compute() later, behind a seeded RNG.
+## Damage and range rules. compute() is the deterministic stat formula.
+## forecast() adds hit chance, damage spread and critical hits from a battle's scripted
+## rules (battles/*.json "rules"); roll() resolves a forecast with a seeded RNG.
 
 const HEIGHT_BONUS_PER_STEP := 0.1
 const MAX_HEIGHT_BONUS := 0.3
@@ -61,3 +62,105 @@ static func apply(attacker: BattleUnit, defender: BattleUnit, ability: Dictionar
 	else:
 		defender.hp = maxi(0, defender.hp - amount)
 	return defender.hp - before
+
+
+## What an ability will do to a target, before any dice: the numbers the HUD shows and the AI scores.
+## rules: scripted damage rules from a battle file; the first matching rule wins. A rule can set
+## "hit" (0-100), "pct" ([min, max] damage as % of the target's max HP), "crit" (chance 0-100),
+## "crit_pct" and a "note" for the forecast. An ordinary hit always stays below crit_pct's amount.
+## Without a rule, damage comes from compute().
+static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, ability: Dictionary, rules: Array = []) -> Dictionary:
+	var kind := str(ability.get("kind", "physical"))
+	var f := {
+		"kind": kind, "hit": 100, "min": 0, "max": 0, "crit": 0, "crit_amount": 0, "note": "",
+		"friendly": attacker != target and not attacker.is_enemy_of(target),
+	}
+	match kind:
+		"heal":
+			f["min"] = compute(attacker, target, ability)
+		"revive":
+			f["min"] = maxi(1, roundi(target.max_hp * float(ability.get("power", 0.5))))
+		"guard":
+			pass
+		_:
+			f["min"] = compute_on_map(map, attacker, target, ability)
+			var rule := match_rule(rules, attacker, target)
+			if not rule.is_empty():
+				f.hit = clampi(int(rule.get("hit", 100)), 0, 100)
+				var pct: Array = rule.get("pct", [])
+				if pct.size() > 0:
+					f["min"] = percent_of(target.max_hp, float(pct[0]))
+					f["max"] = percent_of(target.max_hp, float(pct[pct.size() - 1]))
+				f.crit = clampi(int(rule.get("crit", 0)), 0, 100)
+				if rule.has("crit_pct"):
+					f.crit_amount = percent_of(target.max_hp, float(rule.crit_pct))
+					if f.crit_amount > f["min"]:  # rounding must not let an ordinary hit equal a critical
+						f["max"] = mini(int(f["max"]), f.crit_amount - 1)
+				f.note = str(rule.get("note", ""))
+	f["max"] = maxi(int(f["max"]), int(f["min"]))
+	if f.crit > 0 and f.crit_amount <= 0:
+		f.crit_amount = f["max"]
+	if target.guarding and (kind == "physical" or kind == "magical"):
+		for k in ["min", "max", "crit_amount"]:
+			if int(f[k]) > 0:
+				f[k] = maxi(1, floori(float(f[k]) / 2.0))
+	return f
+
+
+## Resolves a forecast: {"hit": bool, "crit": bool, "amount": int}. Draws from rng only when
+## the outcome is actually uncertain, so scripted 0% and 100% results never consume rolls.
+static func roll(f: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var hit_chance := int(f.get("hit", 100))
+	var hit := hit_chance >= 100 or (hit_chance > 0 and rng.randi_range(1, 100) <= hit_chance)
+	if not hit:
+		return {"hit": false, "crit": false, "amount": 0}
+	var crit_chance := int(f.get("crit", 0))
+	var crit := crit_chance >= 100 or (crit_chance > 0 and rng.randi_range(1, 100) <= crit_chance)
+	var amount := int(f.get("min", 0))
+	if crit:
+		amount = int(f.crit_amount)
+	elif int(f["max"]) > amount:
+		amount = rng.randi_range(amount, int(f["max"]))
+	return {"hit": true, "crit": crit, "amount": amount}
+
+
+## Chance (0.0-1.0) that a forecast knocks out a target that has `hp` left.
+static func ko_chance(f: Dictionary, hp: int) -> float:
+	var str_kind := str(f.get("kind", "physical"))
+	if str_kind != "physical" and str_kind != "magical":
+		return 0.0
+	var lo := int(f.get("min", 0))
+	var hi := int(f["max"])
+	var normal := clampf(float(hi - maxi(lo, hp) + 1) / float(hi - lo + 1), 0.0, 1.0)
+	var crit := float(f.get("crit", 0)) / 100.0
+	var crit_ko := 1.0 if int(f.get("crit_amount", 0)) >= hp else 0.0
+	return float(f.get("hit", 100)) / 100.0 * (crit * crit_ko + (1.0 - crit) * normal)
+
+
+## The first rule whose "attacker" and "target" selectors match. Selectors: a unit id from
+## data/units.json, a job id, "any", or (target only) "ally" / "enemy" relative to the attacker.
+## An optional "wielding" item id also requires the attacker to have that item equipped.
+static func match_rule(rules: Array, attacker: BattleUnit, target: BattleUnit) -> Dictionary:
+	for r in rules:
+		if not r is Dictionary:
+			continue
+		if r.has("wielding") and not attacker.equipment.has(str(r.wielding)):
+			continue
+		if _selects(str(r.get("attacker", "any")), attacker, null) and _selects(str(r.get("target", "any")), target, attacker):
+			return r
+	return {}
+
+
+static func percent_of(max_hp: int, pct: float) -> int:
+	return maxi(1, roundi(max_hp * pct / 100.0))
+
+
+static func _selects(selector: String, u: BattleUnit, relative_to: BattleUnit) -> bool:
+	match selector:
+		"any":
+			return true
+		"ally":
+			return relative_to != null and u != relative_to and not u.is_enemy_of(relative_to)
+		"enemy":
+			return relative_to != null and u.is_enemy_of(relative_to)
+	return selector == u.data_id or selector == u.job

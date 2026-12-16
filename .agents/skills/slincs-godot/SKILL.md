@@ -10,12 +10,12 @@ Locate the checkout by `game/project.godot`, `scripts/GODOT_VERSION` and `game/a
 
 - Pure grid rules, movement, charge time, combat and unit construction live in `game/src/core/`. Keep them deterministic, independent of scene nodes and covered by tests. Pass a seeded RandomNumberGenerator when randomness is part of the task.
 - The battle controller and HUD in `game/src/battle/` own input, presentation and turn flow. Terrain shared by the game and editor lives in `game/src/shared/map_builder.gd`.
-- Game Data reads gameplay tables in `game/data/`. Maps live in `game/maps/`. The Squires tab reads a separate art manifest in `game/art/squires/party.json`. Check the requested screen before choosing a file.
+- Game Data reads gameplay tables in `game/data/`. Maps live in `game/maps/`. Story battles (party, scripted damage, dialogue) live in `game/battles/`. The Squires tab reads a separate art manifest in `game/art/squires/party.json`. Check the requested screen before choosing a file.
 - The editor extension lives in `game/addons/tactics_tools/`. Use typed GDScript, tabs and the surrounding code-built UI patterns. Reserve `@tool` for code that runs in the editor.
 
 ## Load the matching skill
 
-- Turn order, movement, facing, height, damage, enemy AI → `slincs-battle-rules`
+- Turn order, movement, facing, height, damage, knockouts, battle events, AI → `slincs-battle-rules`
 - Jobs, abilities, items, units, new schema fields → `slincs-game-data`
 - Battle maps, terrain, spawns → `slincs-map-design`
 - Tactics editor tabs → `slincs-editor-tools`
@@ -35,7 +35,7 @@ export GODOT="$(./scripts/get-godot.sh)"
 
 Choose the narrowest applicable filter, for example `scripts/test.sh --only=pathfinder`, `--only=content`, `--only=tools` or `--only=squire_preview`. Filters match file and method names. Check that at least one test ran.
 
-For a visible change, exercise the affected view. On a machine without a screen, capture frames as described in `game-qa`. Before a project commit, run `scripts/test.sh` once for import, tests and a simulated battle on every map. Read each outcome. A draw can complete a simulation. Review the diff, include relevant script UIDs and import metadata, and keep `game/.godot/` out of Git.
+For a visible change, exercise the affected view. On a machine without a screen, capture frames as described in `game-qa`. Before a project commit, run `scripts/test.sh` once for import, tests and a simulated battle on every map and battle file. Read each outcome. A draw can complete a simulation. Review the diff, include relevant script UIDs and import metadata, and keep `game/.godot/` out of Git.
 
 ## Keep these skills true
 

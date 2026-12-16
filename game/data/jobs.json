@@ -11,7 +11,9 @@
     "spd": 6,
     "move": 4,
     "jump": 2,
-    "abilities": ["strike", "shield_bash"]
+    "move_pattern": "free",
+    "attack": "strike",
+    "abilities": ["shield_bash"]
   },
   "ranger": {
     "name": "Ranger",
@@ -25,7 +27,9 @@
     "spd": 8,
     "move": 4,
     "jump": 3,
-    "abilities": ["quick_shot", "aimed_shot"]
+    "move_pattern": "free",
+    "attack": "quick_shot",
+    "abilities": ["aimed_shot"]
   },
   "arcanist": {
     "name": "Arcanist",
@@ -39,7 +43,9 @@
     "spd": 6,
     "move": 3,
     "jump": 2,
-    "abilities": ["strike", "ember", "frost_lance"]
+    "move_pattern": "free",
+    "attack": "strike",
+    "abilities": ["ember", "frost_lance"]
   },
   "mender": {
     "name": "Mender",
@@ -53,7 +59,9 @@
     "spd": 7,
     "move": 4,
     "jump": 2,
-    "abilities": ["strike", "mend"]
+    "move_pattern": "free",
+    "attack": "strike",
+    "abilities": ["mend"]
   },
   "skirmisher": {
     "name": "Skirmisher",
@@ -67,7 +75,9 @@
     "spd": 10,
     "move": 5,
     "jump": 3,
-    "abilities": ["strike", "twin_cut"]
+    "move_pattern": "free",
+    "attack": "strike",
+    "abilities": ["twin_cut"]
   },
   "beast": {
     "name": "Beast",
@@ -81,6 +91,65 @@
     "spd": 9,
     "move": 5,
     "jump": 3,
-    "abilities": ["bite"]
+    "move_pattern": "free",
+    "attack": "bite",
+    "abilities": []
+  },
+  "squire": {
+    "name": "Squire",
+    "description": "A knight in training. At first moves only in straight lines and swings at one adjacent tile.",
+    "hp": 40,
+    "mp": 8,
+    "atk": 6,
+    "def": 5,
+    "mag": 3,
+    "res": 4,
+    "spd": 6,
+    "move": 2,
+    "jump": 1,
+    "move_pattern": "line",
+    "attack": "strike",
+    "abilities": []
+  },
+  "white_knight": {
+    "name": "White Knight",
+    "description": "Holy sword and shield. Guards allies, mends wounds and brings back the fallen.",
+    "hp": 52,
+    "mp": 20,
+    "atk": 9,
+    "def": 9,
+    "mag": 6,
+    "res": 7,
+    "spd": 6,
+    "move": 4,
+    "jump": 2,
+    "move_pattern": "free",
+    "attack": "strike",
+    "abilities": [
+      "radiant_cleave",
+      "dawn_lance",
+      "mending_light",
+      "second_dawn",
+      "verdict",
+      "sanctuary",
+      "bulwark",
+      "shield_bash"
+    ]
+  },
+  "goblin": {
+    "name": "Goblin",
+    "description": "Small, quick and nimble. Leaps up ledges a Squire has to walk around.",
+    "hp": 36,
+    "mp": 0,
+    "atk": 7,
+    "def": 4,
+    "mag": 2,
+    "res": 3,
+    "spd": 6,
+    "move": 3,
+    "jump": 2,
+    "move_pattern": "line",
+    "attack": "strike",
+    "abilities": []
   }
 }

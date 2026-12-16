@@ -6,7 +6,7 @@ An original tactical RPG in the style of classic isometric tactics games, with a
 
 ## What's in the box
 
-- **Playable battle prototype** (`game/`, Godot 4.8): move, act, rotate (Q/E), zoom, enemy AI, win and lose.
+- **Playable opening battle** (`game/`, Godot 4.8): four Lv 1 squires ambushed by goblins on a forest road, with dialogue, friendly fire, knockout countdowns and a Lv 50 White Knight ally. Move, act, rotate (Q/E), zoom, enemy AI, win and lose.
 - **Tactics tab in the Godot editor**, built for this game:
   - **Map Editor:** paint heights, terrain and spawns on a grid, with a live 3D preview, undo, validation and one-click **Playtest**.
   - **Game Data:** forms for jobs, abilities, items, units and terrain, with dropdowns for references and validation across all data and maps.
@@ -36,7 +36,8 @@ Useful options:
 
 ```bash
 scripts/test.sh                  # all checks (run before committing)
-scripts/play.sh broken_causeway  # play a map
+scripts/play.sh                  # play the opening battle
+scripts/play.sh broken_causeway  # play a map as a plain skirmish
 scripts/format-data.sh           # tidy JSON after hand edits
 ```
 
@@ -44,9 +45,11 @@ scripts/format-data.sh           # tidy JSON after hand edits
 
 - Stats, jobs, abilities, items, characters: **Tactics → Game Data**, or `game/data/*.json`.
 - Maps: **Tactics → Map Editor**, or `game/maps/*.json`.
+- Story battles (party, scripted damage, dialogue): `game/battles/*.json`, format in `game/src/core/battle_state.gd`.
 - Damage formula and facing and height rules: `game/src/core/combat.gd`.
 - Turn order: `game/src/core/turn_queue.gd`.
-- Battle flow, AI, visuals: `game/src/battle/battle.gd`.
+- Battle rules and AI: `game/src/core/battle_state.gd`, `game/src/core/battle_ai.gd`.
+- Battle flow and visuals: `game/src/battle/battle.gd`.
 
 The characters, jobs and maps included now are placeholders to replace.
 
@@ -54,6 +57,6 @@ The characters, jobs and maps included now are placeholders to replace.
 
 1. Character sprites (billboarded, 4 directions) to replace the capsules.
 2. Job progression and equipment screens.
-3. A data-driven dialogue and story system (`data/dialogue/`).
+3. Story scenes outside battle (battle dialogue already lives in `game/battles/`).
 4. World map, party management, save and load.
-5. Hit chance, critical hits and status effects (seeded RNG), plus area abilities.
+5. Status effects and area abilities (hit chance and critical hits exist in battle rules).

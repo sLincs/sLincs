@@ -166,7 +166,10 @@ func _field_editor(rec: Dictionary, field: String, fallback: Variant) -> Control
 	if enums.has(field):
 		return _choice(rec, field, enums[field], false)
 	if refs.has(field) and value is String:
-		return _choice(rec, field, db.table(refs[field]).keys(), true)
+		var ids: Array = db.table(refs[field]).keys()
+		if GameData.is_optional_ref(_table, field):
+			ids.push_front("")
+		return _choice(rec, field, ids, true)
 	if refs.has(field) and value is Array:
 		return _id_list(rec, field, db.table(refs[field]).keys())
 	match typeof(value):

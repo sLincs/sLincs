@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck source-path=SCRIPTDIR
-# Rewrites data/*.json and maps/*.json in the canonical format the editor tools use.
+# Rewrites data/*.json, maps/*.json and battles/*.json in the canonical format the editor tools use.
 # Run after hand-editing JSON; tests fail on unformatted files.
 set -euo pipefail
 # shellcheck source=godot-env.sh

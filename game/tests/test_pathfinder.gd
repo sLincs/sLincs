@@ -32,3 +32,23 @@ func test_blocked_cells_and_path() -> void:
 	check_eq(path[0], Vector2i(0, 0))
 	check_eq(path[path.size() - 1], Vector2i(2, 0))
 	check(Pathfinder.path_to(reach, Vector2i(1, 0)).is_empty(), "blocked cell has no path")
+
+
+func test_line_movement_goes_straight_only() -> void:
+	var m := make_map(["00000", "00000", "00000", "00000", "00000"])
+	var reach := Pathfinder.reachable_line(m, TERRAIN, Vector2i(2, 2), 2, 1)
+	check_eq(reach.size(), 9, "start + 2 tiles in each of 4 directions")
+	check(not reach.has(Vector2i(3, 3)), "no turning corners")
+	check_eq(Pathfinder.path_to(reach, Vector2i(2, 0)), [Vector2i(2, 2), Vector2i(2, 1), Vector2i(2, 0)])
+
+
+func test_line_movement_stops_at_obstacles() -> void:
+	var m := make_map(["00200", "00000", "00000"], ["ggggg", "gggxg", "gwggg"])
+	var reach := Pathfinder.reachable_line(m, TERRAIN, Vector2i(2, 1), 2, 1, {Vector2i(1, 1): true})
+	check(not reach.has(Vector2i(2, 0)), "a 2-step rise stops jump 1")
+	check(not reach.has(Vector2i(3, 1)), "rock stops the line")
+	check(not reach.has(Vector2i(0, 1)), "can't pass a blocked cell")
+	check(reach.has(Vector2i(2, 2)), "one step down is fine")
+	check(Pathfinder.reachable_line(m, TERRAIN, Vector2i(2, 1), 2, 2).has(Vector2i(2, 0)), "jump 2 climbs it")
+	var water := Pathfinder.reachable_line(m, TERRAIN, Vector2i(0, 2), 2, 1)
+	check(water.has(Vector2i(1, 2)) and not water.has(Vector2i(2, 2)), "shallows cost 2 of the 2 move points")

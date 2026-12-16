@@ -8,6 +8,7 @@ extends RefCounted
 
 const DATA_DIR := "res://data"
 const MAP_DIR := "res://maps"
+const BATTLE_DIR := "res://battles"
 const TABLES: PackedStringArray = ["terrain", "jobs", "abilities", "items", "units"]
 
 ## Field -> default value. The type of the default is the type the field must have.
@@ -16,29 +17,44 @@ const SCHEMA := {
 	"jobs": {
 		"name": "", "description": "",
 		"hp": 30, "mp": 10, "atk": 5, "def": 5, "mag": 5, "res": 5, "spd": 6,
-		"move": 4, "jump": 2, "abilities": [],
+		"move": 4, "jump": 2, "move_pattern": "free", "attack": "strike", "abilities": [],
 	},
 	"abilities": {
-		"name": "", "description": "", "kind": "physical", "target": "enemy",
-		"power": 1.0, "range": 1, "min_range": 1, "vertical": 2, "mp_cost": 0,
+		"name": "", "description": "", "kind": "physical", "target": "enemy", "menu": "skill",
+		"power": 1.0, "range": 1, "min_range": 1, "vertical": 2, "mp_cost": 0, "unlock_level": 1,
 	},
 	"items": {
-		"name": "", "description": "", "slot": "weapon",
-		"atk": 0, "def": 0, "mag": 0, "res": 0, "spd": 0, "price": 0,
+		"name": "", "description": "", "slot": "weapon", "rarity": "common", "level": 1,
+		"atk": 0, "def": 0, "mag": 0, "res": 0, "spd": 0, "price": 0, "ability": "",
 	},
-	"units": {"name": "", "team": "player", "job": "", "level": 1, "equipment": []},
+	"units": {
+		"name": "", "team": "player", "job": "", "level": 1, "equipment": [],
+		"special": false, "ai_controlled": false,
+	},
 }
 
 ## Fields that hold ids from another table (a string or an array of strings).
 const REFS := {
-	"jobs": {"abilities": "abilities"},
+	"jobs": {"attack": "abilities", "abilities": "abilities"},
+	"items": {"ability": "abilities"},
 	"units": {"job": "jobs", "equipment": "items"},
 }
 
+## Reference fields that may be left empty ("" means none).
+const OPTIONAL_REFS := {"items": ["ability"]}
+
 ## Fields limited to a fixed set of values.
 const ENUMS := {
-	"abilities": {"kind": ["physical", "magical", "heal"], "target": ["enemy", "ally"]},
-	"items": {"slot": ["weapon", "armor", "accessory", "consumable"]},
+	"jobs": {"move_pattern": ["free", "line"]},
+	"abilities": {
+		"kind": ["physical", "magical", "heal", "revive", "guard"],
+		"target": ["enemy", "ally"],
+		"menu": ["skill", "shield"],
+	},
+	"items": {
+		"slot": ["weapon", "shield", "head", "armor", "hands", "feet", "accessory", "consumable"],
+		"rarity": ["common", "uncommon", "rare", "epic", "legendary"],
+	},
 	"units": {"team": ["player", "enemy"]},
 }
 
@@ -62,6 +78,11 @@ static func list_maps(dir: String = MAP_DIR) -> PackedStringArray:
 	return out
 
 
+## Scripted battles: a map plus party, damage rules and story events (see BattleState).
+static func list_battles(dir: String = BATTLE_DIR) -> PackedStringArray:
+	return list_maps(dir)
+
+
 func save_table(table_name: String, dir: String = DATA_DIR) -> Error:
 	return JsonUtil.save_file("%s/%s.json" % [dir, table_name], table(table_name))
 
@@ -77,6 +98,10 @@ func get_record(table_name: String, id: String) -> Dictionary:
 ## A fresh record with every schema field set to its default.
 static func new_record(table_name: String) -> Dictionary:
 	return SCHEMA.get(table_name, {}).duplicate(true)
+
+
+static func is_optional_ref(table_name: String, field: String) -> bool:
+	return field in OPTIONAL_REFS.get(table_name, [])
 
 
 static func is_valid_id(table_name: String, id: String) -> bool:
@@ -127,6 +152,8 @@ func validate() -> PackedStringArray:
 				var value: Variant = rec.get(field)
 				var ids: Array = value if value is Array else [value]
 				for ref in ids:
+					if str(ref) == "" and is_optional_ref(t, field):
+						continue
 					if not table(target).has(str(ref)):
 						errors.append("%s.%s: unknown %s id '%s'" % [where, field, target, ref])
 	return errors

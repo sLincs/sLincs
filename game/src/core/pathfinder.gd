@@ -36,6 +36,28 @@ static func reachable(map: BattleMap, terrain_db: Dictionary, start: Vector2i, m
 	return result
 
 
+## Like reachable(), but only in straight lines: up to `move` points north, south, east or west,
+## no turns. A line stops at the first cell it can't enter (bounds, blocked, unwalkable, too high).
+static func reachable_line(map: BattleMap, terrain_db: Dictionary, start: Vector2i, move: int, jump: int, blocked: Dictionary = {}) -> Dictionary:
+	var result := {start: {"cost": 0, "prev": start}}
+	for dir in BattleMap.DIRS:
+		var cur := start
+		var cost := 0
+		while true:
+			var nxt := cur + dir
+			if not map.in_bounds(nxt) or blocked.has(nxt):
+				break
+			var t: Dictionary = terrain_db.get(map.terrain_at(nxt), {})
+			if not t.get("walkable", true) or absi(map.height_at(nxt) - map.height_at(cur)) > jump:
+				break
+			cost += maxi(1, int(t.get("move_cost", 1)))
+			if cost > move:
+				break
+			result[nxt] = {"cost": cost, "prev": cur}
+			cur = nxt
+	return result
+
+
 ## Path from the start of a reachable() result to target, both ends included. Empty if unreachable.
 static func path_to(reach: Dictionary, target: Vector2i) -> Array[Vector2i]:
 	var path: Array[Vector2i] = []

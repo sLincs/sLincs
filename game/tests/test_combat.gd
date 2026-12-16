@@ -47,3 +47,84 @@ func test_range_rules() -> void:
 	check(not Combat.in_range(m, Vector2i(0, 0), Vector2i(1, 0), bow), "too close")
 	check(Combat.in_range(m, Vector2i(0, 0), Vector2i(2, 0), bow), "in range")
 	check(not Combat.in_range(m, Vector2i(0, 0), Vector2i(2, 1), bow), "too high")
+
+
+# --- scripted rules, hit chance and critical hits ---
+
+const RULES := [
+	{"attacker": "hero", "wielding": "heirloom", "target": "enemy", "hit": 100, "pct": [48]},
+	{"attacker": "squire", "target": "enemy", "hit": 0, "note": "Too nimble."},
+	{"attacker": "squire", "target": "ally", "pct": [50]},
+	{"attacker": "goblin", "target": "squire", "pct": [52, 54], "crit": 20, "crit_pct": 55},
+]
+
+
+func _unit(data_id: String, job: String, team: String, hp: int) -> BattleUnit:
+	var u := make_unit({"data_id": data_id, "job": job, "team": team, "max_hp": hp, "hp": hp})
+	return u
+
+
+func test_rules_match_in_order_by_unit_job_and_side() -> void:
+	var hero := _unit("hero", "squire", "player", 40)
+	var pal := _unit("pal", "squire", "player", 40)
+	var gob := _unit("gob", "goblin", "enemy", 39)
+	check_eq(Combat.match_rule(RULES, hero, gob).get("hit"), 0, "without the heirloom the hero falls through to the squire rule")
+	hero.equipment = PackedStringArray(["heirloom"])
+	check_eq(Combat.match_rule(RULES, hero, gob).get("hit"), 100, "first match wins")
+	check_eq(Combat.match_rule(RULES, pal, hero).get("pct"), [50], "'ally' selects the attacker's own side")
+	check_eq(Combat.match_rule(RULES, gob, pal).get("crit"), 20, "job selector")
+	check(Combat.match_rule(RULES, gob, gob).is_empty(), "no rule: plain formula")
+
+
+func test_forecast_uses_percent_of_max_hp() -> void:
+	var m := make_map(["000"])
+	var pal := _unit("pal", "squire", "player", 40)
+	var gob := _unit("gob", "goblin", "enemy", 39)
+	var f := Combat.forecast(m, gob, pal, STRIKE, RULES)
+	check_eq([f["min"], f["max"], f.crit, f.crit_amount], [21, 21, 20, 22], "52-54% of 40 stays below the 55% crit")
+	check_eq(Combat.forecast(m, gob, _unit("tiny", "squire", "player", 2), STRIKE, RULES)["max"], 1, "the cap never drops below the minimum")
+	var miss := Combat.forecast(m, pal, gob, STRIKE, RULES)
+	check_eq(miss.hit, 0)
+	check_eq(miss.note, "Too nimble.")
+	var friendly := Combat.forecast(m, pal, _unit("lys", "squire", "player", 40), STRIKE, RULES)
+	check(friendly.friendly, "flags friendly fire")
+	check_eq(friendly["min"], 20, "50% of 40")
+	check_eq(Combat.forecast(m, gob, gob, STRIKE, RULES)["min"], Combat.compute(gob, gob, STRIKE), "no rule falls back to compute()")
+
+
+func test_roll_is_seeded_and_respects_certainties() -> void:
+	var rng := RandomNumberGenerator.new()
+	var never := {"kind": "physical", "hit": 0, "min": 9, "max": 9, "crit": 0, "crit_amount": 0}
+	var always := {"kind": "physical", "hit": 100, "min": 21, "max": 22, "crit": 20, "crit_amount": 22}
+	var seen := {}
+	var crits := 0
+	rng.seed = 7
+	for i in 200:
+		check(not Combat.roll(never, rng).hit, "0% never hits")
+		var r := Combat.roll(always, rng)
+		check(r.hit, "100% always hits")
+		seen[r.amount] = true
+		crits += 1 if r.crit else 0
+	check_eq(seen.keys().size(), 2, "amounts stay in 21-22")
+	check(crits > 10 and crits < 70, "about 20%% critical hits, got %d" % crits)
+	var a := RandomNumberGenerator.new()
+	var b := RandomNumberGenerator.new()
+	a.seed = 3
+	b.seed = 3
+	for i in 20:
+		check_eq(Combat.roll(always, a), Combat.roll(always, b), "same seed, same rolls")
+
+
+func test_ko_chance_and_guard() -> void:
+	var f := {"kind": "physical", "hit": 100, "min": 21, "max": 22, "crit": 0, "crit_amount": 0}
+	check_eq(Combat.ko_chance(f, 19), 1.0)
+	check_eq(Combat.ko_chance(f, 22), 0.5, "only the top roll knocks out")
+	check_eq(Combat.ko_chance(f, 30), 0.0)
+	f.hit = 0
+	check_eq(Combat.ko_chance(f, 1), 0.0, "a sure miss never knocks out")
+	var m := make_map(["000"])
+	var a := make_unit()
+	var d := make_unit()
+	var open: int = Combat.forecast(m, a, d, STRIKE)["min"]
+	d.guarding = true
+	check_eq(Combat.forecast(m, a, d, STRIKE)["min"], floori(open / 2.0), "a raised shield halves damage")

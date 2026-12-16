@@ -4,7 +4,11 @@ extends RefCounted
 ## One unit's live state during a battle. Built from data/units.json + its job + equipment.
 
 const GROWTH_PER_LEVEL := 0.08  # base stats grow 8% per level above 1
+const SPD_GROWTH_PER_LEVEL := 0.02  # speed grows slower, so high levels don't take every turn
+const KO_TURNS := 5  # a knocked-out unit perishes when this many of its turns pass without a revive
 const STATS: PackedStringArray = ["atk", "def", "mag", "res", "spd"]
+
+enum State { ACTIVE, KO, PERISHED, FLED }
 
 var id := ""  # unique in this battle, e.g. "brigand_2"
 var data_id := ""  # key in data/units.json
@@ -23,11 +27,21 @@ var res := 0
 var spd := 1
 var move := 3
 var jump := 1
-var abilities := PackedStringArray()
+var move_pattern := "free"  # "free": any path; "line": straight north, south, east or west
+var attack := "strike"  # ability behind the Attack command
+var skills := PackedStringArray()  # job abilities learned at this level (Skill and Shield menus)
+var abilities := PackedStringArray()  # attack + skills: everything this unit can use
+var equipment := PackedStringArray()
+var special := false  # can't be swapped out; perishing ends the game
+var ai_controlled := false  # a player-side unit the AI plays
+var state := State.ACTIVE
+var ko_turns := 0  # turns left before a knocked-out unit perishes
+var guarding := false  # shield raised: damage taken is halved until this unit's next turn
 var cell := Vector2i.ZERO
 var facing := Vector2i(0, 1)
 var ct := 0  # charge time; acts at TurnQueue.READY
 var order := 0  # tie-breaker for equal charge time
+var base := {}  # stats before equipment, for refresh_stats()
 
 
 static func from_data(db: GameData, unit_id: String, instance_id: String = "") -> BattleUnit:
@@ -40,27 +54,90 @@ static func from_data(db: GameData, unit_id: String, instance_id: String = "") -
 	u.team = str(rec.get("team", "enemy"))
 	u.job = str(rec.get("job", ""))
 	u.level = maxi(1, int(rec.get("level", 1)))
+	u.special = bool(rec.get("special", false))
+	u.ai_controlled = bool(rec.get("ai_controlled", false))
 	var mult := 1.0 + GROWTH_PER_LEVEL * (u.level - 1)
 	u.max_hp = maxi(1, roundi(float(job_rec.get("hp", 10)) * mult))
 	u.max_mp = maxi(0, roundi(float(job_rec.get("mp", 0)) * mult))
 	for s in STATS:
-		u.set(s, roundi(float(job_rec.get(s, 1)) * mult))
+		var m := 1.0 + SPD_GROWTH_PER_LEVEL * (u.level - 1) if s == "spd" else mult
+		u.base[s] = roundi(float(job_rec.get(s, 1)) * m)
 	u.move = int(job_rec.get("move", 3))
 	u.jump = int(job_rec.get("jump", 1))
-	for item_id in rec.get("equipment", []):
-		var item := db.get_record("items", str(item_id))
-		for s in STATS:
-			u.set(s, int(u.get(s)) + int(item.get(s, 0)))
-	u.spd = maxi(1, u.spd)
-	u.abilities = PackedStringArray(job_rec.get("abilities", []))
+	u.move_pattern = str(job_rec.get("move_pattern", "free"))
+	u.attack = str(job_rec.get("attack", "strike"))
+	for ability_id in job_rec.get("abilities", []):
+		var ability := db.get_record("abilities", str(ability_id))
+		if int(ability.get("unlock_level", 1)) <= u.level and not u.skills.has(str(ability_id)):
+			u.skills.append(str(ability_id))
+	u.abilities = PackedStringArray([u.attack])
+	for s in u.skills:
+		if not u.abilities.has(s):
+			u.abilities.append(s)
+	u.equipment = PackedStringArray(rec.get("equipment", []))
+	u.refresh_stats(db)
 	u.hp = u.max_hp
 	u.mp = u.max_mp
 	return u
 
 
+## Base stats plus every equipped item. Call after equipment changes.
+func refresh_stats(db: GameData) -> void:
+	for s in STATS:
+		var total := int(base.get(s, get(s)))
+		for item_id in equipment:
+			total += int(db.get_record("items", item_id).get(s, 0))
+		set(s, total)
+	spd = maxi(1, spd)
+
+
+## Abilities this unit has learned for one command menu ("skill" or "shield").
+func menu_abilities(db: GameData, menu: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for ability_id in skills:
+		if str(db.get_record("abilities", ability_id).get("menu", "skill")) == menu:
+			out.append(ability_id)
+	return out
+
+
+## Standing and able to act.
 func is_alive() -> bool:
-	return hp > 0
+	return state == State.ACTIVE and hp > 0
+
+
+## Knocked out: lying on the field, counting down until revived or perished.
+func is_down() -> bool:
+	return state == State.KO
+
+
+## Still on the battlefield (standing or knocked out).
+func on_field() -> bool:
+	return state == State.ACTIVE or state == State.KO
 
 
 func is_enemy_of(other: BattleUnit) -> bool:
 	return team != other.team
+
+
+func knock_out() -> void:
+	hp = 0
+	state = State.KO
+	ko_turns = KO_TURNS
+	guarding = false
+
+
+## One of a knocked-out unit's turns passes. Returns true if it perished (gone for good,
+## along with its equipment).
+func tick_knockout() -> bool:
+	ko_turns -= 1
+	if ko_turns <= 0:
+		ko_turns = 0
+		state = State.PERISHED
+		return true
+	return false
+
+
+func revive(amount: int) -> void:
+	state = State.ACTIVE
+	hp = clampi(amount, 1, max_hp)
+	ko_turns = 0

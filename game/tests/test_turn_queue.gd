@@ -38,3 +38,16 @@ func test_dead_units_skip_and_preview_is_pure() -> void:
 	check(not order.has(dead), "dead units never act")
 	check_eq(a.ct, 0, "preview does not change ct")
 	check(TurnQueue.next_actor([dead]) == null, "no actor when all are dead")
+
+
+func test_knocked_out_units_count_down_on_their_turns() -> void:
+	var a := make_unit({"spd": 6, "order": 0})
+	var down := make_unit({"spd": 6, "order": 1})
+	down.knock_out()
+	check(TurnQueue.takes_turns(down), "a knocked-out unit still takes countdown turns")
+	var order := TurnQueue.preview([a, down], 12)
+	check_eq(order.count(down), BattleUnit.KO_TURNS, "preview stops after the turn it perishes on")
+	for i in BattleUnit.KO_TURNS - 1:
+		check(not down.tick_knockout(), "still counting down")
+	check(down.tick_knockout(), "perishes on the last count")
+	check(not TurnQueue.takes_turns(down), "a perished unit is out of the queue")

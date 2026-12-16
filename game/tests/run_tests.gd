@@ -36,9 +36,10 @@ func _run_all() -> void:
 	var passed := 0
 	var failed := PackedStringArray()
 	for f in files:
+		var load_errors := counter.count
 		var script: GDScript = load("res://tests/" + f)
-		if script == null:
-			failed.append("%s: failed to load" % f)
+		if script == null or not script.can_instantiate() or counter.count > load_errors:
+			failed.append("%s: failed to load (see log above)" % f)
 			continue
 		for m in script.get_script_method_list():
 			var test_name: String = m.name

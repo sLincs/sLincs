@@ -1,0 +1,67 @@
+{
+  "name": "Opening Ambush",
+  "map": "res://maps/forest_road.json",
+  "seed": 1,
+  "party": ["ren", "imani", "pip", "lys"],
+  "inventory": {},
+  "rules": [
+    {
+      "attacker": "ren",
+      "wielding": "grandfathers_sword",
+      "target": "enemy",
+      "hit": 100,
+      "pct": [48],
+      "note": "Grandfather's Sword never misses."
+    },
+    {"attacker": "ren", "target": "ally", "hit": 100, "pct": [60], "note": "Friendly fire!"},
+    {"attacker": "squire", "target": "enemy", "hit": 0, "note": "Too nimble for a Lv 1 Squire."},
+    {"attacker": "squire", "target": "ally", "hit": 100, "pct": [50], "note": "Friendly fire!"},
+    {
+      "attacker": "goblin",
+      "target": "squire",
+      "hit": 100,
+      "pct": [52, 54],
+      "crit": 20,
+      "crit_pct": 55
+    }
+  ],
+  "ai": {"save_for_last": ["ren"]},
+  "can_perish": false,
+  "events": [
+    {
+      "on": "start",
+      "do": [
+        {"say": "pip", "text": "Goblins! Three up ahead, and one behind us!"},
+        {"say": "imani", "text": "Where's Sir Odran? He was right behind us on the road."},
+        {"say": "ren", "text": "No time to wait for him. Stay close, and remember your drills."},
+        {"say": "lys", "text": "And watch where you swing, Pip. I'm standing right next to you."},
+        {
+          "say": "tip",
+          "text": "Squires Move two tiles in a straight line and Attack one tile north, south, east or west. While aiming, point at a unit to see the forecast."
+        }
+      ]
+    },
+    {
+      "on": "ko:ren",
+      "do": [
+        {"steal": "grandfathers_sword", "from": "ren", "by": "$enemy"},
+        {"say": "ren", "text": "No... that's my grandfather's sword. Give it back..."},
+        {"arrive": "odran", "cell": [5, 10]},
+        {"say": "odran", "text": "Ren! Hold on, lad!"},
+        {"say": "ren", "text": "Sir Odran... the sword..."},
+        {"say": "$enemy", "text": "Shiny old steel! Mine now! Hee hee!"},
+        {"flee": "$enemy"},
+        {"say": "odran", "text": "Rest now. I'll deal with the rest of them."},
+        {"flag": "grandfathers_sword_stolen"}
+      ]
+    },
+    {
+      "on": "victory",
+      "do": [
+        {"say": "odran", "text": "It's over. Up you get, all of you."},
+        {"say": "ren", "text": "Sir Odran, it took Grandfather's sword."},
+        {"say": "odran", "text": "Then we'll get it back. Your father would expect nothing less."}
+      ]
+    }
+  ]
+}

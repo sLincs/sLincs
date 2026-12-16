@@ -4,38 +4,141 @@
     "team": "player",
     "job": "vanguard",
     "level": 3,
-    "equipment": ["iron_blade", "chain_coat"]
+    "equipment": ["iron_blade", "chain_coat"],
+    "special": false,
+    "ai_controlled": false
   },
   "ilsa": {
     "name": "Ilsa",
     "team": "player",
     "job": "ranger",
     "level": 3,
-    "equipment": ["ash_bow", "leather_vest"]
+    "equipment": ["ash_bow", "leather_vest"],
+    "special": false,
+    "ai_controlled": false
   },
-  "toma": {"name": "Toma", "team": "player", "job": "arcanist", "level": 2, "equipment": ["oak_staff"]},
+  "toma": {
+    "name": "Toma",
+    "team": "player",
+    "job": "arcanist",
+    "level": 2,
+    "equipment": ["oak_staff"],
+    "special": false,
+    "ai_controlled": false
+  },
   "wren": {
     "name": "Wren",
     "team": "player",
     "job": "mender",
     "level": 2,
-    "equipment": ["oak_staff", "leather_vest"]
+    "equipment": ["oak_staff", "leather_vest"],
+    "special": false,
+    "ai_controlled": false
   },
   "kestrel": {
     "name": "Kestrel",
     "team": "player",
     "job": "skirmisher",
     "level": 3,
-    "equipment": ["iron_blade", "swift_boots"]
+    "equipment": ["iron_blade", "swift_boots"],
+    "special": false,
+    "ai_controlled": false
   },
   "brigand": {
     "name": "Brigand",
     "team": "enemy",
     "job": "vanguard",
     "level": 2,
-    "equipment": ["iron_blade", "leather_vest"]
+    "equipment": ["iron_blade", "leather_vest"],
+    "special": false,
+    "ai_controlled": false
   },
-  "brigand_archer": {"name": "Brigand Archer", "team": "enemy", "job": "ranger", "level": 2, "equipment": ["ash_bow"]},
-  "hedge_mage": {"name": "Hedge Mage", "team": "enemy", "job": "arcanist", "level": 2, "equipment": ["oak_staff"]},
-  "ashfang": {"name": "Ashfang", "team": "enemy", "job": "beast", "level": 2, "equipment": []}
+  "brigand_archer": {
+    "name": "Brigand Archer",
+    "team": "enemy",
+    "job": "ranger",
+    "level": 2,
+    "equipment": ["ash_bow"],
+    "special": false,
+    "ai_controlled": false
+  },
+  "hedge_mage": {
+    "name": "Hedge Mage",
+    "team": "enemy",
+    "job": "arcanist",
+    "level": 2,
+    "equipment": ["oak_staff"],
+    "special": false,
+    "ai_controlled": false
+  },
+  "ashfang": {
+    "name": "Ashfang",
+    "team": "enemy",
+    "job": "beast",
+    "level": 2,
+    "equipment": [],
+    "special": false,
+    "ai_controlled": false
+  },
+  "ren": {
+    "name": "Ren",
+    "team": "player",
+    "job": "squire",
+    "level": 1,
+    "equipment": ["grandfathers_sword", "cloth_tunic", "leather_cap", "leather_gloves", "leather_boots"],
+    "special": true,
+    "ai_controlled": false
+  },
+  "imani": {
+    "name": "Imani",
+    "team": "player",
+    "job": "squire",
+    "level": 1,
+    "equipment": ["practice_sword", "cloth_tunic", "leather_cap", "leather_gloves", "leather_boots"],
+    "special": false,
+    "ai_controlled": false
+  },
+  "pip": {
+    "name": "Pip",
+    "team": "player",
+    "job": "squire",
+    "level": 1,
+    "equipment": ["practice_sword", "cloth_tunic", "leather_cap", "leather_gloves", "leather_boots"],
+    "special": false,
+    "ai_controlled": false
+  },
+  "lys": {
+    "name": "Lys",
+    "team": "player",
+    "job": "squire",
+    "level": 1,
+    "equipment": ["practice_sword", "cloth_tunic", "leather_cap", "leather_gloves", "leather_boots"],
+    "special": false,
+    "ai_controlled": false
+  },
+  "odran": {
+    "name": "Odran",
+    "team": "player",
+    "job": "white_knight",
+    "level": 50,
+    "equipment": [
+      "dawnsworn_blade",
+      "dawnsworn_shield",
+      "dawnsworn_helm",
+      "dawnsworn_plate",
+      "dawnsworn_gauntlets",
+      "dawnsworn_greaves"
+    ],
+    "special": true,
+    "ai_controlled": true
+  },
+  "goblin": {
+    "name": "Goblin",
+    "team": "enemy",
+    "job": "goblin",
+    "level": 2,
+    "equipment": ["rusty_knife"],
+    "special": false,
+    "ai_controlled": false
+  }
 }

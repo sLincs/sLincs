@@ -1,33 +1,48 @@
 extends Node3D
-## Playable battle prototype: height-grid map, rotating isometric camera,
-## charge-time turns, movement, abilities, facing and height bonuses, simple enemy AI.
+## Battle scene: builds the 3D field, runs the turn loop and animates what BattleState decides.
+## Rules live in src/core (BattleState, BattleAI, Combat). This script owns input and visuals.
 ##
-## Map choice: `-- --map=res://maps/x.json` on the command line, else the Map Editor's
-## Playtest file, else DEFAULT_MAP. `-- --autoplay` lets the AI play both sides (smoke test).
+## What to play: `-- --battle=res://battles/x.json` (a scripted battle), `-- --map=res://maps/x.json`
+## (a plain skirmish), else the Map Editor's Playtest file, else DEFAULT_BATTLE.
+## `-- --autoplay` lets the AI play every side (smoke test, 12x speed). `-- --speed=N` sets the
+## game speed (for example `--autoplay --speed=1` to watch). `-- --seed=N` overrides the seed.
 
-const DEFAULT_MAP := "res://maps/training_grounds.json"
+signal _advance
+
+const DEFAULT_BATTLE := "res://battles/opening_ambush.json"
 const PLAYTEST_FILE := "res://.godot/tactics_playtest.cfg"
 const TEAM_COLORS := {"player": Color(0.3, 0.55, 1.0), "enemy": Color(0.95, 0.3, 0.25)}
+## Placeholder looks until sprites arrive: body color and size by job.
+const JOB_LOOKS := {
+	"white_knight": {"color": Color(0.93, 0.93, 0.97), "scale": 1.15, "shield": true},
+	"goblin": {"color": Color(0.45, 0.66, 0.27), "scale": 0.78},
+}
 const MOVE_COLOR := Color(0.35, 0.75, 1.0, 0.6)
 const TARGET_COLOR := Color(1.0, 0.35, 0.3, 0.6)
 const HOVER_COLOR := Color(1.0, 0.9, 0.3, 0.6)
+const GOLD := Color(1.0, 0.85, 0.35)
 const TURN_LIMIT := 400
+const AI_STEP := 0.5  # seconds per step while an AI ally shows its menu
+const RESULT_TITLES := {"victory": "VICTORY", "defeat": "GAME OVER", "draw": "DRAW"}
 
-enum Phase { BUSY, CHOOSE, TARGET, OVER }
+enum Phase { BUSY, MENU, MOVE, TARGET, DIALOG, OVER }
 
 static var last_map_path := ""
+static var last_battle_path := ""
 
 var db: GameData
+var state: BattleState
 var map: BattleMap
-var units: Array[BattleUnit] = []
-var unit_nodes := {}  # id -> Node3D
+var unit_nodes := {}  # BattleUnit.id -> Node3D
 var actor: BattleUnit
 var phase := Phase.BUSY
 var moved := false
 var acted := false
 var reach := {}
 var target_ability := ""
+var target_item := ""
 var autoplay := false
+var skip_dialog := false
 var turn_count := 0
 
 var tiles_root := Node3D.new()
@@ -43,19 +58,23 @@ var hud: BattleHud
 
 
 func _ready() -> void:
-	autoplay = "--autoplay" in OS.get_cmdline_user_args()
+	var args := OS.get_cmdline_user_args()
+	autoplay = "--autoplay" in args
 	if autoplay:
 		Engine.time_scale = 12.0
+	var rng_seed := -1
+	for arg in args:
+		if arg.begins_with("--seed="):
+			rng_seed = int(arg.trim_prefix("--seed="))
+		elif arg.begins_with("--speed="):
+			Engine.time_scale = maxf(0.1, float(arg.trim_prefix("--speed=")))
 	db = GameData.load_all()
-	var path := _resolve_map_path()
-	print("Battle map: ", path)
-	map = BattleMap.load_file(path)
-	if map == null:
-		push_error("Could not load map %s" % path)
+	for e in db.validate():
+		push_warning("data: %s" % e)
+	state = _load_state(rng_seed)
+	if state == null:
 		return
-	for p in [map.validate(db), db.validate()]:
-		for e in p:
-			push_warning("%s: %s" % [path, e])
+	map = state.map
 	for n in [tiles_root, units_root, marks_root, cam_pivot]:
 		add_child(n)
 	MapBuilder.build(tiles_root, map, db.table("terrain"), true)
@@ -67,23 +86,53 @@ func _ready() -> void:
 	active_ring = _make_ring()
 	hud = BattleHud.new()
 	add_child(hud)
-	hud.ability_pressed.connect(_on_ability_pressed)
-	hud.end_turn_pressed.connect(_end_turn)
-	_spawn_units()
-	hud.set_map_name(map.name)
-	_next_turn()
+	hud.command_chosen.connect(_on_command)
+	hud.option_chosen.connect(_on_option)
+	hud.dialog_advanced.connect(func() -> void: _advance.emit())
+	for u in state.units:
+		_add_unit_node(u)
+	hud.set_map_name(state.name)
+	hud.set_timeline(state.timeline())
+	_start.call_deferred()
 
 
-func _resolve_map_path() -> String:
+func _load_state(rng_seed: int) -> BattleState:
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--map="):
+		if arg.begins_with("--battle="):
+			last_battle_path = arg.trim_prefix("--battle=")
+			last_map_path = ""
+		elif arg.begins_with("--map="):
 			last_map_path = arg.trim_prefix("--map=")
+			last_battle_path = ""
 	if FileAccess.file_exists(PLAYTEST_FILE):
 		var cfg := ConfigFile.new()
 		if cfg.load(PLAYTEST_FILE) == OK:
-			last_map_path = str(cfg.get_value("playtest", "map", DEFAULT_MAP))
+			last_map_path = str(cfg.get_value("playtest", "map", ""))
+			last_battle_path = ""
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(PLAYTEST_FILE))
-	return last_map_path if last_map_path != "" else DEFAULT_MAP
+	if last_map_path != "":
+		print("Battle map: ", last_map_path)
+		var m := BattleMap.load_file(last_map_path)
+		if m == null:
+			push_error("Could not load map %s" % last_map_path)
+			return null
+		for e in m.validate(db):
+			push_warning("%s: %s" % [last_map_path, e])
+		return BattleState.from_map(db, m, maxi(rng_seed, 0))
+	var path := last_battle_path if last_battle_path != "" else DEFAULT_BATTLE
+	print("Battle: ", path)
+	var def := BattleState.load_battle(path)
+	for e in BattleState.validate_battle(db, def):
+		push_warning("%s: %s" % [path, e])
+	var st := BattleState.from_battle(db, def, rng_seed)
+	if st == null:
+		push_error("Could not load battle %s" % path)
+	return st
+
+
+func _start() -> void:
+	await _run_events("start")
+	_next_turn()
 
 
 # --- setup -----------------------------------------------------------------
@@ -94,7 +143,7 @@ func _setup_camera() -> void:
 		total += MapBuilder.top_y(h)
 	focus_height = total / maxf(1.0, map.heights.size())
 	cam_pivot.position = MapBuilder.center(map) + Vector3.UP * focus_height
-	# Start behind the player party: pick the 90° view closest to their spawn side.
+	# Start behind the player party: pick the 90° view closest to their side of the map.
 	var side := Vector2.ZERO
 	for c in map.player_spawns:
 		side += Vector2(c) - Vector2(MapBuilder.center(map).x, MapBuilder.center(map).z)
@@ -114,316 +163,339 @@ func _setup_camera() -> void:
 	camera.current = true
 
 
-func _spawn_units() -> void:
-	var party: Array = []
-	for id in db.table("units"):
-		if db.table("units")[id].get("team") == "player":
-			party.append(id)
-	var enemy_cells: Array[Vector2i] = []
-	for e in map.enemies:
-		enemy_cells.append(e.cell)
-	var player_facing := _facing_toward(map.player_spawns, enemy_cells)
-	var order := 0
-	for i in mini(party.size(), map.player_spawns.size()):
-		_add_unit(BattleUnit.from_data(db, party[i]), map.player_spawns[i], player_facing, order)
-		order += 1
-	var counts := {}
-	for e in map.enemies:
-		counts[e.unit] = counts.get(e.unit, 0) + 1
-		var u := BattleUnit.from_data(db, e.unit, "%s_%d" % [e.unit, counts[e.unit]])
-		u.team = "enemy"
-		_add_unit(u, e.cell, -player_facing, order)
-		order += 1
-
-
-## Axis direction from the middle of one group of cells toward the middle of another.
-func _facing_toward(from: Array[Vector2i], to: Array[Vector2i]) -> Vector2i:
-	var d := _middle(to) - _middle(from)
-	if d == Vector2.ZERO:
-		return Vector2i(0, 1)
-	return Vector2i(1 if d.x >= 0.0 else -1, 0) if absf(d.x) > absf(d.y) else Vector2i(0, 1 if d.y >= 0.0 else -1)
-
-
-func _middle(cells: Array[Vector2i]) -> Vector2:
-	var sum := Vector2.ZERO
-	for c in cells:
-		sum += Vector2(c)
-	return sum / maxf(1.0, cells.size())
-
-
-func _add_unit(u: BattleUnit, c: Vector2i, facing: Vector2i, order: int) -> void:
-	u.cell = c
-	u.facing = facing
-	u.order = order
-	units.append(u)
+func _add_unit_node(u: BattleUnit) -> void:
+	var look: Dictionary = JOB_LOOKS.get(u.job, {})
+	var s := float(look.get("scale", 1.0))
 	var root := Node3D.new()
 	root.name = u.id
-	var body := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.28
-	capsule.height = 1.1
-	body.mesh = capsule
-	body.position.y = 0.55
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = TEAM_COLORS.get(u.team, Color.WHITE)
-	body.material_override = mat
+	var body := Node3D.new()
+	body.name = "Body"
 	root.add_child(body)
-	var nose := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.18, 0.12, 0.2)
-	nose.mesh = box
-	nose.position = Vector3(0, 0.8, 0.3)
-	nose.material_override = mat
-	root.add_child(nose)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = look.get("color", TEAM_COLORS.get(u.team, Color.WHITE))
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.28 * s
+	capsule.height = 1.1 * s
+	_mesh(body, capsule, Vector3(0, 0.55 * s, 0), mat)
+	var nose := BoxMesh.new()
+	nose.size = Vector3(0.18, 0.12, 0.2) * s
+	_mesh(body, nose, Vector3(0, 0.8 * s, 0.3 * s), mat)
+	if look.get("shield", false):
+		var shield := BoxMesh.new()
+		shield.size = Vector3(0.08, 0.5, 0.36)
+		var shield_mat := StandardMaterial3D.new()
+		shield_mat.albedo_color = GOLD
+		_mesh(body, shield, Vector3(-0.34 * s, 0.6 * s, 0.05), shield_mat)
+	if u.data_id == "ren":
+		var scarf := BoxMesh.new()  # Ren's short red scarf
+		scarf.size = Vector3(0.6, 0.1, 0.6)
+		var scarf_mat := StandardMaterial3D.new()
+		scarf_mat.albedo_color = Color(0.85, 0.15, 0.15)
+		_mesh(body, scarf, Vector3(0, 0.88, 0), scarf_mat)
+	var ring := TorusMesh.new()  # team ring at the feet, so team never rests on body color alone
+	ring.inner_radius = 0.36
+	ring.outer_radius = 0.44
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = TEAM_COLORS.get(u.team, Color.WHITE)
+	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mesh(root, ring, Vector3(0, 0.02, 0), ring_mat)
 	var label := Label3D.new()
 	label.name = "Label"
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position.y = 1.55
+	label.position.y = 1.45 * s + 0.1
 	label.pixel_size = 0.006
 	label.outline_size = 8
 	label.no_depth_test = true
 	root.add_child(label)
 	units_root.add_child(root)
-	root.position = MapBuilder.cell_to_world(map, c)
+	root.position = MapBuilder.cell_to_world(map, u.cell)
 	unit_nodes[u.id] = root
 	_refresh_unit(u)
 
 
+func _mesh(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+
 func _refresh_unit(u: BattleUnit) -> void:
+	if not unit_nodes.has(u.id):
+		return
 	var node: Node3D = unit_nodes[u.id]
+	node.visible = u.on_field()
 	node.rotation.y = atan2(float(u.facing.x), float(u.facing.y))
+	var body: Node3D = node.get_node("Body")
+	body.rotation.x = PI * 0.5 if u.is_down() else 0.0
+	body.position = Vector3(0, 0.3, -0.5) if u.is_down() else Vector3.ZERO
 	var label: Label3D = node.get_node("Label")
-	label.text = "%s\n%d/%d" % [u.display_name, u.hp, u.max_hp] if u == actor else "%d/%d" % [u.hp, u.max_hp]
-	label.modulate = Color(1, 0.95, 0.6) if u == actor else Color.WHITE
-	node.visible = u.is_alive()
+	var star := "★ " if u.special else ""
+	if u.is_down():
+		label.text = "%s%s\nKO %d" % [star, u.display_name, u.ko_turns]
+		label.modulate = Color(1, 0.55, 0.5)
+	elif u == actor:
+		label.text = "%s%s\n%d/%d" % [star, u.display_name, u.hp, u.max_hp]
+		label.modulate = Color(1, 0.95, 0.6)
+	else:
+		label.text = "%d/%d" % [u.hp, u.max_hp]
+		label.modulate = Color.WHITE
+
+
+func _refresh_all() -> void:
+	for u in state.units:
+		_refresh_unit(u)
 
 
 # --- turn flow -------------------------------------------------------------
 
 func _next_turn() -> void:
-	if _check_over():
-		return
-	turn_count += 1
-	if turn_count > TURN_LIMIT:
-		_finish("Draw (turn limit)")
-		return
-	var previous := actor
-	actor = TurnQueue.next_actor(units)
+	while true:
+		if await _check_over():
+			return
+		turn_count += 1
+		if turn_count > TURN_LIMIT:
+			_finish("draw")
+			return
+		var previous := actor
+		actor = state.next_actor()
+		if previous != null:
+			_refresh_unit(previous)
+		if actor == null:
+			_finish("draw")
+			return
+		if not actor.is_down():
+			break
+		await _countdown(actor)
+	state.begin_turn(actor)
 	moved = false
 	acted = false
-	if previous != null:
-		_refresh_unit(previous)
 	_refresh_unit(actor)
 	active_ring.reparent(unit_nodes[actor.id], false)
+	active_ring.visible = true
 	hud.set_actor(actor, db)
-	hud.set_timeline(TurnQueue.preview(units, 8))
+	hud.set_timeline(state.timeline())
 	_focus_camera(actor.cell)
-	if actor.team == "player" and not autoplay:
+	if _player_controls(actor):
 		hud.show_message("%s's turn" % actor.display_name)
-		_enter_choose()
+		_enter_menu()
 	else:
-		hud.show_message("%s's turn" % actor.display_name if autoplay else "Enemy: %s" % actor.display_name)
 		_run_ai_turn()
 
 
-func _enter_choose() -> void:
-	phase = Phase.CHOOSE
-	target_ability = ""
-	_clear_marks()
-	if not moved:
-		reach = _stop_cells(actor)
-		for c in reach:
-			if c != actor.cell:
-				_add_mark(c, MOVE_COLOR)
-	hud.set_actions(actor, db, not acted)
+func _player_controls(u: BattleUnit) -> bool:
+	return u.team == "player" and not u.ai_controlled and not autoplay
+
+
+## A knocked-out unit's turn: the countdown ticks, or it perishes.
+func _countdown(u: BattleUnit) -> void:
+	var gone := state.tick_knockout(u)
+	_focus_camera(u.cell)
+	if gone:
+		_float_text(u, "Perished", Color(1, 0.4, 0.3))
+		hud.show_message("%s has perished. Their equipment is lost with them." % u.display_name)
+		await _pause(1.2)
+	else:
+		_float_text(u, "KO %d" % u.ko_turns, Color(1, 0.6, 0.5))
+		await _pause(0.4)
+	_refresh_unit(u)
+	hud.set_timeline(state.timeline())
 
 
 func _end_turn() -> void:
 	if phase == Phase.OVER or actor == null:
 		return
-	TurnQueue.end_turn(actor, moved, acted)
+	state.end_turn(actor, moved, acted)
 	_clear_marks()
+	hud.hide_menus()
+	hud.hide_forecast()
 	phase = Phase.BUSY
-	hud.set_actions(null, db, false)
 	_next_turn()
 
 
 func _check_over() -> bool:
-	var alive_teams := {}
-	for u in units:
-		if u.is_alive():
-			alive_teams[u.team] = true
-	if not alive_teams.has("enemy"):
-		_finish("Victory")
+	if phase == Phase.OVER:
 		return true
-	if not alive_teams.has("player"):
-		_finish("Defeat")
-		return true
-	return false
+	var result := state.outcome()
+	if result == "":
+		return false
+	await _run_events(result)
+	_finish(result)
+	return true
 
 
 func _finish(result: String) -> void:
 	phase = Phase.OVER
 	_clear_marks()
-	hud.show_message("%s — press R to restart" % result, true)
-	print("BATTLE OVER: %s after %d turns" % [result, turn_count])
+	active_ring.visible = false
+	var summary := state.end_battle(result)
+	_refresh_all()
+	var lines := PackedStringArray()
+	if not summary.recovered.is_empty():
+		lines.append("Back on their feet: %s" % ", ".join(summary.recovered))
+	if not summary.perished.is_empty():
+		lines.append("Lost for good: %s" % ", ".join(summary.perished))
+	for item_id in summary.stolen:
+		lines.append("Stolen: %s" % db.get_record("items", item_id).get("name", item_id))
+	lines.append("\nPress R to play again")
+	hud.show_message("")
+	hud.show_result(RESULT_TITLES.get(result, result), lines, GOLD if result == "victory" else Color(1, 0.45, 0.4))
+	print("BATTLE OVER: %s after %d turns" % ["Draw (turn limit)" if result == "draw" else result.capitalize(), turn_count])
 	if autoplay:
 		get_tree().quit(0)
 
 
-# --- player input ----------------------------------------------------------
+# --- player turn -----------------------------------------------------------
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
-			KEY_Q:
-				_rotate_camera(-1)
-			KEY_E:
-				_rotate_camera(1)
-			KEY_SPACE:
-				if phase == Phase.CHOOSE or phase == Phase.TARGET:
-					_end_turn()
-			KEY_ESCAPE:
-				if phase == Phase.TARGET:
-					_enter_choose()
-			KEY_R:
-				if phase == Phase.OVER:
-					get_tree().reload_current_scene()
-	elif event is InputEventMouseButton and event.pressed:
-		match event.button_index:
-			MOUSE_BUTTON_WHEEL_UP:
-				camera.size = maxf(4.0, camera.size * 0.9)
-			MOUSE_BUTTON_WHEEL_DOWN:
-				camera.size = minf(60.0, camera.size * 1.1)
-			MOUSE_BUTTON_RIGHT:
-				if phase == Phase.TARGET:
-					_enter_choose()
-			MOUSE_BUTTON_LEFT:
-				var c: Variant = _cell_at(event.position)
-				if c != null:
-					_on_cell_clicked(c)
-	elif event is InputEventMouseMotion:
-		var c: Variant = _cell_at(event.position)
-		hover_mark.visible = c != null
-		if c != null:
-			hover_mark.position = MapBuilder.cell_to_world(map, c) + Vector3.UP * 0.03
-			hud.set_hover(c, map, db, _unit_at(c))
+func _enter_menu() -> void:
+	phase = Phase.MENU
+	target_ability = ""
+	target_item = ""
+	_clear_marks()
+	hud.hide_forecast()
+	hud.show_commands(actor.display_name, state.commands_for(actor, moved, acted))
+	_refresh_hover()
+
+
+func _on_command(id: String) -> void:
+	if phase != Phase.MENU:
+		return
+	match id:
+		"move":
+			_enter_move()
+		"attack":
+			_enter_target(actor.attack, "")
+		"skill", "shield", "item":
+			hud.show_options(id, state.options_for(actor, id))
+		"skip":
+			_end_turn()
+
+
+func _on_option(menu: String, option_id: String) -> void:
+	if phase != Phase.MENU or option_id == "":
+		return
+	if menu == "item":
+		_enter_target(str(db.get_record("items", option_id).get("ability", "")), option_id)
+	else:
+		_enter_target(option_id, "")
+
+
+func _enter_move() -> void:
+	phase = Phase.MOVE
+	hud.hide_options()
+	reach = state.stop_cells(actor)
+	_clear_marks()
+	for c in reach:
+		if c != actor.cell:
+			_add_mark(c, MOVE_COLOR)
+	hud.show_message("Move: pick a blue tile (Esc to go back)")
+
+
+func _enter_target(ability_id: String, item_id: String) -> void:
+	phase = Phase.TARGET
+	target_ability = ability_id
+	target_item = item_id
+	hud.hide_options()
+	_clear_marks()
+	var ab := state.ability(ability_id)
+	for c in state.cells_in_range(actor.cell, ab):
+		_add_mark(c, TARGET_COLOR)
+	var label := str(db.get_record("items", item_id).get("name", item_id)) if item_id != "" else str(ab.get("name", ability_id))
+	hud.show_message("%s: pick a target (Esc to go back)" % label)
+	_refresh_hover()
+
+
+func _cancel() -> void:
+	match phase:
+		Phase.MOVE, Phase.TARGET:
+			hud.show_message("%s's turn" % actor.display_name)
+			_enter_menu()
+		Phase.MENU:
+			hud.hide_options()
 
 
 func _on_cell_clicked(c: Vector2i) -> void:
-	if phase == Phase.CHOOSE and not moved and reach.has(c) and c != actor.cell:
+	if phase == Phase.MOVE and reach.has(c) and c != actor.cell:
 		phase = Phase.BUSY
 		_clear_marks()
-		await _move_unit(actor, Pathfinder.path_to(_full_reach(actor), c))
+		hud.hide_menus()
+		await _move_unit(actor, Pathfinder.path_to(state.full_reach(actor), c))
 		moved = true
-		if acted:
-			_end_turn()
-		else:
-			_enter_choose()
+		_after_action()
 	elif phase == Phase.TARGET:
-		var target := _unit_at(c)
-		var ability := db.get_record("abilities", target_ability)
-		if target != null and _valid_target(actor, target, ability):
+		var target := state.unit_at(c)
+		if target != null and state.can_target(actor, target, state.ability(target_ability)):
 			phase = Phase.BUSY
 			_clear_marks()
-			await _use_ability(actor, target, target_ability)
+			hud.hide_menus()
+			hud.hide_forecast()
+			await _use_ability(actor, target, target_ability, target_item)
 			acted = true
-			if _check_over():
-				return
-			if moved:
-				_end_turn()
-			else:
-				_enter_choose()
+			_after_action()
 
 
-func _on_ability_pressed(ability_id: String) -> void:
-	if phase != Phase.CHOOSE and phase != Phase.TARGET:
+func _after_action() -> void:
+	if await _check_over():
 		return
-	phase = Phase.TARGET
-	target_ability = ability_id
-	_clear_marks()
-	var ability := db.get_record("abilities", ability_id)
-	for c in map.cells():
-		if Combat.in_range(map, actor.cell, c, ability):
-			_add_mark(c, TARGET_COLOR)
-	hud.show_message("%s: pick a target (right-click to cancel)" % ability.get("name", ability_id))
+	if (moved and acted) or not actor.is_alive():  # story events can remove the actor
+		_end_turn()
+	else:
+		hud.show_message("%s's turn" % actor.display_name)
+		_enter_menu()
 
 
-# --- AI --------------------------------------------------------------------
+# --- AI turn ---------------------------------------------------------------
 
+## AI allies show their command menu while they choose, so the player sees what a
+## seasoned job can do. Enemies just act.
 func _run_ai_turn() -> void:
 	phase = Phase.BUSY
-	await get_tree().create_timer(0.35).timeout
 	var u := actor
-	var foes := units.filter(func(o: BattleUnit) -> bool: return o.is_alive() and o.is_enemy_of(u))
-	var stops := _stop_cells(u)
-	var best_score := -INF
-	var best_cell := u.cell
-	var best_target: BattleUnit = null
-	var best_ability := ""
-	for ability_id in u.abilities:
-		var ability := db.get_record("abilities", ability_id)
-		if str(ability.get("kind")) == "heal" or u.mp < int(ability.get("mp_cost", 0)):
-			continue
-		for c in stops:
-			for f in foes:
-				if not Combat.in_range(map, c, f.cell, ability):
-					continue
-				var probe := u.cell
-				u.cell = c
-				var dmg := Combat.compute_on_map(map, u, f, ability)
-				u.cell = probe
-				var score: float = float(mini(dmg, f.hp)) + (50.0 if dmg >= f.hp else 0.0) - float(stops[c]["cost"]) * 0.1
-				if score > best_score:
-					best_score = score
-					best_cell = c
-					best_target = f
-					best_ability = ability_id
-	if best_target == null and not foes.is_empty():
-		var best_dist := INF
-		for c in stops:
-			for f in foes:
-				var dist: float = float(Pathfinder.distance(c, f.cell)) + float(stops[c]["cost"]) * 0.01
-				if dist < best_dist:
-					best_dist = dist
-					best_cell = c
-	if best_cell != u.cell:
-		await _move_unit(u, Pathfinder.path_to(_full_reach(u), best_cell))
+	var show_menu := u.team == "player"
+	hud.show_message(("%s's turn" if u.team == "player" else "Enemy: %s") % u.display_name)
+	await _pause(0.35)
+	var plan := BattleAI.plan(state, u)
+	var title := "%s (AI)" % u.display_name
+	if show_menu:
+		hud.show_commands(title, state.commands_for(u, false, false), true)
+		await _pause(AI_STEP)
+	if plan.cell != u.cell:
+		if show_menu:
+			hud.highlight("move")
+			_mark_cells(state.stop_cells(u).keys(), MOVE_COLOR, u.cell)
+			await _pause(AI_STEP)
+		_clear_marks()
+		await _move_unit(u, Pathfinder.path_to(state.full_reach(u), plan.cell))
 		moved = true
-	if best_target != null:
-		await _use_ability(u, best_target, best_ability)
+	var target: BattleUnit = plan.target
+	if target != null:
+		var ability_id: String = plan.ability
+		if show_menu:
+			hud.show_commands(title, state.commands_for(u, moved, false), true)
+			hud.highlight(plan.menu)
+			if plan.menu == "skill" or plan.menu == "shield":
+				await _pause(AI_STEP)
+				hud.show_options(plan.menu, state.options_for(u, plan.menu), true)
+				hud.highlight(ability_id)
+			_mark_cells(state.cells_in_range(u.cell, state.ability(ability_id)), TARGET_COLOR)
+			hud.show_forecast(u, target, str(state.ability(ability_id).get("name", ability_id)), state.forecast(u, target, ability_id))
+			await _pause(AI_STEP * 1.6)
+		_clear_marks()
+		hud.hide_forecast()
+		await _use_ability(u, target, ability_id, "")
 		acted = true
-	if phase != Phase.OVER:
+	if show_menu and phase != Phase.OVER and u.is_alive() and not (moved and acted):
+		hud.show_commands(title, state.commands_for(u, moved, acted), true)
+		hud.highlight("skip")
+		await _pause(AI_STEP)
+	hud.hide_menus()
+	if not await _check_over():
 		_end_turn()
 
 
 # --- actions ---------------------------------------------------------------
-
-## Cells the unit can stop on (enemies block, allies can be crossed but not stopped on).
-func _stop_cells(u: BattleUnit) -> Dictionary:
-	var stops := _full_reach(u)
-	for o in units:
-		if o != u and o.is_alive():
-			stops.erase(o.cell)
-	return stops
-
-
-func _full_reach(u: BattleUnit) -> Dictionary:
-	var blocked := {}
-	for o in units:
-		if o.is_alive() and o.is_enemy_of(u):
-			blocked[o.cell] = true
-	return Pathfinder.reachable(map, db.table("terrain"), u.cell, u.move, u.jump, blocked)
-
-
-func _valid_target(u: BattleUnit, target: BattleUnit, ability: Dictionary) -> bool:
-	if not target.is_alive() or not Combat.in_range(map, u.cell, target.cell, ability):
-		return false
-	if u.mp < int(ability.get("mp_cost", 0)):
-		return false
-	var wants_ally := str(ability.get("target", "enemy")) == "ally"
-	return wants_ally != u.is_enemy_of(target)
-
 
 func _move_unit(u: BattleUnit, path: Array[Vector2i]) -> void:
 	var node: Node3D = unit_nodes[u.id]
@@ -436,31 +508,243 @@ func _move_unit(u: BattleUnit, path: Array[Vector2i]) -> void:
 		var tw := create_tween()
 		tw.tween_method(func(t: float) -> void: node.position = a.lerp(peak, t).lerp(peak.lerp(b, t), t), 0.0, 1.0, 0.16)
 		await tw.finished
-	if path.size() > 0:
-		u.cell = path[path.size() - 1]
-		_focus_camera(u.cell)
+	state.move_unit(u, path)
+	_refresh_unit(u)
+	_focus_camera(u.cell)
 
 
-func _use_ability(u: BattleUnit, target: BattleUnit, ability_id: String) -> void:
-	var ability := db.get_record("abilities", ability_id)
-	if target.cell != u.cell:
-		var d := target.cell - u.cell
-		u.facing = Vector2i(signi(d.x), 0) if absi(d.x) >= absi(d.y) else Vector2i(0, signi(d.y))
-		_refresh_unit(u)
-	var amount := Combat.compute_on_map(map, u, target, ability)
-	var side := Combat.facing_side(u.cell, target.cell, target.facing)
-	var change := Combat.apply(u, target, ability, amount)
-	hud.show_message("%s uses %s on %s" % [u.display_name, ability.get("name", ability_id), target.display_name])
-	var text := ("+%d" % change) if change > 0 else str(-change)
-	if change < 0 and side != "front" and str(ability.get("kind")) == "physical":
-		text += " (%s)" % side
-	_float_text(target, text, Color(0.4, 1.0, 0.5) if change > 0 else Color(1, 0.95, 0.8))
+func _use_ability(u: BattleUnit, target: BattleUnit, ability_id: String, item_id: String) -> void:
+	var ab := state.ability(ability_id)
+	var label := str(db.get_record("items", item_id).get("name", item_id)) if item_id != "" else str(ab.get("name", ability_id))
+	var out := state.perform(u, target, ability_id, item_id)
+	_refresh_unit(u)
+	hud.show_message("%s: %s → %s" % [u.display_name, label, target.display_name])
+	await _lunge(u, target)
+	var text := ""
+	var color := Color(1, 0.95, 0.8)
+	match str(out.kind):
+		"revive":
+			text = "Revived!" if out.revived else "No effect"
+			color = Color(0.5, 1.0, 0.7)
+		"guard":
+			text = "Shield up"
+			color = GOLD
+		"heal":
+			text = "+%d" % out.change
+			color = Color(0.4, 1.0, 0.5)
+		_:
+			if not out.hit:
+				text = "Miss!"
+				color = Color(0.75, 0.85, 1.0)
+			else:
+				text = str(-out.change)
+				if out.crit:
+					text += " Critical!"
+					color = Color(1, 0.7, 0.3)
+				elif out.side != "front" and str(out.kind) == "physical":
+					text += " (%s)" % out.side
+				if out.friendly:
+					text += "\nFriendly fire!"
+					color = Color(1, 0.65, 0.3)
+	_float_text(target, text, color)
 	_refresh_unit(target)
 	hud.set_actor(actor, db)
-	await get_tree().create_timer(0.6).timeout
+	hud.set_timeline(state.timeline())
+	await _pause(0.7)
+	if out.ko:
+		hud.show_message("%s is knocked out! %d turns to revive them." % [target.display_name, target.ko_turns] if target.team == "player" else "%s is down!" % target.display_name)
+		await _pause(0.5)
+		await _run_events("ko:" + target.data_id, state.knockout_context(u, target))
+
+
+# --- story events ----------------------------------------------------------
+
+func _run_events(trigger: String, ctx: Dictionary = {}) -> void:
+	var events := state.take_events(trigger)
+	if events.is_empty():
+		return
+	hud.hide_menus()
+	hud.hide_forecast()
+	_clear_marks()
+	skip_dialog = false
+	for ev in events:
+		for cmd in ev.get("do", []):
+			await _play_command(cmd, ctx)
+	skip_dialog = false
+	_refresh_all()
+	hud.set_timeline(state.timeline())
+
+
+func _play_command(cmd: Dictionary, ctx: Dictionary) -> void:
+	if cmd.has("say"):
+		var who := str(cmd.say)
+		var u := state.resolve_unit(who, ctx)
+		if u != null and u.on_field():
+			_focus_camera(u.cell)
+		var team := u.team if u != null else str(db.get_record("units", who).get("team", "player"))
+		var speaker := "" if who == "tip" else state.speaker_name(who, ctx)
+		if who == "narrator":
+			speaker = "…"
+		await _say(speaker, str(cmd.get("text", "")), TEAM_COLORS.get(team, Color.WHITE).lightened(0.35))
+		return
+	if cmd.has("wait"):
+		await _pause(float(cmd.wait))
+		return
+	if cmd.has("focus"):
+		var f := state.resolve_unit(str(cmd.focus), ctx)
+		if f != null:
+			_focus_camera(f.cell)
+			await _pause(0.4)
+		return
+	var res := state.apply_command(cmd, ctx)
+	match str(res.get("type", "")):
+		"steal":
+			if res.ok:
+				var item_name := str(db.get_record("items", res.item).get("name", res.item))
+				var by: BattleUnit = res.by
+				_focus_camera(by.cell)
+				_float_text(by, "Stole the %s!" % item_name, GOLD)
+				hud.show_message("%s stole the %s!" % [by.display_name, item_name])
+				hud.set_actor(by, db)
+				_refresh_unit(res.from)
+				await _pause(1.2)
+		"flee":
+			await _run_off(res.unit, res.path)
+		"arrive":
+			if res.unit != null:
+				_add_unit_node(res.unit)
+				await _drop_in(res.unit)
+
+
+func _say(speaker: String, text: String, color: Color) -> void:
+	if skip_dialog:
+		return
+	var before := phase
+	phase = Phase.DIALOG
+	hud.show_dialog(speaker, text, color)
+	if autoplay:
+		await _pause(0.8)
+	else:
+		await _advance
+	hud.hide_dialog()
+	if phase == Phase.DIALOG:
+		phase = before
+
+
+func _run_off(u: BattleUnit, path: Array[Vector2i]) -> void:
+	var node: Node3D = unit_nodes[u.id]
+	node.visible = true
+	hud.show_message("%s runs off!" % u.display_name)
+	for i in range(1, path.size()):
+		var tw := create_tween()
+		tw.tween_property(node, "position", MapBuilder.cell_to_world(map, path[i]), 0.09)
+		u.facing = path[i] - path[i - 1]
+		node.rotation.y = atan2(float(u.facing.x), float(u.facing.y))
+		await tw.finished
+	var fade := create_tween()
+	fade.tween_property(node, "position", node.position + Vector3(u.facing.x, 0.4, u.facing.y) * 1.2, 0.25)
+	await fade.finished
+	node.visible = false
+
+
+func _drop_in(u: BattleUnit) -> void:
+	var node: Node3D = unit_nodes[u.id]
+	var goal := node.position
+	node.position = goal + Vector3.UP * 5.0
+	_focus_camera(u.cell)
+	var tw := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(node, "position", goal, 0.45)
+	await tw.finished
+	_float_text(u, "%s joins the battle!" % u.display_name, GOLD)
+	hud.show_message("%s joins the battle!" % u.display_name)
+	hud.set_timeline(state.timeline())
+	await _pause(0.8)
+
+
+# --- input -----------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_Q:
+				_rotate_camera(-1)
+				return
+			KEY_E:
+				_rotate_camera(1)
+				return
+			KEY_R:
+				if phase == Phase.OVER:
+					get_tree().reload_current_scene()
+				return
+	if phase == Phase.DIALOG:
+		var click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+		if click or event.is_action_pressed("ui_accept"):
+			_advance.emit()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("ui_cancel"):
+			skip_dialog = true
+			_advance.emit()
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_cancel"):
+		_cancel()
+	elif event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP:
+				camera.size = maxf(4.0, camera.size * 0.9)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				camera.size = minf(60.0, camera.size * 1.1)
+			MOUSE_BUTTON_RIGHT:
+				_cancel()
+			MOUSE_BUTTON_LEFT:
+				var c: Variant = _cell_at(event.position)
+				if c != null:
+					_on_cell_clicked(c)
+	elif event is InputEventMouseMotion:
+		_hover(event.position)
+
+
+## Shows the tile (and unit) under the mouse, plus the forecast while aiming.
+func _hover(screen_pos: Vector2) -> void:
+	var c: Variant = _cell_at(screen_pos)
+	hover_mark.visible = c != null
+	if c == null:
+		hud.hide_forecast()
+		return
+	hover_mark.position = MapBuilder.cell_to_world(map, c) + Vector3.UP * 0.03
+	var u := state.unit_at(c)
+	hud.set_hover(c, map, db, u)
+	if phase == Phase.TARGET:
+		var ab := state.ability(target_ability)
+		if u != null and state.can_target(actor, u, ab):
+			hud.show_forecast(actor, u, str(ab.get("name", target_ability)), state.forecast(actor, u, target_ability))
+		else:
+			hud.hide_forecast()
+
+
+## Re-reads the hover after the board changed, so HP and forecasts are never stale.
+func _refresh_hover() -> void:
+	if get_viewport().gui_get_hovered_control() == null:
+		_hover(get_viewport().get_mouse_position())
 
 
 # --- visuals ---------------------------------------------------------------
+
+func _pause(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _lunge(u: BattleUnit, target: BattleUnit) -> void:
+	if target == u:
+		return
+	var node: Node3D = unit_nodes[u.id]
+	var home := node.position
+	var toward := (MapBuilder.cell_to_world(map, target.cell) - home).normalized() * 0.3
+	var tw := create_tween()
+	tw.tween_property(node, "position", home + toward, 0.08)
+	tw.tween_property(node, "position", home, 0.12)
+	await tw.finished
+
 
 func _float_text(u: BattleUnit, text: String, color: Color) -> void:
 	var label := Label3D.new()
@@ -473,20 +757,20 @@ func _float_text(u: BattleUnit, text: String, color: Color) -> void:
 	label.position = MapBuilder.cell_to_world(map, u.cell) + Vector3.UP * 1.3
 	add_child(label)
 	var tw := create_tween().set_parallel()
-	tw.tween_property(label, "position:y", label.position.y + 0.8, 0.8)
-	tw.tween_property(label, "modulate:a", 0.0, 0.8).set_delay(0.3)
+	tw.tween_property(label, "position:y", label.position.y + 0.8, 1.0)
+	tw.tween_property(label, "modulate:a", 0.0, 0.8).set_delay(0.5)
 	tw.chain().tween_callback(label.queue_free)
 
 
 func _make_ring() -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 0.34
-	torus.outer_radius = 0.42
+	torus.inner_radius = 0.46
+	torus.outer_radius = 0.54
 	mi.mesh = torus
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.85, 0.25)
+	mat.albedo_color = GOLD
 	mi.material_override = mat
 	mi.position.y = 0.04
 	add_child(mi)
@@ -512,6 +796,13 @@ func _add_mark(c: Vector2i, color: Color) -> void:
 	marks_root.add_child(mark)
 
 
+func _mark_cells(cells: Array, color: Color, skip: Vector2i = Vector2i(-1, -1)) -> void:
+	_clear_marks()
+	for c in cells:
+		if c != skip:
+			_add_mark(c, color)
+
+
 func _clear_marks() -> void:
 	MapBuilder.clear(marks_root)
 
@@ -531,17 +822,31 @@ func _focus_camera(c: Vector2i) -> void:
 	tw.tween_property(cam_pivot, "position", goal, 0.4)
 
 
+## The cell under the mouse. A standing unit's body counts as its cell, so pointing
+## at a unit picks that unit and not the tile behind it.
 func _cell_at(screen_pos: Vector2) -> Variant:
+	var picked: Variant = null
+	var nearest := INF
+	var forward := -camera.global_transform.basis.z
+	for u in state.units:
+		if not u.is_alive() or not unit_nodes.has(u.id):
+			continue
+		var node: Node3D = unit_nodes[u.id]
+		var tall := 1.1 * float(JOB_LOOKS.get(u.job, {}).get("scale", 1.0))
+		var feet := camera.unproject_position(node.global_position)
+		var head := camera.unproject_position(node.global_position + Vector3.UP * tall)
+		var half_width := (feet.y - head.y) * 0.3
+		if screen_pos.y < head.y - half_width or screen_pos.y > feet.y or absf(screen_pos.x - feet.x) > half_width:
+			continue
+		var depth := forward.dot(node.global_position - camera.global_position)
+		if depth < nearest:
+			nearest = depth
+			picked = u.cell
+	if picked != null:
+		return picked
 	var from := camera.project_ray_origin(screen_pos)
 	var query := PhysicsRayQueryParameters3D.create(from, from + camera.project_ray_normal(screen_pos) * 300.0)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() or not hit.collider.has_meta("cell"):
 		return null
 	return hit.collider.get_meta("cell")
-
-
-func _unit_at(c: Vector2i) -> BattleUnit:
-	for u in units:
-		if u.is_alive() and u.cell == c:
-			return u
-	return null

@@ -20,6 +20,17 @@ func test_maps_load_and_validate() -> void:
 			check_eq(BattleMap.from_dict(m.to_dict()).to_dict(), m.to_dict(), path + " round-trips")
 
 
+func test_battles_load_and_validate() -> void:
+	var db := GameData.load_all()
+	var battles := GameData.list_battles()
+	check(battles.size() > 0, "at least one battle")
+	for path in battles:
+		var def := BattleState.load_battle(path)
+		var errors := BattleState.validate_battle(db, def)
+		check(errors.is_empty(), "%s: %s" % [path, ", ".join(errors)])
+		check(BattleState.from_battle(db, def) != null, "%s starts" % path)
+
+
 func test_units_build_from_data() -> void:
 	var db := GameData.load_all()
 	for id in db.table("units"):
@@ -29,6 +40,7 @@ func test_units_build_from_data() -> void:
 
 func test_json_files_are_canonical() -> void:
 	var paths := GameData.list_maps()
+	paths.append_array(GameData.list_battles())
 	for t in GameData.TABLES:
 		paths.append("%s/%s.json" % [GameData.DATA_DIR, t])
 	for path in paths:

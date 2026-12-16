@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck source-path=SCRIPTDIR
-# All checks, headless: import, unit + tool tests, then an AI-vs-AI battle on every map.
+# All checks, headless: import, unit + tool tests, then an AI-vs-AI battle on every map
+# and every scripted battle.
 #   scripts/test.sh                 everything
 #   scripts/test.sh --only=combat   just tests whose file:name contains "combat"
 set -uo pipefail
@@ -19,12 +20,13 @@ status=0
 "$GODOT" --headless --no-header -s res://tests/run_tests.gd -- "$@" || status=1
 
 if [ $# -eq 0 ]; then
-  for map in maps/*.json; do
-    out="$("$GODOT" --headless --no-header --fixed-fps 60 --quit-after 40000 -- --autoplay "--map=res://$map" 2>&1)"
+  for file in maps/*.json battles/*.json; do
+    kind="${file%%/*}"; kind="${kind%s}"
+    out="$("$GODOT" --headless --no-header --fixed-fps 60 --quit-after 40000 -- --autoplay "--$kind=res://$file" 2>&1)"
     if grep -q "BATTLE OVER" <<<"$out" && ! grep -qE "SCRIPT ERROR|^ERROR" <<<"$out"; then
-      echo "ok   battle $map: $(grep -o 'BATTLE OVER.*' <<<"$out" | sed 's/BATTLE OVER: //')"
+      echo "ok   battle $file: $(grep -o 'BATTLE OVER.*' <<<"$out" | sed 's/BATTLE OVER: //')"
     else
-      echo "FAIL battle $map"; tail -30 <<<"$out"; status=1
+      echo "FAIL battle $file"; tail -30 <<<"$out"; status=1
     fi
   done
 fi
