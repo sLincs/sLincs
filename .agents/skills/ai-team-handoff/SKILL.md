@@ -17,7 +17,7 @@ Read the "Team" section of the project's `AGENTS.md` first. It overrides these d
 
 Ask another model when a decision is expensive to reverse (architecture, save format, a core formula), when a bug survives two fix attempts, or before merging a large change.
 
-- From a Cloudroom thread: `room-cli thread spawn --provider codex --model astra --title "Review: <topic>" --prompt "<brief>"`. Add `--shared-sandbox` for a read-only look at the current files. Otherwise commit and push first, because a separate sandbox only sees pushed work. Cloudroom wakes you when the child finishes. Read the result with `room-cli thread output <id>`.
+- From a Cloudroom thread: `room-cli thread spawn --provider codex --model astra --title "Review: <topic>" --prompt "<brief>"`. Add `--shared-sandbox` for a read-only look at your live files. A child in its own sandbox gets a copy of your files as they are now, uncommitted changes included, but none of your later edits. Push first only for `--top-level` threads, which clone from GitHub. Cloudroom wakes you when the child finishes. Read the result with `room-cli thread output <id>`.
 - The brief must stand alone: goal, branch or commit, files to read, the exact question, constraints from `AGENTS.md` and the output format. For example: "List findings by severity with file:line. Make no edits."
 - Treat the answer as evidence, not authority. Verify each finding in the code before acting, and tell the owner where the models disagreed.
 

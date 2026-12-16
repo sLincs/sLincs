@@ -25,4 +25,4 @@ engine="$(./scripts/get-godot.sh)" || exit 1
 "$engine" --headless --path game --script "$skill/scripts/check_map.gd" -- res://maps/training_grounds.json
 ```
 
-Review warnings about team choice or deployment capacity. For hand edits use the project formatter with care because it rewrites every data and map file. Run `scripts/test.sh --only=content` and play the target via `scripts/play.sh training_grounds` with its actual stem. In Map Editor compare paint, undo, save, reopen and Playtest when relevant. To see the map without a screen, capture frames as described in `game-qa`.
+Review warnings about team choice or deployment capacity. For hand edits use the project formatter with care because it rewrites every data and map file. Run `scripts/test.sh --only=content` and play the target via `scripts/play.sh training_grounds` with its actual stem. A pending Map Editor Playtest file (`game/.godot/tactics_playtest.cfg`) overrides `--map` once, so check the printed `Battle map:` line before trusting a run. In Map Editor compare paint, undo, save, reopen and Playtest when relevant. To see the map without a screen, capture frames as described in `game-qa`.

@@ -8,12 +8,14 @@ description: Design and implement game save and load. Covers versioned save data
 
 - Save only state that can't be rebuilt from content data: party roster and levels, equipment, inventory, gold, story flags, progress and settings. Refer to content by stable ID, never by array index or display name.
 - Use one top-level object, for example `{"version": 3, "saved_at": "...", "playtime_s": 1234, "game": {...}}`. Bump `version` on any change older code can't read.
+- Godot's JSON parser returns every number as a float. Cast counts and levels back with `int()` on load. Store 64-bit values such as RNG `seed` and `state` as decimal strings, because floats lose precision past 2^53. When restoring, set `seed` first, then `state`: setting `seed` resets the state.
 - Write JSON (or `ConfigFile` for settings) under `user://`. Don't use `ResourceSaver` and `.tres` for files a player can edit or share, because loading a resource can run embedded scripts.
 - Start by saving only between battles. A mid-battle save must capture the full battle state, including RNG state. Plan for that explicitly if the design needs it.
 
 ## Write safely
 
-- Serialize to text and write `slot_1.json.tmp`. Then rename the current file to `slot_1.json.bak` and the temp file to `slot_1.json`. A crash or bad write never destroys the last good save.
+- Serialize to text and write `slot_1.json.tmp`. Check that the file opened and `store_string()` returned true, then read it back and parse it. Only then rename the current file to `slot_1.json.bak` and the temp file to `slot_1.json`, checking each rename's `Error`. A crash or bad write never destroys the last good save.
+- If the main file fails to load or validate, offer the `.bak` copy.
 - Validate before applying: required keys, types and known IDs. On failure, show a clear message and leave the running game untouched.
 - Autosave at safe points, such as after a battle or before a story choice. Never autosave over the player's only manual slot.
 
