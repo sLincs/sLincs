@@ -19,6 +19,7 @@ game/                      Godot project. Open this folder in Godot.
   cli/                     Headless helper scripts
 scripts/                   test.sh, format-data.sh, play.sh, get-godot.sh
 omarchy/                   Workstation installer + Tactics Studio launcher
+.agents/skills/            Project skills (slincs-*); .claude/skills links here
 ```
 
 ## Commands
@@ -40,6 +41,7 @@ omarchy/                   Workstation installer + Tactics Studio launcher
 7. One behavior per branch or thread. Don't reformat files you didn't change.
 8. Large source art and audio (`.blend`, `.kra`, `.psd`, `.wav`...) go through Git LFS (see `.gitattributes`). If such files look like tiny text files, run `git lfs install && git lfs pull`.
 9. Everyone uses the Godot version in `scripts/GODOT_VERSION`. Upgrading is a team decision.
+10. Start with the `slincs-godot` skill. If a change makes a skill in `.agents/skills/` wrong, fix the skill in the same commit.
 
 ## Team
 

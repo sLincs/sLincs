@@ -1,0 +1,4 @@
+interface:
+  display_name: "sLincs · Godot project"
+  short_description: "Navigate and verify sLincs changes in Godot"
+  default_prompt: "Use $slincs-godot to trace the relevant sLincs feature and verify the requested change with the pinned engine."
