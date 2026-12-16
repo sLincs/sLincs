@@ -1,0 +1,4 @@
+interface:
+  display_name: "sLincs · Game data"
+  short_description: "Connect jobs, items, progression and party records"
+  default_prompt: "Use $slincs-game-data to check which gameplay fields are needed to support the approved Squire gear."

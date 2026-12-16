@@ -1,0 +1,4 @@
+interface:
+  display_name: "sLincs · Battle rules"
+  short_description: "Test movement, facing, turn order and combat balance"
+  default_prompt: "Use $slincs-battle-rules to reproduce a battle rule on a small grid and verify its edge cases."
