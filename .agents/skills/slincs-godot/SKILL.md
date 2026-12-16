@@ -22,7 +22,7 @@ Locate the checkout by `game/project.godot`, `scripts/GODOT_VERSION` and `game/a
 - Character looks, outfits, portraits → `slincs-character-art`
 - Walk cycles, SpriteFrames, sprites on the battle grid → `slincs-sprite-animation`
 - Opening the editor on the Omarchy VM → `slincs-omarchy-studio`
-- Engine-level work, genre design, numbers, UI, saves, story, assets, QA and releases → the user-level `godot-engineering`, `tactics-rpg-design`, `game-balance`, `godot-game-ui`, `game-save-system`, `game-narrative`, `game-asset-pipeline`, `game-qa` and `godot-export-release` skills, when installed.
+- Engine-level work, genre design, numbers, UI, saves, story, assets, QA, releases and agent handoffs → the general game-dev skills in the same folder: `godot-engineering`, `tactics-rpg-design`, `game-balance`, `godot-game-ui`, `game-save-system`, `game-narrative`, `game-asset-pipeline`, `game-qa`, `godot-export-release` and `ai-team-handoff`. `new-godot-game` spins a new game off this one.
 
 ## Prove the result
 
@@ -39,4 +39,4 @@ For a visible change, exercise the affected view. On a machine without a screen,
 
 ## Keep these skills true
 
-Project skills live in `.agents/skills/`, and `.claude/skills` links there, so Claude and GPT read the same files. When a change alters something a skill states, update that skill in the same commit. That covers file paths, rules, commands, limits and art specs. Keep each SKILL.md short. Move long detail into a `references/` file next to it.
+Project skills live in `.agents/skills/`, and `.claude/skills` links there, so Claude and GPT read the same files in Local and Cloud threads. `slincs-*` skills are specific to this game. The others are a general game-dev toolkit that `new-godot-game` copies into new games. When a change alters something a skill states, update that skill in the same commit. That covers file paths, rules, commands, limits and art specs. Keep each SKILL.md short. Move long detail into a `references/` file next to it.

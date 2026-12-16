@@ -19,7 +19,7 @@ game/                      Godot project. Open this folder in Godot.
   cli/                     Headless helper scripts
 scripts/                   test.sh, format-data.sh, play.sh, get-godot.sh
 omarchy/                   Workstation installer + Tactics Studio launcher
-.agents/skills/            Project skills (slincs-*); .claude/skills links here
+.agents/skills/            Agent skills: slincs-* for this game, plus a general game-dev toolkit; .claude/skills links here
 ```
 
 ## Commands
