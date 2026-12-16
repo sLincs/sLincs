@@ -36,6 +36,9 @@ description: Create, import and audit game art and audio for Godot. Covers chara
 - Music: OGG Vorbis, looping through the import settings or loop points. Normalize all tracks to one loudness target, for example -16 LUFS integrated with true peak below -1 dBTP. `ffmpeg -af loudnorm` or Audacity's Loudness Normalization can do this.
 - Sound effects: short, trimmed files at consistent loudness. Give repeated sounds two to four variants or slight pitch variation.
 - Route audio through buses (Master, Music, SFX, UI, Voice) so the volume sliders work.
+- Crossfade music between scenes and battle phases instead of hard cuts. Duck music under dialogue.
+- Cap simultaneous copies of one sound (`max_polyphony`) so mass hits don't clip.
+- Never rely on sound alone for important events. Pair every cue with a visual one.
 
 ## Audit before commit
 

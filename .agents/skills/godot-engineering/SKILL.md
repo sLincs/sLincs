@@ -18,6 +18,7 @@ Use the project's pinned engine build (for example `scripts/GODOT_VERSION`, or `
 
 - Type everything: `var hp: int`, `:=` inference, `Array[Unit]`, `Dictionary[String, int]` (4.4+) and return types. Typed code fails at parse time instead of mid-game, and runs faster.
 - Put `@tool` only on scripts the editor must run. Guard editor-only branches with `Engine.is_editor_hint()`. A `@tool` script's `_ready` also runs inside the editor.
+- JSON numbers load as floats. Cast with `int()` where an integer is meant, and store 64-bit values as strings.
 - Inject a `RandomNumberGenerator` with an explicit `seed` wherever results matter. The global `randi()` and `randf()` make tests and replays unrepeatable.
 - A function that uses `await` becomes a coroutine. Callers that need its result must `await` it too. After any await, the node or target may be freed, so check `is_instance_valid()`.
 - Free nodes with `queue_free()`. `RefCounted` objects free themselves, but reference cycles between them leak.
