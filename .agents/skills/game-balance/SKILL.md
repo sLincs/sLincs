@@ -22,7 +22,8 @@ Balance is a measurement problem. Write down what "balanced" means for this chan
 ## 3. Simulate
 
 - Drive simulations through the game's own rule code, never a copy, so results match play.
-- Run many seeded battles per configuration, for example 100 to 500. Report the mean, the spread and the win rate with the seed range. Use the same seeds before and after.
+- If the game has no randomness yet, one run per configuration is the whole answer. Vary maps, rosters, levels and starting positions instead of repeating runs.
+- Otherwise run many seeded battles per configuration, for example 100 to 500. Report the mean, the spread and the win rate with the seed range. Use the same seeds before and after.
 - AI-vs-AI results measure the AI as much as the numbers. Note AI weaknesses next to the results.
 - Keep simulation scripts headless and fast.
 

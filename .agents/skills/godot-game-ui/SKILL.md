@@ -38,6 +38,13 @@ description: Build game HUDs and menus in Godot 4. Covers turn order, action men
 - Tile info: terrain, height, move cost and effects.
 - Damage numbers and status pop-ups that never cover the forecast.
 
+## Board interaction
+
+- Pick cells by ray-casting against tile tops, not flat ground, so tall columns and cliffs select the right cell.
+- Keep the hovered cell and selection stable through camera rotation and zoom.
+- When terrain hides a unit or cell, fade or cut away the blocking tiles, or outline the hidden unit.
+- Show height plainly: an outlined column, a height number in tile info, or both.
+
 ## Verify
 
 Drive UI logic headless where possible: instantiate the control, emit its signals, assert the state and free it. Then look at it. Capture frames at two resolutions (see `game-qa`) and play the whole flow with the keyboard only.

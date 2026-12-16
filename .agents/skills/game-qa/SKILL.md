@@ -15,21 +15,25 @@ description: Find, reproduce and prevent game bugs. Covers seeded repro steps, A
 1. Rule tests: deterministic, table-driven, with edge cases (minimum, maximum, first invalid value, ties).
 2. Content validation: every data table and map passes schema and reference checks.
 3. Smoke runs: AI vs AI on every map until a result line, under a turn limit. Fail on any `SCRIPT ERROR` or `ERROR:` line.
-4. Soak runs: many seeds (for example 200) to find crashes, stalemates and outlier battle lengths.
+4. Soak runs: many seeds (for example 200) to find crashes, stalemates and outlier battle lengths. If the game has no randomness yet, repeated runs are identical, so vary maps, rosters and starting positions instead.
+5. Replays: record a battle's seed and inputs with its turn-by-turn results as a fixture. Replaying it after a change shows exactly which turn diverged. Update a fixture only when the change was intended.
 
 ## See the game without a screen
 
 Headless Godot renders nothing. Use a virtual display, the Compatibility renderer and Movie Maker mode to write real frames:
 
 ```bash
+GODOT="$(./scripts/get-godot.sh)"   # or the project's own engine path
+shots="$(mktemp -d /tmp/shots.XXXXXX)"
 Xvfb :97 -screen 0 1600x900x24 & xvfb=$!
-DISPLAY=:97 LIBGL_ALWAYS_SOFTWARE=1 godot --path game --rendering-method gl_compatibility \
-  --write-movie /tmp/shots/frame.png --fixed-fps 10 --quit-after 30 -- <game arguments>
+DISPLAY=:97 LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path game --rendering-method gl_compatibility \
+  --write-movie "$shots/frame.png" --fixed-fps 10 --quit-after 30 -- <game arguments>
 kill $xvfb
 ```
 
-- Frames land as `/tmp/shots/frame00000000.png` and onward. The last one shows the state after N frames. Add the game's autoplay flag to record an AI-vs-AI run. Then open the images and look.
-- Captures run at a fixed frame rate, so they repeat exactly. Image size follows the project's window size.
+- Frames land as `$shots/frame00000000.png` and onward. The last one shows the state after N frames. Add the game's autoplay flag to record an AI-vs-AI run. Then open the images and look.
+- Captures follow game time, so a given frame number shows the same moment of a deterministic run. Pixels can still differ between machines and drivers. Image size follows the project's window size.
+- If display `:97` is taken, pick another number. `xvfb-run` also works where `xauth` is installed.
 - This works in a Cloudroom Cloud sandbox without a GPU, at a few frames per second. On the owner's computer, use the real display instead.
 - For interactive checks on the Cloud virtual screen, use `room-cli computer-use` (the `cloud-computer-use` skill).
 
