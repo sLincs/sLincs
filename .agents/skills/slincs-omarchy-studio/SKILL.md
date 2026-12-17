@@ -19,7 +19,7 @@ If the requested project is open, reuse it. Check the visible tab through the ap
 
 ## Launch when requested
 
-The project ships `scripts/get-godot.sh`, which finds the pinned cached engine or downloads and verifies it. Check the version. An installed `tactics-studio dev` launcher also starts a terminal. For a direct Squires preview the editor takes `-- --squires`. Omit that suffix for the ordinary editor.
+The project ships `scripts/get-godot.sh`, which finds the pinned cached engine or downloads and verifies it. Check the version. An installed `tactics-studio dev` launcher also starts a terminal. For a direct Squires preview the editor takes `-- --squires`. Use `-- --map-editor=forest_road` for the Map Editor with a map selected by file stem. Check the log for `Tactics / Map Editor` and the requested map path. Omit the suffix for the ordinary editor.
 
 On the Omarchy VM, native Wayland and OpenGL compatibility worked after the X11 connection failed. Run the following from the repository root on the VM. For a remote launch use `room-cli mac run --write`. Leave GPU software rendering as a fallback for a VM that needs it.
 

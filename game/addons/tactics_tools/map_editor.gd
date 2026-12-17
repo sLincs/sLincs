@@ -273,6 +273,8 @@ func _undo_last() -> void:
 	if _undo.is_empty():
 		return
 	var restored := BattleMap.from_dict(_undo.pop_back())
+	if map.width != restored.width or map.depth != restored.depth:
+		_preview_fit = true
 	map.width = restored.width
 	map.depth = restored.depth
 	map.heights = restored.heights
@@ -290,6 +292,15 @@ func _confirm_discard(action: Callable) -> void:
 		return
 	_pending = action
 	_confirm.popup_centered()
+
+
+## Use the same list and unsaved-change check as the map picker.
+func open_map(stem: String) -> bool:
+	for i in _map_select.item_count:
+		if _map_select.get_item_text(i) == stem:
+			_on_map_selected(i)
+			return true
+	return false
 
 
 func _on_map_selected(index: int) -> void:
@@ -364,6 +375,7 @@ func _update_status() -> void:
 func _resize() -> void:
 	_push_undo()
 	map.resize(int(_width.value), int(_depth.value), str(_terrain.get_selected_metadata()) if _terrain.selected >= 0 else "g")
+	_preview_fit = true
 	_mark_dirty()
 
 

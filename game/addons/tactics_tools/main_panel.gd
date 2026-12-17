@@ -26,7 +26,22 @@ func _ready() -> void:
 	var squires: Control = SquirePreview.new()
 	squires.name = "Squires"
 	add_child(squires)
-	if Engine.is_editor_hint() and "--squires" in OS.get_cmdline_user_args():
-		current_tab = squires.get_index()
+	if not Engine.is_editor_hint():
+		return
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--squires":
+			current_tab = squires.get_index()
+		elif arg.begins_with("--map-editor="):
+			var stem := arg.trim_prefix("--map-editor=")
+			if not map_editor.open_map(stem):
+				push_warning("No battle map named %s" % stem)
+				return
+			current_tab = map_editor.get_index()
+		else:
+			continue
 		await get_tree().process_frame
 		EditorInterface.set_main_screen_editor("Tactics")
+		await get_tree().process_frame
+		if map_editor.is_visible_in_tree():
+			print("Tactics / Map Editor — %s" % map_editor.path)
+		return

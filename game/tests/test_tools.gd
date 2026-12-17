@@ -109,3 +109,40 @@ func test_editor_removes_and_restores_tiles_with_undo() -> void:
 	ed._on_paint(c, MOUSE_BUTTON_LEFT, false)
 	check(ed.map.in_bounds(c) and ed.map.height_at(c) == 3, "repaint to restore original height")
 	ed.free()
+
+
+func test_full_tiles_at_cut_edges() -> void:
+	var map := make_map(["000", "201", "000"], [".g.", "gww", ".t."])
+	var world := Node3D.new()
+	MapBuilder.build(world, map, GameData.load_all().table("terrain"), true)
+	for c in map.cells():
+		var tile := world.get_node("Tile_%d_%d" % [c.x, c.y]) as MeshInstance3D
+		var size := Vector3(1, MapBuilder.top_y(map.height_at(c)), 1)
+		check_eq(tile.get_aabb().size, size, "full block at %s" % c)
+		check_eq(tile.position, Vector3(c.x, size.y * 0.5, c.y))
+		var collision := tile.get_child(0).get_child(0) as CollisionShape3D
+		check_eq(collision.shape.size, size, "picking matches the block")
+	world.free()
+
+
+func test_map_canvas_fits_whole_grid_in_small_pane() -> void:
+	var ed: Control = _mount(MapEditor.new())
+	var map := BattleMap.create(BattleMap.MAX_SIZE, BattleMap.MAX_SIZE)
+	ed._set_map(map, "")
+	ed._canvas.size = Vector2(240, 201)
+	var last := Vector2i(map.width - 1, map.depth - 1)
+	var end: Vector2 = ed._canvas._origin() + Vector2(map.width, map.depth) * ed._canvas._cell_size()
+	check(end.x <= ed._canvas.size.x and end.y <= ed._canvas.size.y, "no clipped cells")
+	check_eq(ed._canvas._cell_at(end - Vector2.ONE), last)
+	ed.free()
+
+
+func test_open_named_map_in_editor() -> void:
+	var ed: Control = _mount(MapEditor.new())
+	check(ed.open_map("forest_road"))
+	check_eq(ed.path, "res://maps/forest_road.json")
+	check_eq(ed._map_select.get_selected_metadata(), ed.path)
+	check_eq(ed._canvas.map.name, "Forest Road")
+	check(not ed.open_map("missing_map"))
+	check_eq(ed.path, "res://maps/forest_road.json")
+	ed.free()

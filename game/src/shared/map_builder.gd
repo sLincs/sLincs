@@ -5,7 +5,7 @@ extends RefCounted
 ## so what you see in the Map Editor is what you get in game.
 
 const STEP := 0.5  # world units per height step
-const TILE := 0.96  # tile footprint; the gap draws the grid lines
+const TERRAIN_SHADER := preload("res://src/shared/terrain.gdshader")
 
 
 static func top_y(height: int) -> float:
@@ -31,7 +31,7 @@ static func build(parent: Node3D, map: BattleMap, terrain_db: Dictionary, with_c
 		var code := map.terrain_at(c)
 		if not meshes.has(h):
 			var box := BoxMesh.new()
-			box.size = Vector3(TILE, top_y(h), TILE)
+			box.size = Vector3(1.0, top_y(h), 1.0)
 			meshes[h] = box
 		if not materials.has(code):
 			materials[code] = terrain_material(terrain_db.get(code, {}))
@@ -47,32 +47,20 @@ static func build(parent: Node3D, map: BattleMap, terrain_db: Dictionary, with_c
 			var body := StaticBody3D.new()
 			var shape := CollisionShape3D.new()
 			var box_shape := BoxShape3D.new()
-			box_shape.size = Vector3(1.0, top_y(h), 1.0)
+			box_shape.size = mi.mesh.size
 			shape.shape = box_shape
 			body.add_child(shape)
 			body.set_meta("cell", c)
 			mi.add_child(body)
-	# On a cut map a rectangular backing would fill in the missing corners.
-	if map.terrain.has(BattleMap.VOID):
-		return
-	var base := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(map.width + 0.2, map.depth + 0.2)
-	base.mesh = plane
-	var base_mat := StandardMaterial3D.new()
-	base_mat.albedo_color = Color(0.08, 0.08, 0.1)
-	base.material_override = base_mat
-	base.position = center(map) + Vector3(0, 0.01, 0)
-	base.name = "Base"
-	parent.add_child(base)
 
 
-static func terrain_material(t: Dictionary) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color.from_string(str(t.get("color", "#ff00ff")), Color.MAGENTA)
-	mat.roughness = 0.9
+static func terrain_material(t: Dictionary) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = TERRAIN_SHADER
+	var color := Color.from_string(str(t.get("color", "#ff00ff")), Color.MAGENTA)
 	if not t.get("walkable", true) and str(t.get("prop", "")) == "":
-		mat.albedo_color = mat.albedo_color.darkened(0.2)
+		color = color.darkened(0.2)
+	mat.set_shader_parameter("tile_color", color)
 	return mat
 
 

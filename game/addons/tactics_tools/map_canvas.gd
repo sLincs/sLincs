@@ -26,7 +26,7 @@ func _ready() -> void:
 func _cell_size() -> float:
 	if map == null:
 		return 32.0
-	return clampf(minf(size.x / map.width, size.y / map.depth), 8.0, 64.0)
+	return clampf(minf(size.x / map.width, size.y / map.depth), 1.0, 64.0)
 
 
 func _origin() -> Vector2:
@@ -101,4 +101,5 @@ func _marker(c: Vector2i, text: String, color: Color, cs: float, o: Vector2, fon
 	var center := o + (Vector2(c) + Vector2(0.5, 0.5)) * cs
 	draw_circle(center, cs * 0.32, color)
 	draw_arc(center, cs * 0.32, 0, TAU, 24, Color.WHITE, 1.5)
-	draw_string(font, center + Vector2(-cs * 0.5, fsize * 0.35), text, HORIZONTAL_ALIGNMENT_CENTER, cs, fsize, Color.WHITE)
+	if cs >= 12.0:
+		draw_string(font, center + Vector2(-cs * 0.5, fsize * 0.35), text, HORIZONTAL_ALIGNMENT_CENTER, cs, fsize, Color.WHITE)
