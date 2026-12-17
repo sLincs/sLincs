@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://j2cwxl4lhtak"
-path="res://.godot/imported/01-ren-uniform.png-09cb642b0652ecc66feee9e45ee992ce.ctex"
+uid="uid://c8s27ppkou3rs"
+path="res://.godot/imported/06-goblin.png-e4d0ec576ec5b482e583656335cc0274.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/squires/atlas/01-ren-uniform.png"
-dest_files=["res://.godot/imported/01-ren-uniform.png-09cb642b0652ecc66feee9e45ee992ce.ctex"]
+source_file="res://art/squires/atlas/06-goblin.png"
+dest_files=["res://.godot/imported/06-goblin.png-e4d0ec576ec5b482e583656335cc0274.ctex"]
 
 [params]
 

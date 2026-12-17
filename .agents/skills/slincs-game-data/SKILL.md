@@ -4,7 +4,7 @@ description: Add or balance sLincs jobs, abilities, equipment, rarity, unit stat
 ---
 # Gameplay content
 
-Identify the owner of the record first. `game/art/squires/party.json` feeds the art preview. `game/data/{jobs,abilities,items,units,terrain}.json` feed Game Data and battles. Ren's art ID and the prototype unit Rhen are distinct. Map identities explicitly before replacing a live roster.
+Identify the owner of the record first. `game/art/squires/party.json` feeds the art preview. `game/data/{jobs,abilities,items,units,terrain}.json` feed Game Data and battles. Lincs's art ID and the prototype unit Rhen are distinct. Map identities explicitly before replacing a live roster.
 
 ## Safe content changes
 

@@ -13,7 +13,7 @@ description: Create, import and audit game art and audio for Godot. Covers chara
 ## Organize
 
 - Version source files (`.kra`, `.psd`, `.blend`, `.aseprite`, raw audio) through Git LFS as the project's `.gitattributes` says. Exports go into the Godot project. Keep each export traceable to its source.
-- Use lowercase names with hyphens or underscores, and a numbered prefix when order matters (`01-ren-uniform.png`). Renaming outside the editor needs the matching `.import` file moved too.
+- Use lowercase names with hyphens or underscores, and a numbered prefix when order matters (`01-lincs-uniform.png`). Renaming outside the editor needs the matching `.import` file moved too.
 - Describe sheets in a JSON manifest (IDs, files, cell sizes, anchors, frames) so code never hardcodes atlas coordinates.
 
 ## 2D sprites and pixel art

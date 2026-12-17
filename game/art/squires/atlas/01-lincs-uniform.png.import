@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dcx80rbjt37x"
-path="res://.godot/imported/01-ren-level-1.png-0d34bfa4880f9cc3d82a9b19f48424fe.ctex"
+uid="uid://j2cwxl4lhtak"
+path="res://.godot/imported/01-lincs-uniform.png-54d744d395472740ec6d462b140cce9f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/squires/atlas/01-ren-level-1.png"
-dest_files=["res://.godot/imported/01-ren-level-1.png-0d34bfa4880f9cc3d82a9b19f48424fe.ctex"]
+source_file="res://art/squires/atlas/01-lincs-uniform.png"
+dest_files=["res://.godot/imported/01-lincs-uniform.png-54d744d395472740ec6d462b140cce9f.ctex"]
 
 [params]
 

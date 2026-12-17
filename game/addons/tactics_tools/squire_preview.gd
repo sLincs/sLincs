@@ -20,6 +20,7 @@ var _units: Array[Button] = []
 var _angles: Array[Button] = []
 var _turn := CheckButton.new()
 var _pause: Button
+var _gear_bar := HBoxContainer.new()
 var _reported_playback := false
 var _bubbles: Texture2D
 var _portraits: Texture2D
@@ -38,10 +39,12 @@ func _ready() -> void:
 		button.add_theme_constant_override("icon_max_width", 34)
 		_units.append(button)
 	_units[0].button_pressed = true
-	bar.add_spacer(false)
+	bar = HBoxContainer.new()
+	add_child(bar)
+	bar.add_child(_gear_bar)
 	var gear := ButtonGroup.new()
-	_button(bar, "Uniform", _equip.bind(0), gear).button_pressed = true
-	_button(bar, "Level 1", _equip.bind(1), gear)
+	_button(_gear_bar, "Uniform", _equip.bind(0), gear).button_pressed = true
+	_button(_gear_bar, "Level 1", _equip.bind(1), gear)
 	bar.add_spacer(false)
 	_pause = _button(bar, "Pause", _toggle_pause)
 	_pause.custom_minimum_size.x = 72
@@ -115,7 +118,9 @@ func _sync_playback() -> void:
 
 func _select(index: int) -> void:
 	_unit = index
-	var file: String = _party[index].frames[_gear]
+	var frames: Array = _party[index].frames
+	_gear_bar.visible = frames.size() > 1
+	var file: String = frames[_gear if _gear_bar.visible else 0]
 	_sprite.sprite_frames = load(ROOT + "frames/" + file)
 	_face(_direction, false)
 	if not _paused and is_visible_in_tree():
@@ -203,7 +208,10 @@ func _draw_stage() -> void:
 	canvas.draw_set_transform(Vector2.ZERO)
 	var margin := 24.0
 	var side := area.x * 0.5 - zoom * 94 - margin * 2
-	var caption := "HERO   /   SQUIRE" if _party[_unit].hero else "SQUIRE"
+	var unit: Dictionary = _party[_unit]
+	var caption := "%s   /   LV %d" % [unit.job.replace("_", " ").to_upper(), unit.level]
+	if unit.hero:
+		caption = "HERO   /   " + caption
 	canvas.draw_string(font, Vector2(margin, 37), caption, HORIZONTAL_ALIGNMENT_LEFT, side, 14, GOLD)
 	canvas.draw_string(font, Vector2(margin, 77), _party[_unit].name, HORIZONTAL_ALIGNMENT_LEFT, side, 34, IVORY)
 	var right := area.x - side - margin

@@ -1,15 +1,24 @@
 {
 	"stage": 1,
-	"job": "Squire",
 	"characters": [
 		{
 			"id": "sq01",
-			"name": "Ren",
+			"name": "Lincs",
 			"hero": true,
 			"column": 0,
 			"frames": [
-				"01-ren-uniform.tres",
-				"01-ren-level-1.tres"
+				"01-lincs-uniform.tres",
+				"01-lincs-level-1.tres"
+			],
+			"unit_id": "lincs",
+			"job": "squire",
+			"level": 1,
+			"team": "player",
+			"special": true,
+			"ai_controlled": false,
+			"outfits": [
+				"uniform",
+				"lincs-level-1"
 			]
 		},
 		{
@@ -20,6 +29,16 @@
 			"frames": [
 				"02-imani-uniform.tres",
 				"02-imani-level-1.tres"
+			],
+			"unit_id": "imani",
+			"job": "squire",
+			"level": 1,
+			"team": "player",
+			"special": false,
+			"ai_controlled": false,
+			"outfits": [
+				"uniform",
+				"level-1"
 			]
 		},
 		{
@@ -30,6 +49,16 @@
 			"frames": [
 				"03-pip-uniform.tres",
 				"03-pip-level-1.tres"
+			],
+			"unit_id": "pip",
+			"job": "squire",
+			"level": 1,
+			"team": "player",
+			"special": false,
+			"ai_controlled": false,
+			"outfits": [
+				"uniform",
+				"level-1"
 			]
 		},
 		{
@@ -40,6 +69,52 @@
 			"frames": [
 				"04-lys-uniform.tres",
 				"04-lys-level-1.tres"
+			],
+			"unit_id": "lys",
+			"job": "squire",
+			"level": 1,
+			"team": "player",
+			"special": false,
+			"ai_controlled": false,
+			"outfits": [
+				"uniform",
+				"level-1"
+			]
+		},
+		{
+			"id": "odran",
+			"hero": false,
+			"column": 4,
+			"frames": [
+				"05-odran.tres"
+			],
+			"unit_id": "odran",
+			"name": "Odran",
+			"job": "white_knight",
+			"level": 50,
+			"team": "player",
+			"special": true,
+			"ai_controlled": true,
+			"outfits": [
+				"dawnsworn"
+			]
+		},
+		{
+			"id": "goblin",
+			"hero": false,
+			"column": 5,
+			"frames": [
+				"06-goblin.tres"
+			],
+			"unit_id": "goblin",
+			"name": "Goblin",
+			"job": "goblin",
+			"level": 2,
+			"team": "enemy",
+			"special": false,
+			"ai_controlled": false,
+			"outfits": [
+				"goblin"
 			]
 		}
 	],
@@ -92,11 +167,30 @@
 	},
 	"outfits": {
 		"uniform": [],
+		"lincs-level-1": [
+			"grandfathers_sword",
+			"cloth_tunic",
+			"leather_cap",
+			"leather_gloves",
+			"leather_boots"
+		],
 		"level-1": [
-			"squire_vest",
 			"practice_sword",
-			"leather_cuffs",
-			"belt_pouch"
+			"cloth_tunic",
+			"leather_cap",
+			"leather_gloves",
+			"leather_boots"
+		],
+		"dawnsworn": [
+			"dawnsworn_blade",
+			"dawnsworn_shield",
+			"dawnsworn_helm",
+			"dawnsworn_plate",
+			"dawnsworn_gauntlets",
+			"dawnsworn_greaves"
+		],
+		"goblin": [
+			"rusty_knife"
 		]
 	},
 	"rarities": [
@@ -108,36 +202,102 @@
 	],
 	"equipment": [
 		{
-			"id": "squire_vest",
-			"name": "Squire vest",
-			"slot": "body",
-			"job": "Squire",
+			"id": "grandfathers_sword",
+			"name": "Grandfather's Sword",
+			"slot": "weapon",
+			"level": 1,
+			"rarity": "Rare"
+		},
+		{
+			"id": "cloth_tunic",
+			"name": "Cloth Tunic",
+			"slot": "armor",
+			"level": 1,
+			"rarity": "Common"
+		},
+		{
+			"id": "leather_cap",
+			"name": "Leather Cap",
+			"slot": "head",
+			"level": 1,
+			"rarity": "Common"
+		},
+		{
+			"id": "leather_gloves",
+			"name": "Leather Gloves",
+			"slot": "hands",
+			"level": 1,
+			"rarity": "Common"
+		},
+		{
+			"id": "leather_boots",
+			"name": "Leather Boots",
+			"slot": "feet",
 			"level": 1,
 			"rarity": "Common"
 		},
 		{
 			"id": "practice_sword",
-			"name": "Practice sword",
+			"name": "Practice Sword",
 			"slot": "weapon",
-			"job": "Squire",
 			"level": 1,
 			"rarity": "Common"
 		},
 		{
-			"id": "leather_cuffs",
-			"name": "Leather cuffs",
-			"slot": "wrists",
-			"job": null,
-			"level": 1,
-			"rarity": "Common"
+			"id": "dawnsworn_blade",
+			"name": "Dawnsworn Blade",
+			"slot": "weapon",
+			"level": 50,
+			"rarity": "Epic"
 		},
 		{
-			"id": "belt_pouch",
-			"name": "Belt pouch",
-			"slot": "accessory",
-			"job": null,
-			"level": 1,
+			"id": "dawnsworn_shield",
+			"name": "Dawnsworn Shield",
+			"slot": "shield",
+			"level": 48,
+			"rarity": "Rare"
+		},
+		{
+			"id": "dawnsworn_helm",
+			"name": "Dawnsworn Helm",
+			"slot": "head",
+			"level": 46,
+			"rarity": "Rare"
+		},
+		{
+			"id": "dawnsworn_plate",
+			"name": "Dawnsworn Plate",
+			"slot": "armor",
+			"level": 50,
+			"rarity": "Epic"
+		},
+		{
+			"id": "dawnsworn_gauntlets",
+			"name": "Dawnsworn Gauntlets",
+			"slot": "hands",
+			"level": 45,
+			"rarity": "Rare"
+		},
+		{
+			"id": "dawnsworn_greaves",
+			"name": "Dawnsworn Greaves",
+			"slot": "feet",
+			"level": 45,
+			"rarity": "Rare"
+		},
+		{
+			"id": "rusty_knife",
+			"name": "Rusty Knife",
+			"slot": "weapon",
+			"level": 2,
 			"rarity": "Common"
 		}
-	]
+	],
+	"rarity_accents": {
+		"Common": "#00000000",
+		"Uncommon": "#50AE65",
+		"Rare": "#347AE3",
+		"Epic": "#AC4CE5",
+		"Legendary": "#FF982F"
+	}
 }
