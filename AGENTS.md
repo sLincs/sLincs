@@ -45,6 +45,7 @@ omarchy/                   Workstation installer + Tactics Studio launcher
 8. Large source art and audio (`.blend`, `.kra`, `.psd`, `.wav`...) go through Git LFS (see `.gitattributes`). If such files look like tiny text files, run `git lfs install && git lfs pull`.
 9. Everyone uses the Godot version in `scripts/GODOT_VERSION`. Upgrading is a team decision.
 10. Start with the `slincs-godot` skill. If a change makes a skill in `.agents/skills/` wrong, fix the skill in the same commit.
+11. Push every finished update straight to `main`, without a pull request (owner's standing instruction). After the commit, run `git pull --rebase origin main` (`--no-rebase` if your unpushed commits include a merge). If that brings in new commits, rerun `scripts/test.sh`. Then run `git push origin HEAD:main`. Never force-push.
 
 ## Team
 
