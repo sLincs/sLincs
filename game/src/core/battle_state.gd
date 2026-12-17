@@ -7,6 +7,7 @@ extends RefCounted
 ##
 ## Battle files (res://battles/*.json) put a story on top of a map:
 ##   map        "res://maps/x.json"
+##   objective  optional public victory text. Special unit survival is checked separately.
 ##   seed       RNG seed for combat rolls and a separate stream for tied AI routes
 ##   party      ["unit_id", ...] placed on the map's player spawns in order
 ##   inventory  {"item_id": count} shared by the party, used with the Item command
@@ -38,6 +39,7 @@ const NOWHERE := Vector2i(-1, -1)
 var db: GameData
 var map: BattleMap
 var name := ""
+var objective := ""
 var units: Array[BattleUnit] = []
 var rules: Array = []
 var events: Array = []
@@ -75,6 +77,7 @@ static func from_battle(data: GameData, def: Dictionary, seed_override: int = -1
 	st.db = data
 	st.map = m
 	st.name = str(def.get("name", m.name))
+	st.objective = str(def.get("objective", ""))
 	st.rules = def.get("rules", [])
 	st.events = def.get("events", [])
 	st.required_flags = PackedStringArray(def.get("required_flags", []))
@@ -324,6 +327,8 @@ func menu_of(u: BattleUnit, ability_id: String) -> String:
 # --- actions ---------------------------------------------------------------
 
 func next_actor() -> BattleUnit:
+	if outcome() != "":
+		return null
 	return TurnQueue.next_actor(units)
 
 
@@ -472,14 +477,16 @@ func missing_objectives() -> PackedStringArray:
 	return missing
 
 
-## After the last turn. On a victory, knocked-out party members get back up.
+## Resolve the battle before the closing dialogue. Recovery never uses a turn or a skill.
 func end_battle(result: String) -> Dictionary:
 	var recovered := PackedStringArray()
 	if result == "victory":
 		for u in units:
-			if u.team == "player" and u.is_down():
-				u.revive(1)
+			if u.team != "player":
+				continue
+			if u.is_down():
 				recovered.append(u.display_name)
+			u.restore_after_victory(db)
 	var gone := PackedStringArray()
 	for u in perished:
 		gone.append(u.display_name)
@@ -629,6 +636,8 @@ func free_cell_near(c: Vector2i) -> Vector2i:
 ## Problems in a battle file. Empty means it is consistent with the data and its map.
 static func validate_battle(data: GameData, def: Dictionary) -> PackedStringArray:
 	var errors := PackedStringArray()
+	if def.has("objective") and (not def.objective is String or def.objective.strip_edges().is_empty()):
+		errors.append("objective must be nonempty text")
 	var map_path := str(def.get("map", ""))
 	var m: BattleMap = BattleMap.load_file(map_path) if FileAccess.file_exists(map_path) else null
 	if m == null:

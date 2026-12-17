@@ -94,16 +94,53 @@ func test_special_character_perishing_is_game_over() -> void:
 	check_eq(st.outcome(), "defeat", "Pip still stands, but Lincs is gone")
 
 
-func test_victory_gets_the_fallen_back_up() -> void:
+func test_victory_restores_the_standing_and_the_fallen_at_zero() -> void:
 	var st := make_state(["000"])
 	var pip := place(st, "pip", Vector2i(0, 0))
+	var imani := place(st, "imani", Vector2i(1, 0))
 	var gob := place(st, "goblin", Vector2i(2, 0))
-	place(st, "imani", Vector2i(1, 0)).knock_out()
+	pip.hp -= 10
+	pip.guarding = true
+	var speed := pip.spd
+	pip.status_effects["slow"] = true
+	pip.status_effects["poisoned"] = true
+	pip.spd = 1
+	imani.knock_out()
+	imani.ko_turns = 0
+	for effect in ["sleep", "charmed", "burn"]:
+		imani.status_effects[effect] = true
+	for u in [pip, imani]:
+		u.mp = 0
+		u.ct = TurnQueue.READY
 	gob.knock_out()
 	check_eq(st.outcome(), "victory")
+	check(st.next_actor() == null, "no extra turns after the last knockout")
 	var summary := st.end_battle("victory")
 	check_eq(summary.recovered, PackedStringArray(["Imani"]))
-	check(pip.is_alive())
+	for u in [pip, imani]:
+		check(u.is_alive() and u.ko_turns == 0)
+		check_eq(u.hp, u.max_hp)
+		check_eq(u.mp, u.max_mp)
+		check(not u.guarding and u.ct == 0)
+		check(u.status_effects.is_empty())
+	check_eq(pip.spd, speed, "temporary stat changes cleared")
+	check(gob.is_down(), "a defeated enemy stays down")
+
+
+func test_defeat_and_draw_do_not_restore_the_party() -> void:
+	for result in ["defeat", "draw"]:
+		var st := make_state(["000"])
+		var pip := place(st, "pip", Vector2i.ZERO)
+		var imani := place(st, "imani", Vector2i.RIGHT)
+		place(st, "goblin", Vector2i(2, 0))
+		pip.hp = 2
+		pip.mp = 1
+		pip.status_effects["burn"] = true
+		imani.knock_out()
+		var summary := st.end_battle(result)
+		check(summary.recovered.is_empty() and imani.is_down())
+		check(pip.status_effects.has("burn"))
+		check_eq([pip.hp, pip.mp], [2, 1])
 
 
 func test_revive_and_guard() -> void:
@@ -205,6 +242,7 @@ func test_battle_validation_catches_mistakes() -> void:
 	var bad := {
 		"map": "res://maps/forest_road.json",
 		"party": ["lincs", "goblin", "nobody"],
+		"objective": ["poorly formatted"],
 		"inventory": {"no_such_item": 1},
 		"rules": [{"attacker": "dragon"}],
 		"events": [
@@ -217,7 +255,7 @@ func test_battle_validation_catches_mistakes() -> void:
 		"ai": {"hold_back": {"odran": "never_set"}},
 	}
 	var errors := "\n".join(BattleState.validate_battle(db, bad))
-	for expected in ["not on the player team", "unknown unit 'nobody'", "unknown item 'no_such_item'", "dragon", "sunrise", "stranger", "steal unknown item", "arrive needs a cell", "'$enemey' must be", "flee unknown unit 'ghost'", "wait needs a number", "'$attacker' only works in ko: events", "round needs a number", "say mood must be", "no event sets flag 'never_set'"]:
+	for expected in ["objective must be nonempty text", "not on the player team", "unknown unit 'nobody'", "unknown item 'no_such_item'", "dragon", "sunrise", "stranger", "steal unknown item", "arrive needs a cell", "'$enemey' must be", "flee unknown unit 'ghost'", "wait needs a number", "'$attacker' only works in ko: events", "round needs a number", "say mood must be", "no event sets flag 'never_set'"]:
 		check(expected in errors, "reports: " + expected)
 
 

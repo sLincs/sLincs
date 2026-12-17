@@ -12,10 +12,16 @@ Files: `game/battles/opening_ambush.json` (party, rules, dialogue), `game/maps/f
 
 1. Four Lv 1 squires walk a forest road: Lincs (hero), Imani, Pip and Lys. Four Lv 2 goblins circle them: three ahead, one behind.
 2. Short opening dialogue, then a tip on Move, Attack and the forecast.
-3. Once everyone on the field has had one turn (round 1), Odran arrives on the road south of the party at (13, 18) and acts next. He says "Steady, squires! This fight is yours. I'll see that no one falls for good."
+3. Once everyone on the field has had one turn (round 1), Odran arrives on the far Camera North edge at (26, 3) and acts next. This is northeast on the map. Rotating the view leaves his arrival tile unchanged. He says "Steady, squires! This fight is yours. I'll see that no one falls for good."
 4. The goblins win the fight. Goblin AI leaves Lincs for last. Odran holds back: he guards, walks to anyone whose countdown is nearly out and revives them, but doesn't attack yet.
 5. When Lincs goes down, the goblin that dropped him steals Grandfather's Sword. Lincs and Odran speak, the goblin taunts them and runs off the map with the sword.
-6. The theft releases Odran (`ai.hold_back` until flag `grandfathers_sword_stolen`). He cleans up the rest. On victory everyone knocked out gets back up, and the sword stays stolen (the hook for a later quest).
+6. The theft releases Odran (`ai.hold_back` until flag `grandfathers_sword_stolen`). He defeats the remaining goblins. The thief has already left the field with the sword, which stays stolen after victory.
+
+## Victory
+
+The only objective shown is **Defeat all Enemies**. The last enemy falling or fleeing ends combat immediately. Lincs and Odran must both survive. These checks stay hidden, and either character can be knocked out when the fight ends.
+
+Before the closing dialogue, all surviving party members regain full HP and MP. Knocked-out allies stand up even if their counters show zero. Temporary effects and guarding clear, and stats reflect the equipment still worn. No extra turns, items or revival spells are needed. Permanent losses, stolen equipment and spent items stay lost. Defeat and draw grant no recovery.
 
 ## Rules in this battle
 
@@ -51,7 +57,7 @@ Deep water costs two movement points to enter. A submerged unit can take damage 
 - At 0 HP a character is knocked out, not dead. The countdown appears showing 5.
 - It ticks after each of that character's own turns: 5, 4, 3, 2, 1, 0. At 0 they can still be revived. The tick after 0 is the end: the character and the gear they wear are gone for good.
 - Imani, Pip and Lys can perish without ending the battle. If Lincs or Odran perishes, the result is Game Over. Even the last special character gets the full countdown.
-- Battles may list event flags in `required_flags`. If any are missing when the last enemy falls or flees, the result is Game Over. The opening has no extra victory requirement.
+- Battles may list event flags in `required_flags`. If any are missing when the last enemy falls or flees, the result is Game Over. The opening requires no event flags.
 - The timer is live in this battle. Odran has enough MP for eight casts of Second Dawn. A long chase can still cost a party member if Odran runs out of MP or cannot reach them in time.
 
 ## The knight

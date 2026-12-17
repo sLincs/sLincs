@@ -86,7 +86,8 @@ func test_damage_matches_the_design() -> void:
 	check(lincs_hit.hit == 100 and lincs_hit["min"] == lincs_hit["max"] and lincs_hit["min"] == Combat.percent_of(gob.max_hp, 48), "Lincs: 48%, never misses")
 	check(lincs_hit["min"] * 2 < gob.max_hp and lincs_hit["min"] * 3 >= gob.max_hp, "two of Lincs' hits leave a goblin standing; three knock it out")
 	check_eq(st.forecast(lincs, pip, "strike")["min"], Combat.percent_of(40, 60), "Lincs friendly fire: 60%")
-	var odran := st.arrive("odran", Vector2i(13, 18))
+	run_events(st, "round:1")
+	var odran := st.find_unit("odran")
 	for ability_id in odran.abilities:
 		var ab := st.ability(ability_id)
 		if str(ab.kind) in ["physical", "magical"]:
@@ -99,6 +100,8 @@ func test_scripted_outcome_with_the_ai_playing_the_party() -> void:
 	var st := _state()
 	var run := simulate(st, "ai")
 	_check_story(st, run)
+	check_eq(run.summary.recovered.size(), 4, "victory brings back all four squires without a revival turn")
+	check(not run.log.any(func(line: String) -> bool: return "second_dawn" in line))
 
 
 func test_scripted_outcome_holds_for_other_seeds_and_players() -> void:
@@ -123,6 +126,11 @@ func test_odran_arrives_after_round_one_and_holds_back_until_the_theft() -> void
 			run_events(st, trigger)
 	var odran := st.find_unit("odran")
 	check(odran != null and st.next_actor() == odran, "arrives after round 1 and acts next")
+	check_eq(odran.cell, Vector2i(26, 3))
+	check(st.map.is_edge(odran.cell))
+	# From the opening camera, up the screen is northeast (+X, -Z).
+	for c in st.map.cells():
+		check(c.x - c.y <= odran.cell.x - odran.cell.y, "Odran is on the far Camera North edge")
 	check(st.held_back(odran), "holds back while the squires fight")
 	st.flags["grandfathers_sword_stolen"] = true
 	check(not st.held_back(odran), "the theft releases him")
@@ -140,6 +148,11 @@ func _check_story(st: BattleState, run: Dictionary, where: String = "", may_lose
 	check_eq(st.fled.size(), 1, where + "the thief runs off")
 	check(st.fled.size() == 1 and st.fled[0].equipment.has("grandfathers_sword"), where + "with the sword")
 	check(st.find_unit("odran") != null, where + "Odran arrived")
+	check(not st.find_unit("lincs").equipment.has("grandfathers_sword"), "victory preserves the theft")
+	for u in st.units:
+		if u.team == "player" and u.on_field():
+			check(u.is_alive() and u.hp == u.max_hp and u.mp == u.max_mp, where + "fully restored " + u.id)
+			check(u.status_effects.is_empty(), where + "effects cleared " + u.id)
 	var lost := st.perished.filter(func(u: BattleUnit) -> bool: return u.team == "player")
 	check(may_lose_someone or lost.is_empty(), where + "no party member perished: %s" % [lost.map(func(u: BattleUnit) -> String: return u.id)])
 	check(not lost.any(func(u: BattleUnit) -> bool: return u.special), where + "Lincs never perishes")
@@ -158,8 +171,12 @@ func test_squire_losses_allow_victory_but_losing_odran_is_game_over() -> void:
 			unit.knock_out()
 	check_eq(st.outcome(), "victory")
 	check_eq(st.end_battle("victory").perished.size(), 3)
+	for id in ["imani", "pip", "lys"]:
+		var lost := _unit(st, id)
+		check(lost.state == BattleUnit.State.PERISHED and lost.hp == 0 and lost.equipment.is_empty())
 	st = _state()
-	var odran := st.arrive("odran", Vector2i(13, 18))
+	run_events(st, "round:1")
+	var odran := st.find_unit("odran")
 	odran.knock_out()
 	for tick in BattleUnit.KO_TURNS:
 		st.tick_knockout(odran)
@@ -167,3 +184,23 @@ func test_squire_losses_allow_victory_but_losing_odran_is_game_over() -> void:
 	check_eq(st.outcome(), "", "Odran can still be revived at zero")
 	st.tick_knockout(odran)
 	check_eq(st.outcome(), "defeat", "Odran perishes with Lincs still standing")
+
+
+func test_special_characters_at_zero_are_survivors_on_victory() -> void:
+	var st := _state()
+	run_events(st, "round:1")
+	var lincs := st.find_unit("lincs")
+	var odran := st.find_unit("odran")
+	for u in [lincs, odran]:
+		u.knock_out()
+		u.ko_turns = 0
+		u.mp = 0
+	for enemy in st.units:
+		if enemy.team == "enemy":
+			check_eq(st.outcome(), "", "a standing enemy prevents victory")
+			enemy.knock_out()
+	check_eq(st.outcome(), "victory", "survival permits a knockout even at zero")
+	var summary := st.end_battle(st.outcome())
+	check_eq(summary.recovered, PackedStringArray(["Lincs", "Odran"]))
+	for u in [lincs, odran]:
+		check(u.is_alive() and u.hp == u.max_hp and u.mp == u.max_mp)

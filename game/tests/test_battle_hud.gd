@@ -40,3 +40,17 @@ func test_forecast_explains_rear_attack_chances() -> void:
 		check(phrase in forecast, "missing %s" % phrase)
 	check(not "Resist" in forecast)
 	hud.free()
+
+
+func test_only_the_public_objective_appears_during_the_ambush() -> void:
+	var def := BattleState.load_battle("res://battles/opening_ambush.json")
+	var st := BattleState.from_battle(GameData.load_all(), def)
+	var hud := _mount()
+	hud.set_objective(st.objective)
+	hud.set_timeline(st.timeline())
+	check(hud._objective.is_visible_in_tree())
+	check_eq(hud._objective.get_parsed_text(), "Victory condition\nDefeat all Enemies")
+	hud.end_combat()
+	check(not hud._objective.is_visible_in_tree())
+	check(not hud._timeline.is_visible_in_tree(), "no turns after combat")
+	hud.free()

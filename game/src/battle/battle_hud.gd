@@ -20,6 +20,8 @@ const SCREEN_ARROWS := ["↓", "↘", "→", "↗", "↑", "↖", "←", "↙"]
 const COMPASS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 
 var _unit_text := RichTextLabel.new()
+var _order_panel: PanelContainer
+var _objective := RichTextLabel.new()
 var _timeline := RichTextLabel.new()
 var _message := Label.new()
 var _hover_label := Label.new()
@@ -61,9 +63,15 @@ func _ready() -> void:
 	_rich(_unit_text, 330)
 	_unit_panel.add_child(_unit_text)
 
-	var timeline_panel := _panel(root, Control.PRESET_TOP_RIGHT, Vector2(-16, 16))
+	_order_panel = _panel(root, Control.PRESET_TOP_RIGHT, Vector2(-16, 16))
+	var order_box := VBoxContainer.new()
+	order_box.add_theme_constant_override("separation", 10)
+	_order_panel.add_child(order_box)
+	_rich(_objective, 210)
+	_objective.visible = false
+	order_box.add_child(_objective)
 	_rich(_timeline, 210)
-	timeline_panel.add_child(_timeline)
+	order_box.add_child(_timeline)
 
 	_message.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_message.position.y = 18
@@ -132,7 +140,7 @@ func _ready() -> void:
 	_playback_panel = _panel(root, Control.PRESET_BOTTOM_RIGHT, Vector2(-16, -16))
 	_playback_panel.visible = false
 
-	_result_panel = _panel(root, Control.PRESET_CENTER, Vector2.ZERO)
+	_result_panel = _panel(root, Control.PRESET_CENTER_TOP, Vector2(0, 20))
 	var result_box := VBoxContainer.new()
 	result_box.add_theme_constant_override("separation", 10)
 	_result_panel.add_child(result_box)
@@ -227,6 +235,11 @@ static func _hex(c: Color) -> String:
 
 func set_map_name(map_name: String) -> void:
 	_map_label.text = map_name
+
+
+func set_objective(text: String) -> void:
+	_objective.visible = not text.is_empty()
+	_objective.text = "[color=#aaaaaa]Victory condition[/color]\n[font_size=19][color=#%s][b]%s[/b][/color][/font_size]" % [_hex(HIGHLIGHT), text]
 
 
 ## Screen direction of map north. Rotating the view never rotates the saved facing.
@@ -490,10 +503,19 @@ func is_dialog_open() -> bool:
 	return _dialog_panel.visible
 
 
-func show_result(title: String, lines: PackedStringArray, color: Color) -> void:
-	_playback_panel.visible = false
+## The closing dialogue and results share a board with no active turn.
+func end_combat() -> void:
+	_unit_panel.visible = false
+	_order_panel.visible = false
 	hide_menus()
 	hide_forecast()
+	show_message("")
+	clear_hover()
+	_help.text = "Q/E rotate  ·  Wheel zoom"
+
+
+func show_result(title: String, lines: PackedStringArray, color: Color) -> void:
+	_playback_panel.visible = false
 	hide_dialog()
 	_result_title.text = title
 	_result_title.add_theme_color_override("font_color", color)

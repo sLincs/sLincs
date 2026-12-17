@@ -63,20 +63,22 @@ func run_events(st: BattleState, trigger: String, ctx: Dictionary = {}) -> void:
 ## Plays a battle to the end with the AI on both sides. player_policy: "ai" (autoplay),
 ## "skip" (the party never acts), "wander" (the party moves at random and never attacks) or
 ## "flee" (the party runs from the nearest foe and never attacks).
-## Returns {"result", "turns", "ko_order": [unit ids], "log": [lines]}.
+## Returns {"result", "turns", "ko_order": [unit ids], "log": [lines], "summary"}.
 func simulate(st: BattleState, player_policy: String = "ai", max_turns: int = 400) -> Dictionary:
 	var ko_order: Array[String] = []
 	var lines: Array[String] = []
 	var wander := RandomNumberGenerator.new()
 	wander.seed = st.rng.seed + 99
 	run_events(st, "start")
-	for turn in max_turns:
+	var turns := 0
+	var result := ""
+	while turns < max_turns:
 		for trigger in st.round_triggers():
 			run_events(st, trigger)
-		var result := st.outcome()
+		result = st.outcome()
 		if result != "":
-			run_events(st, result)
-			return {"result": result, "turns": turn, "ko_order": ko_order, "log": lines}
+			break
+		turns += 1
 		var u := st.next_actor()
 		if u.is_down():
 			if st.tick_knockout(u):
@@ -106,8 +108,16 @@ func simulate(st: BattleState, player_policy: String = "ai", max_turns: int = 40
 			if out.ko:
 				ko_order.append(target.data_id)
 				run_events(st, "ko:" + target.data_id, st.knockout_context(u, target))
+				# A finishing blow closes combat before another facing choice or round event.
+				result = st.outcome()
+				if result != "":
+					break
 		st.end_turn(u, moved, acted, st.facing_toward_foes(u))
-	return {"result": "draw", "turns": max_turns, "ko_order": ko_order, "log": lines}
+	if result == "":
+		result = "draw"
+	var summary := st.end_battle(result)
+	run_events(st, result)
+	return {"result": result, "turns": turns, "ko_order": ko_order, "log": lines, "summary": summary}
 
 
 func _farthest_from_foes(st: BattleState, u: BattleUnit) -> Vector2i:

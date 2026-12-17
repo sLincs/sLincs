@@ -116,6 +116,7 @@ func _ready() -> void:
 	for u in state.units:
 		_add_unit_node(u)
 	hud.set_map_name(state.name)
+	hud.set_objective(state.objective)
 	hud.set_north(_screen_direction(Vector2i.UP))
 	if not watch_seeds.is_empty():
 		get_window().title = "%s · Seed %d (%d/%d)" % [state.name, rng_seed, watch_index + 1, watch_seeds.size()]
@@ -472,20 +473,29 @@ func _check_over() -> bool:
 	var result := state.outcome()
 	if result == "":
 		return false
-	await _run_events(result)
-	_finish(result)
+	await _finish(result)
 	return true
 
 
 func _finish(result: String) -> void:
-	phase = Phase.OVER
+	phase = Phase.BUSY
 	_clear_marks()
 	active_ring.visible = false
+	actor = null
+	hud.end_combat()
 	var summary := state.end_battle(result)
 	_refresh_all()
+	for u in state.units:
+		if u.is_down():
+			# Fallen enemies remain on the field, but their countdowns have ended.
+			unit_nodes[u.id].get_node("Label").visible = false
+	await _run_events(result)
+	phase = Phase.OVER
 	var lines := PackedStringArray()
 	if not watch_seeds.is_empty():
 		lines.append("Seed %d  ·  %d turns" % [watch_seeds[watch_index], turn_count])
+	if result == "victory":
+		lines.append("Full HP and MP restored · Battle effects cleared")
 	if not summary.recovered.is_empty():
 		lines.append("Back on their feet: %s" % ", ".join(summary.recovered))
 	if not summary.perished.is_empty():
@@ -671,13 +681,14 @@ func _run_ai_turn() -> void:
 		_clear_marks()
 		hud.hide_forecast()
 		acted = await _use_ability(u, target, ability_id, "")
-	if show_menu and phase != Phase.OVER and u.is_alive() and not (moved and acted) and not state.is_submerged(u.cell):
+	if await _check_over():
+		return
+	if show_menu and u.is_alive() and not (moved and acted) and not state.is_submerged(u.cell):
 		hud.show_commands(title, state.commands_for(u, moved, acted), true)
 		hud.highlight("skip")
 		await _pause(AI_STEP)
 	hud.hide_menus()
-	if not await _check_over():
-		_end_turn(state.facing_toward_foes(u))
+	_end_turn(state.facing_toward_foes(u))
 
 
 # --- actions ---------------------------------------------------------------

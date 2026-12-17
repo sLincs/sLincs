@@ -1,5 +1,6 @@
 {
   "name": "Opening Ambush",
+  "objective": "Defeat all Enemies",
   "map": "res://maps/forest_road.json",
   "seed": 1,
   "party": ["lincs", "imani", "pip", "lys"],
@@ -34,7 +35,7 @@
         {"say": "pip", "text": "Goblins! Three up ahead, and one behind us!", "mood": "worry"},
         {
           "say": "imani",
-          "text": "Where's Sir Odran? He was right behind us on the road.",
+          "text": "Where's Sir Odran? I can't see him through the trees.",
           "mood": "worry"
         },
         {"say": "lincs", "text": "No time to wait for him. Stay close, and remember your drills."},
@@ -48,7 +49,7 @@
     {
       "on": "round:1",
       "do": [
-        {"arrive": "odran", "cell": [13, 18]},
+        {"arrive": "odran", "cell": [26, 3]},
         {
           "say": "odran",
           "text": "Steady, squires! This fight is yours. I'll see that no one falls for good."
@@ -76,7 +77,7 @@
     {
       "on": "victory",
       "do": [
-        {"say": "odran", "text": "It's over. Up you get, all of you.", "mood": "joy"},
+        {"say": "odran", "text": "The road's clear, lad. Catch your breath.", "mood": "joy"},
         {"say": "lincs", "text": "Sir Odran, it took Grandfather's sword.", "mood": "worry"},
         {"say": "odran", "text": "Then we'll get it back. Your father would expect nothing less."}
       ]

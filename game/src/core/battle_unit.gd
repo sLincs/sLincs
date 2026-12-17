@@ -36,7 +36,15 @@ var special := false  # can't be swapped out; perishing ends the game
 var ai_controlled := false  # a player-side unit the AI plays
 var state := State.ACTIVE
 var ko_turns := 0  # turns left before a knocked-out unit perishes
-var guarding := false  # shield raised: damage taken is halved until this unit's next turn
+var status_effects: Dictionary[String, bool] = {}  # temporary battle effects, keyed by id
+var guarding: bool:  # shield raised until this unit's next turn
+	get:
+		return status_effects.get("guard", false)
+	set(value):
+		if value:
+			status_effects["guard"] = true
+		else:
+			status_effects.erase("guard")
 var cell := Vector2i.ZERO
 var facing := Vector2i(0, 1)
 var ct := 0  # charge time; acts at TurnQueue.READY
@@ -140,3 +148,17 @@ func revive(amount: int) -> void:
 	state = State.ACTIVE
 	hp = clampi(amount, 1, max_hp)
 	ko_turns = 0
+
+
+## Automatic victory recovery keeps the gear the unit actually finished with.
+func restore_after_victory(db: GameData) -> void:
+	if not on_field():
+		return
+	status_effects.clear()
+	refresh_stats(db)
+	if is_down():
+		revive(max_hp)
+	else:
+		hp = max_hp
+	mp = max_mp
+	ct = 0
