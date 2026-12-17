@@ -6,6 +6,7 @@ extends Node3D
 ## (a plain skirmish), else the Map Editor's Playtest file, else DEFAULT_BATTLE.
 ## `-- --autoplay` lets the AI play every side (smoke test, 12x speed). `-- --speed=N` sets the
 ## game speed (for example `--autoplay --speed=1` to watch). `-- --seed=N` overrides the seed.
+## `-- --watch=1,3` plays seeds in order at normal speed and keeps the final result open.
 
 signal _advance
 
@@ -23,6 +24,8 @@ const HOVER_COLOR := Color(1.0, 0.9, 0.3, 0.6)
 const GOLD := Color(1.0, 0.85, 0.35)
 const TURN_LIMIT := 400
 const AI_STEP := 0.5  # seconds per step while an AI ally shows its menu
+const CAMERA_PITCH := 42.0  # look over the pines beside the road
+const SPRITE_STRETCH := 1.0 / cos(deg_to_rad(CAMERA_PITCH))
 const RESULT_TITLES := {"victory": "VICTORY", "defeat": "GAME OVER", "draw": "DRAW"}
 ## Walk clips, clockwise on screen from facing the viewer. See CharacterArt.
 const DIRECTIONS: PackedStringArray = ["S", "SE", "E", "NE", "N", "NW", "W", "SW"]
@@ -34,6 +37,7 @@ enum Phase { BUSY, MENU, MOVE, TARGET, DIALOG, OVER }
 
 static var last_map_path := ""
 static var last_battle_path := ""
+static var watch_index := 0  # persists as the scene reloads between seeds
 
 var db: GameData
 var state: BattleState
@@ -47,6 +51,7 @@ var reach := {}
 var target_ability := ""
 var target_item := ""
 var autoplay := false
+var watch_seeds := PackedInt64Array()
 var skip_dialog := false
 var turn_count := 0
 
@@ -64,16 +69,29 @@ var art: CharacterArt
 
 
 func _ready() -> void:
+	for n in [tiles_root, units_root, marks_root, cam_pivot]:
+		add_child(n)
+	cam_pivot.add_child(camera)
 	var args := OS.get_cmdline_user_args()
 	autoplay = "--autoplay" in args
-	if autoplay:
-		Engine.time_scale = 12.0
+	Engine.time_scale = 12.0 if autoplay else 1.0
 	var rng_seed := -1
 	for arg in args:
 		if arg.begins_with("--seed="):
 			rng_seed = int(arg.trim_prefix("--seed="))
 		elif arg.begins_with("--speed="):
 			Engine.time_scale = maxf(0.1, float(arg.trim_prefix("--speed=")))
+		elif arg.begins_with("--watch="):
+			for value in arg.trim_prefix("--watch=").split(","):
+				if not value.is_valid_int() or int(value) < 0:
+					push_error("Expected nonnegative seeds, e.g. --watch=1,3")
+					get_tree().quit(2)
+					return
+				watch_seeds.append(int(value))
+	if not watch_seeds.is_empty():
+		autoplay = true
+		rng_seed = watch_seeds[watch_index]
+		print("Watching seed %d (%d/%d)" % [rng_seed, watch_index + 1, watch_seeds.size()])
 	db = GameData.load_all()
 	for e in db.validate():
 		push_warning("data: %s" % e)
@@ -81,8 +99,6 @@ func _ready() -> void:
 	if state == null:
 		return
 	map = state.map
-	for n in [tiles_root, units_root, marks_root, cam_pivot]:
-		add_child(n)
 	MapBuilder.build(tiles_root, map, db.table("terrain"), true)
 	MapBuilder.add_lighting(self)
 	_setup_camera()
@@ -99,6 +115,10 @@ func _ready() -> void:
 	for u in state.units:
 		_add_unit_node(u)
 	hud.set_map_name(state.name)
+	if not watch_seeds.is_empty():
+		get_window().title = "%s · Seed %d (%d/%d)" % [state.name, rng_seed, watch_index + 1, watch_seeds.size()]
+		hud.show_playback(rng_seed, watch_index + 1, watch_seeds.size())
+		hud.pause_toggled.connect(func(paused: bool) -> void: get_tree().paused = paused)
 	hud.set_timeline(state.timeline())
 	_start.call_deferred()
 
@@ -138,6 +158,14 @@ func _load_state(rng_seed: int) -> BattleState:
 
 
 func _start() -> void:
+	# Give spectators a look at the whole stage before moving in on the party.
+	if not watch_seeds.is_empty():
+		var close_size := camera.size
+		camera.size = maxf(map.width, map.depth) * 1.25
+		await _pause(1.5)
+		var zoom := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		zoom.tween_property(camera, "size", close_size, 1.8)
+		await zoom.finished
 	await _run_events("start")
 	_next_turn()
 
@@ -149,7 +177,7 @@ func _setup_camera() -> void:
 	for h in map.heights:
 		total += MapBuilder.top_y(h)
 	focus_height = total / maxf(1.0, map.heights.size())
-	cam_pivot.position = MapBuilder.center(map) + Vector3.UP * focus_height
+	cam_pivot.position = _fight_center()
 	# Start behind the player party: pick the 90° view closest to their side of the map.
 	var side := Vector2.ZERO
 	for c in map.player_spawns:
@@ -161,12 +189,18 @@ func _setup_camera() -> void:
 		if d > best_dot:
 			best_dot = d
 			cam_turns = k
-	cam_pivot.rotation_degrees = Vector3(-30, 45.0 + 90.0 * cam_turns, 0)
+	cam_pivot.rotation_degrees = Vector3(-CAMERA_PITCH, 45.0 + 90.0 * cam_turns, 0)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = maxf(map.width, map.depth) * 1.25
+	# Frame the starting units with room to move, even on a much larger map.
+	var lo := Vector2i(map.width, map.depth)
+	var hi := Vector2i(-1, -1)
+	for u in state.units:
+		lo = lo.min(u.cell)
+		hi = hi.max(u.cell)
+	var span := maxi(hi.x - lo.x, hi.y - lo.y)
+	camera.size = minf(maxi(span + 8, 12), maxf(map.width, map.depth) * 1.25)
 	camera.position = Vector3(0, 0, 40)
 	camera.far = 200.0
-	cam_pivot.add_child(camera)
 	camera.current = true
 
 
@@ -264,8 +298,10 @@ func _refresh_unit(u: BattleUnit) -> void:
 		body.rotation.x = PI * 0.5 if u.is_down() else 0.0
 		body.position = Vector3(0, 0.3, -0.5) if u.is_down() else Vector3.ZERO
 	var label: Label3D = node.get_node("Label")
-	var tall := 1.45 * float(JOB_LOOKS.get(u.job, {}).get("scale", 1.0))
-	label.position.y = 0.95 if sprite != null and u.is_down() else tall + 0.1  # a fallen sprite lies low
+	var tall := 1.4 * float(JOB_LOOKS.get(u.job, {}).get("scale", 1.0))
+	label.position.y = tall + 0.1
+	if sprite != null:
+		label.position.y = (0.85 if u.is_down() else tall + 0.1) * SPRITE_STRETCH
 	var star := "★ " if u.special else ""
 	if u.is_down():
 		label.text = "%s%s\nKO %d" % [star, u.display_name, u.ko_turns]
@@ -304,7 +340,7 @@ func _orient_sprite(u: BattleUnit, sprite: AnimatedSprite3D) -> void:
 	sprite.offset = SPRITE_FEET
 	sprite.position = Vector3.ZERO
 	# Undo the camera's downward tilt, so upright art keeps its proportions on screen.
-	sprite.basis = Basis.from_scale(Vector3(1, 1.0 / maxf(0.5, Vector2(view.z.x, view.z.z).length()), 1))
+	sprite.basis = Basis.from_scale(Vector3(1, SPRITE_STRETCH, 1))
 	var clip := DIRECTIONS[_screen_direction(u.facing)]
 	if sprite.animation != clip:
 		var frame := sprite.frame
@@ -429,17 +465,29 @@ func _finish(result: String) -> void:
 	var summary := state.end_battle(result)
 	_refresh_all()
 	var lines := PackedStringArray()
+	if not watch_seeds.is_empty():
+		lines.append("Seed %d  ·  %d turns" % [watch_seeds[watch_index], turn_count])
 	if not summary.recovered.is_empty():
 		lines.append("Back on their feet: %s" % ", ".join(summary.recovered))
 	if not summary.perished.is_empty():
 		lines.append("Lost for good: %s" % ", ".join(summary.perished))
 	for item_id in summary.stolen:
 		lines.append("Stolen: %s" % db.get_record("items", item_id).get("name", item_id))
-	lines.append("\nPress R to play again")
+	var has_next := watch_index + 1 < watch_seeds.size()
+	if has_next:
+		lines.append("\nNext up · Seed %d" % watch_seeds[watch_index + 1])
+	elif not watch_seeds.is_empty():
+		lines.append("\nPress R to replay from the first seed")
+	elif not autoplay:
+		lines.append("\nPress R to play again")
 	hud.show_message("")
 	hud.show_result(RESULT_TITLES.get(result, result), lines, GOLD if result == "victory" else Color(1, 0.45, 0.4))
 	print("BATTLE OVER: %s after %d turns" % ["Draw (turn limit)" if result == "draw" else result.capitalize(), turn_count])
-	if autoplay:
+	if has_next:
+		await _pause(4.0)
+		watch_index += 1
+		get_tree().reload_current_scene()
+	elif autoplay and watch_seeds.is_empty():
 		get_tree().quit(0)
 
 
@@ -725,7 +773,7 @@ func _say(speaker: String, text: String, color: Color, face: Texture2D = null) -
 	phase = Phase.DIALOG
 	hud.show_dialog(speaker, text, color, face)
 	if autoplay:
-		await _pause(0.8)
+		await _pause(1.0 + text.length() * 0.035)  # time to read it when watching
 	else:
 		await _advance
 	hud.hide_dialog()
@@ -778,6 +826,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			KEY_R:
 				if phase == Phase.OVER:
+					watch_index = 0
 					get_tree().reload_current_scene()
 				return
 	if phase == Phase.DIALOG:
@@ -835,7 +884,7 @@ func _refresh_hover() -> void:
 # --- visuals ---------------------------------------------------------------
 
 func _pause(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	await get_tree().create_timer(seconds, false).timeout
 
 
 func _lunge(u: BattleUnit, target: BattleUnit) -> void:
@@ -919,13 +968,25 @@ func _rotate_camera(dir: int) -> void:
 	tw.tween_property(cam_pivot, "rotation_degrees:y", 45.0 + 90.0 * cam_turns, 0.35)
 
 
-## Centers the view between the cell and the middle of the map, so the active unit
-## and most of the battlefield stay on screen.
+## Keep the active unit in view even if it crosses the map alone.
 func _focus_camera(c: Vector2i) -> void:
-	var goal := MapBuilder.cell_to_world(map, c).lerp(MapBuilder.center(map), 0.8)
-	goal.y = focus_height
+	var subject := MapBuilder.cell_to_world(map, c) + Vector3.UP * 0.7
+	var offset := (_fight_center() - subject) * 0.5
+	var goal := subject + offset.limit_length(camera.size * 0.22)
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(cam_pivot, "position", goal, 0.4)
+
+
+## The middle of everyone still standing on the field, at the camera's look height.
+func _fight_center() -> Vector3:
+	var sum := Vector3.ZERO
+	var count := 0
+	for u in state.units:
+		if u.on_field() and not u.is_down():
+			sum += MapBuilder.cell_to_world(map, u.cell)
+			count += 1
+	var mid := sum / count if count > 0 else MapBuilder.center(map)
+	return Vector3(mid.x, focus_height, mid.z)
 
 
 ## The cell under the mouse. A standing unit's body counts as its cell, so pointing
@@ -938,7 +999,7 @@ func _cell_at(screen_pos: Vector2) -> Variant:
 		if not u.is_alive() or not unit_nodes.has(u.id):
 			continue
 		var node: Node3D = unit_nodes[u.id]
-		var tall := (1.4 if _sprite_of(u) != null else 1.1) * float(JOB_LOOKS.get(u.job, {}).get("scale", 1.0))
+		var tall := (1.4 * SPRITE_STRETCH if _sprite_of(u) != null else 1.1) * float(JOB_LOOKS.get(u.job, {}).get("scale", 1.0))
 		var feet := camera.unproject_position(node.global_position)
 		var head := camera.unproject_position(node.global_position + Vector3.UP * tall)
 		var half_width := (feet.y - head.y) * 0.3

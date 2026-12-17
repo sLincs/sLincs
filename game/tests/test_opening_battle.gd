@@ -17,6 +17,24 @@ func _unit(st: BattleState, data_id: String) -> BattleUnit:
 	return null
 
 
+func test_forest_road_ambush_spacing_and_paths() -> void:
+	var st := _state()
+	var map := st.map
+	check_eq(Vector2i(map.width, map.depth), Vector2i(28, 27))
+	var distances: Array[int] = []
+	for enemy in map.enemies:
+		var nearest := map.width + map.depth
+		for c in map.player_spawns:
+			nearest = mini(nearest, Pathfinder.distance(c, enemy.cell))
+		distances.append(nearest)
+	check_eq(distances, [2, 3, 4, 1], "each goblin starts a tile closer to the party")
+	var terrain := st.db.table("terrain")
+	var lincs := st.find_unit("lincs")
+	var reach := Pathfinder.reachable(map, terrain, lincs.cell, 2 * map.width * map.depth, lincs.jump)
+	for c in map.cells():
+		check_eq(reach.has(c), terrain[map.terrain_at(c)].walkable, "squire route to %s" % c)
+
+
 func test_party_goblins_and_gear() -> void:
 	var st := _state()
 	var party := st.units.filter(func(u: BattleUnit) -> bool: return u.team == "player")

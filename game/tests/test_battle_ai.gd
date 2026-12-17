@@ -62,6 +62,24 @@ func test_walks_around_a_rock_instead_of_waiting() -> void:
 	check(BattleAI.plan(st, gob).target == pip, "and reaches Pip next turn")
 
 
+func test_seed_breaks_tied_routes_around_a_tree_without_changing_combat_rolls() -> void:
+	var db := GameData.load_all()
+	var map := make_map(["00000", "00000", "00000"], ["ggggg", "ggtgg", "ggggg"])
+	var routes := {}
+	for s in [1, 3, 1, 3]:
+		var st := BattleState.from_map(db, map, s)
+		place(st, "pip", Vector2i(3, 1))
+		var gob := place(st, "goblin", Vector2i(1, 1))
+		var before := st.rng.state
+		var cell: Vector2i = BattleAI.plan(st, gob).cell
+		check_eq(st.rng.state, before, "route choice leaves combat rolls alone")
+		check(cell in [Vector2i(1, 0), Vector2i(1, 2)], "the tree blocks the direct route")
+		if routes.has(s):
+			check_eq(cell, routes[s], "same seed repeats the route")
+		routes[s] = cell
+	check(routes[1] != routes[3], "two seeds can choose different detours")
+
+
 func test_held_back_knight_only_guards_and_saves_the_dying() -> void:
 	var st := make_state(["00000"])
 	st.hold_back = {"odran": "released"}

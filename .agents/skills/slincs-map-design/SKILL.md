@@ -10,6 +10,7 @@ Start from one relevant file in `game/maps/`. State the intended tactical decisi
 
 - Each cell is `[x, z]`. Arrays and terrain strings are indexed by row Z then column X. Each of `heights` and `terrain` has exactly `depth` rows of `width` entries. Check the raw input before loading. `BattleMap.from_dict` fills omissions and the setters clamp values.
 - Use the current limits in `game/src/core/battle_map.gd` and single-character terrain keys in `game/data/terrain.json`. Check actual walkability and move cost. The shared `MapBuilder.cell_to_world` places feet at the tile top.
+- Paint `t` for a blocking pine. The terrain's `walkable` field controls movement and its `prop` field draws the tree in the map preview and battle. Tree locations live in the map so combat seeds can be compared on the same field.
 - Keep player spawns and enemy cells disjoint, in bounds and walkable. Enemy records use `unit` and `cell`. Confirm that enemy IDs point to the intended team. The number and order of player cells determine who deploys: the battle file's `party` in order, or for a plain map skirmish the player units in table order.
 - Inspect entry lanes from both sides with representative units. A legal spawn can still be isolated by height. Check turn-one range, staging space and routes around allies. Allow intentional isolation when the encounter calls for it.
 

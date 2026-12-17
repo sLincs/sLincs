@@ -6,6 +6,7 @@ extends CanvasLayer
 signal command_chosen(command_id: String)
 signal option_chosen(menu: String, option_id: String)
 signal dialog_advanced
+signal pause_toggled(paused: bool)
 
 const RARITY_COLORS := {
 	"common": Color(0.85, 0.85, 0.85), "uncommon": Color(0.45, 0.85, 0.45), "rare": Color(0.4, 0.65, 1.0),
@@ -37,6 +38,8 @@ var _dialog_badge := Label.new()
 var _dialog_face := TextureRect.new()
 var _dialog_name := Label.new()
 var _dialog_text := Label.new()
+var _dialog_hint := Label.new()
+var _playback_panel: PanelContainer
 var _result_panel: PanelContainer
 var _result_title := Label.new()
 var _result_text := Label.new()
@@ -115,11 +118,13 @@ func _ready() -> void:
 	_dialog_text.custom_minimum_size = Vector2(760, 54)
 	_dialog_text.add_theme_font_size_override("font_size", 20)
 	dialog_col.add_child(_dialog_text)
-	var more := Label.new()
-	more.text = "▼ click or Enter"
-	more.modulate = Color(1, 1, 1, 0.55)
-	more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	dialog_col.add_child(more)
+	_dialog_hint.text = "▼ click or Enter"
+	_dialog_hint.modulate = Color(1, 1, 1, 0.55)
+	_dialog_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	dialog_col.add_child(_dialog_hint)
+
+	_playback_panel = _panel(root, Control.PRESET_BOTTOM_RIGHT, Vector2(-16, -16))
+	_playback_panel.visible = false
 
 	_result_panel = _panel(root, Control.PRESET_CENTER, Vector2.ZERO)
 	var result_box := VBoxContainer.new()
@@ -216,6 +221,26 @@ static func _hex(c: Color) -> String:
 
 func set_map_name(map_name: String) -> void:
 	_map_label.text = map_name
+
+
+func show_playback(rng_seed: int, current: int, total: int) -> void:
+	var caption := "Seed %d  ·  %d/%d" % [rng_seed, current, total]
+	_dialog_hint.visible = false
+	_help.text = "Q/E rotate  ·  Wheel zoom"
+	_playback_panel.visible = true
+	var button := Button.new()
+	_playback_panel.add_child(button)
+	button.process_mode = Node.PROCESS_MODE_ALWAYS  # keep the resume button live while paused
+	button.toggle_mode = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.text = "%s    Pause [Space]" % caption
+	var key := InputEventKey.new()
+	key.keycode = KEY_SPACE
+	button.shortcut = Shortcut.new()
+	button.shortcut.events = [key]
+	button.toggled.connect(func(paused: bool) -> void:
+		button.text = "%s    %s [Space]" % [caption, "Resume" if paused else "Pause"]
+		pause_toggled.emit(paused))
 
 
 func set_actor(u: BattleUnit, db: GameData) -> void:
@@ -418,6 +443,7 @@ func is_dialog_open() -> bool:
 
 
 func show_result(title: String, lines: PackedStringArray, color: Color) -> void:
+	_playback_panel.visible = false
 	hide_menus()
 	hide_forecast()
 	hide_dialog()

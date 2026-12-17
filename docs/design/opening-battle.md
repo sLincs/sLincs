@@ -2,13 +2,17 @@
 
 The first fight, right after the opening scenes and credits. It teaches commands, forecasts and the Job system, then introduces Lincs' mentor, a Lv 50 White Knight. Play it with `scripts/play.sh` (no argument).
 
+Watch both sides play with `scripts/play.sh --watch=1,3`. The camera shows the entire field before zooming in. Space or the playback button pauses and resumes. The next seed starts automatically. Press R on the final result to replay the list.
+
+Forest Road is 28 × 27 tiles. The four goblins start 2, 3, 4 and 1 tiles from their closest squire. The trees block movement and stay in the same places across runs. The battle seed can change which equally short route a goblin follows without consuming a combat roll.
+
 Files: `game/battles/opening_ambush.json` (party, rules, dialogue), `game/maps/forest_road.json` (map), units and gear in `game/data/`. Tests: `game/tests/test_opening_battle.gd`.
 
 ## Flow
 
 1. Four Lv 1 squires walk a forest road: Lincs (hero), Imani, Pip and Lys. Four Lv 2 goblins circle them: three ahead, one behind.
 2. Short opening dialogue, then a tip on Move, Attack and the forecast.
-3. Once everyone on the field has had one turn (round 1), Odran arrives at the south edge and acts next: "Steady, squires! This fight is yours. I'll see that no one falls for good."
+3. Once everyone on the field has had one turn (round 1), Odran arrives on the road south of the party at (13, 18) and acts next. He says "Steady, squires! This fight is yours. I'll see that no one falls for good."
 4. The goblins win the fight. Goblin AI leaves Lincs for last. Odran holds back: he guards, walks to anyone whose countdown is nearly out and revives them, but doesn't attack yet.
 5. When Lincs goes down, the goblin that dropped him steals Grandfather's Sword. Lincs and Odran speak, the goblin taunts them and runs off the map with the sword.
 6. The theft releases Odran (`ai.hold_back` until flag `grandfathers_sword_stolen`). He cleans up the rest. On victory everyone knocked out gets back up, and the sword stays stolen (the hook for a later quest).
@@ -37,7 +41,7 @@ Movement: squires move up to 2 tiles in one straight line (north, south, east or
 - At 0 HP a character is knocked out, not dead. The countdown appears showing 5.
 - It ticks after each of that character's own turns: 5, 4, 3, 2, 1, 0. At 0 they can still be revived. The tick after 0 is the end: the character and the gear they wear are gone for good.
 - If a special character (Lincs, the knight) is gone for good, it's Game Over.
-- The timer is live in this battle. In tests nobody is lost when the party fights, waits or wanders. A party that only runs away drags the fight on until Odran runs out of MP for revives (8 Second Dawns), and then the timer can take someone.
+- The timer is live in this battle. Odran has enough MP for eight casts of Second Dawn. A long chase can still cost a party member if Odran runs out of MP or cannot reach them in time.
 
 ## The knight
 

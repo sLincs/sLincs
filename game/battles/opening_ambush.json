@@ -47,7 +47,7 @@
     {
       "on": "round:1",
       "do": [
-        {"arrive": "odran", "cell": [5, 10]},
+        {"arrive": "odran", "cell": [13, 18]},
         {
           "say": "odran",
           "text": "Steady, squires! This fight is yours. I'll see that no one falls for good."

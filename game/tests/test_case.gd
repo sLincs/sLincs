@@ -42,10 +42,7 @@ func make_unit(stats: Dictionary = {}) -> BattleUnit:
 
 ## A battle on a test map with the real content tables. Add units with place().
 func make_state(rows: PackedStringArray, terrain_rows: PackedStringArray = []) -> BattleState:
-	var st := BattleState.new()
-	st.db = GameData.load_all()
-	st.map = make_map(rows, terrain_rows)
-	return st
+	return BattleState.from_map(GameData.load_all(), make_map(rows, terrain_rows))
 
 
 ## A unit from data/units.json placed on a cell (team overrides its data team).
@@ -86,7 +83,7 @@ func simulate(st: BattleState, player_policy: String = "ai", max_turns: int = 40
 				lines.append("%s perished" % u.id)
 			continue
 		st.begin_turn(u)
-		var plan := BattleAI.plan(st, u)
+		var plan: Dictionary
 		if u.team == "player" and not u.ai_controlled and player_policy != "ai":
 			plan = {"cell": u.cell, "ability": "", "target": null}
 			if player_policy == "wander":
@@ -94,6 +91,8 @@ func simulate(st: BattleState, player_policy: String = "ai", max_turns: int = 40
 				plan.cell = stops[wander.randi_range(0, stops.size() - 1)]
 			elif player_policy == "flee":
 				plan.cell = _farthest_from_foes(st, u)
+		else:
+			plan = BattleAI.plan(st, u)
 		var moved: bool = plan.cell != u.cell
 		if moved:
 			st.move_unit(u, Pathfinder.path_to(st.full_reach(u), plan.cell))

@@ -13,7 +13,7 @@ const TABLES: PackedStringArray = ["terrain", "jobs", "abilities", "items", "uni
 
 ## Field -> default value. The type of the default is the type the field must have.
 const SCHEMA := {
-	"terrain": {"name": "", "color": "#808080", "move_cost": 1, "walkable": true},
+	"terrain": {"name": "", "color": "#808080", "move_cost": 1, "walkable": true, "prop": ""},
 	"jobs": {
 		"name": "", "description": "",
 		"hp": 30, "mp": 10, "atk": 5, "def": 5, "mag": 5, "res": 5, "spd": 6,
@@ -45,6 +45,7 @@ const OPTIONAL_REFS := {"items": ["ability"]}
 
 ## Fields limited to a fixed set of values.
 const ENUMS := {
+	"terrain": {"prop": ["", "tree"]},  # model drawn on top of the tile
 	"jobs": {"move_pattern": ["free", "line"]},
 	"abilities": {
 		"kind": ["physical", "magical", "heal", "revive", "guard"],

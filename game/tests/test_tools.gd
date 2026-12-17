@@ -33,6 +33,28 @@ func test_data_editor_unit_form() -> void:
 	ed.free()
 
 
+func test_terrain_prop_and_lighting() -> void:
+	var ed: Control = _mount(DataEditor.new())
+	ed._select_table("terrain")
+	ed._select_record("t")
+	var prop := _field(ed._form, "prop") as OptionButton
+	check_eq(prop.get_item_text(prop.selected), "tree")
+	var terrain: Dictionary = ed.db.table("terrain")
+	var world := Node3D.new()
+	MapBuilder.build(world, make_map(["00"], ["tg"]), terrain)
+	MapBuilder.add_lighting(world)
+	check(world.has_node("Tree_0_0") and not world.has_node("Tree_1_0"))
+	check(not world.get_node("Sun").shadow_enabled)
+	check(not world.get_node("Environment").environment.ssao_enabled)
+	world.free()
+	prop.item_selected.emit(0)
+	check_eq(terrain.t.prop, "", "clear the prop")
+	check(ed._dirty_tables.has("terrain"))
+	terrain.t.prop = "unknown"
+	check(not ed.db.validate().is_empty(), "reject an unknown prop")
+	ed.free()
+
+
 func test_map_editor_paint_and_undo() -> void:
 	var ed: Control = _mount(MapEditor.new())
 	var c := Vector2i(0, 0)

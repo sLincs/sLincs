@@ -107,7 +107,7 @@ static func closest_stop(state: BattleState, u: BattleUnit, stops: Dictionary, t
 	var typed: Array[BattleUnit] = []
 	typed.assign(targets)
 	var steps := walk_distances(state, u, typed)
-	var best := u.cell
+	var best: Array[Vector2i] = []
 	var best_score := INF
 	for c in stops:
 		var straight := INF
@@ -116,8 +116,13 @@ static func closest_stop(state: BattleState, u: BattleUnit, stops: Dictionary, t
 		var s := float(steps.get(c, UNREACHABLE)) * 100.0 + straight + float(stops[c]["cost"]) * 0.01
 		if s < best_score:
 			best_score = s
-			best = c
-	return best
+			best.clear()
+		if s == best_score:
+			best.append(c)
+	if best.is_empty():
+		return u.cell
+	# Break exact route ties without consuming any combat rolls.
+	return best[0] if best.size() == 1 else best[state.ai_rng.randi_range(0, best.size() - 1)]
 
 
 ## A fallen ally whose countdown is nearly out, if u has a revive it can pay for. Lowest count first.

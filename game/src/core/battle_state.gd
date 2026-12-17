@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## Battle files (res://battles/*.json) put a story on top of a map:
 ##   map        "res://maps/x.json"
-##   seed       RNG seed for damage spread, critical hits and hit chance
+##   seed       RNG seed for combat rolls and a separate stream for tied AI routes
 ##   party      ["unit_id", ...] placed on the map's player spawns in order
 ##   inventory  {"item_id": count} shared by the party, used with the Item command
 ##   rules      scripted damage, first match wins (see Combat.forecast and Combat.match_rule)
@@ -45,6 +45,7 @@ var save_for_last := PackedStringArray()
 var hold_back := {}  # unit data id -> story flag that releases it
 var flags := {}
 var rng := RandomNumberGenerator.new()
+var ai_rng := RandomNumberGenerator.new()  # Break route ties independently of damage rolls.
 var perished: Array[BattleUnit] = []
 var fled: Array[BattleUnit] = []
 var lost_items := PackedStringArray()  # equipment that perished with its owner
@@ -81,6 +82,7 @@ static func from_battle(data: GameData, def: Dictionary, seed_override: int = -1
 	st.save_for_last = PackedStringArray(ai.get("save_for_last", []))
 	st.hold_back = ai.get("hold_back", {})
 	st.rng.seed = seed_override if seed_override >= 0 else int(def.get("seed", 0))
+	st.ai_rng.seed = st.rng.seed + 1
 	st._spawn(PackedStringArray(def.get("party", [])))
 	return st
 
@@ -92,6 +94,7 @@ static func from_map(data: GameData, m: BattleMap, rng_seed: int = 0) -> BattleS
 	st.map = m
 	st.name = m.name
 	st.rng.seed = rng_seed
+	st.ai_rng.seed = rng_seed + 1
 	var party := PackedStringArray()
 	for id in data.table("units"):
 		if data.table("units")[id].get("team") == "player":

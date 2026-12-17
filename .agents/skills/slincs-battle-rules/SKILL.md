@@ -4,10 +4,11 @@ description: Implement or debug turn order, facing, height bonuses, ability targ
 ---
 # Deterministic tactical battles
 
-Trace the action from `game/src/battle/battle.gd` into `game/src/core/`. `BattleState` (`battle_state.gd`) owns one battle: units, map, damage rules, story events, party inventory and the seeded RNG. The scene asks it what is legal and animates what it returns. Reproduce the smallest failing turn with a `TestCase` in `game/tests/test_*.gd`: `make_map`, `make_unit`, `make_state`, `place`, `run_events` and `simulate`. State the expected cell, amount or actor before changing the rule.
+Trace the action from `game/src/battle/battle.gd` into `game/src/core/`. `BattleState` (`battle_state.gd`) owns the units, map, damage rules, story events, party inventory and seeded random number generators. The scene asks it what is legal and animates what it returns. Reproduce the smallest failing turn with a `TestCase` in `game/tests/test_*.gd` using `make_map`, `make_unit`, `make_state`, `place`, `run_events` and `simulate`. State the expected cell, amount or actor before changing the rule.
 
 ## Preserve the distinctions
 
+- The battle seed drives combat rolls (`rng`) and a separate stream for equally scored approach cells (`ai_rng`). Calling `BattleAI.plan` on a tied route consumes an AI roll. Only plan turns the AI will play. Use `scripts/play.sh --watch=1,3` to watch two seeds in sequence.
 - Movement: the job's `move_pattern` picks `Pathfinder.reachable` (`free`) or `reachable_line` (`line`: straight north, south, east or west, stopping at the first cell it can't enter). Travel cost is charged on entry. Jump is checked at each edge. Standing enemies block passage. Allies may be crossed, then are excluded from destinations, and knocked-out bodies hold their cell too (`BattleState.stop_cells`). A path includes both ends.
 - Ability range uses Manhattan distance and a separate vertical cap. Test the exact minimum, maximum and first excluded cell. The defender's world facing determines the side. Ties on the two grid axes currently favor X. Turning the camera must preserve the outcome.
 - Attacks hit whoever stands in the chosen cell, allies included (friendly fire). `BattleState.can_target` holds the rest: revive needs a knocked-out ally, heal and guard a standing ally.
