@@ -1,0 +1,38 @@
+extends TestCase
+
+const GEAR := ["practice_sword", "cloth_tunic", "leather_cap", "leather_gloves", "leather_boots"]
+
+
+func test_gear_picks_the_walk() -> void:
+	var art := CharacterArt.load_manifest()
+	var lincs := PackedStringArray(["grandfathers_sword", "cloth_tunic", "leather_cap", "leather_gloves", "leather_boots"])
+	check_eq(art.walk("lincs", art.outfit_index("lincs", lincs)).resource_path.get_file(), "01-lincs-level-1.tres")
+	lincs.remove_at(0)  # the goblin took the sword
+	check_eq(art.walk("lincs", art.outfit_index("lincs", lincs)).resource_path.get_file(), "01-lincs-level-1-unarmed.tres")
+	check_eq(art.outfit_index("lincs", PackedStringArray()), 0, "nothing worn: the uniform")
+	check_eq(art.outfit_index("imani", PackedStringArray(GEAR)), 1)
+	check_eq(art.outfit_index("imani", PackedStringArray(GEAR.slice(1))), 0, "never draws a sword she doesn't carry")
+	check_eq(art.outfit_index("odran", PackedStringArray()), 0, "a single look is kept whatever is worn")
+	check_eq(art.outfit_index("rhen", PackedStringArray(GEAR)), -1, "no art")
+	check(art.walk("rhen", 0) == null)
+
+
+func test_every_battle_unit_with_art_has_a_walk_and_faces() -> void:
+	var art := CharacterArt.load_manifest()
+	var db := GameData.load_all()
+	for unit_id in ["lincs", "imani", "pip", "lys", "odran", "goblin"]:
+		check(art.has_art(unit_id), unit_id)
+		var worn := PackedStringArray(db.get_record("units", unit_id).get("equipment", []))
+		var outfit := art.outfit_index(unit_id, worn)
+		var drawn: Array = art.outfits[art.characters[unit_id].outfits[outfit]].duplicate()
+		drawn.sort()
+		var sorted := Array(worn)
+		sorted.sort()
+		check_eq(drawn, sorted, unit_id + " is drawn in exactly the gear it starts with")
+		check(art.walk(unit_id, outfit) != null, unit_id)
+		for mood in BattleState.MOODS:
+			var bubble := art.face(unit_id, outfit, mood) as AtlasTexture
+			check(bubble != null, "%s %s" % [unit_id, mood])
+			check_eq(bubble.region.size, Vector2(160, 180))
+	check(art.face("pip", 0, "joy").region != art.face("pip", 1, "joy").region, "the uniform has its own faces")
+	check_eq(art.face("pip", 1, "sulk").region, art.face("pip", 1, "neutral").region, "unknown moods look neutral")

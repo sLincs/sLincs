@@ -30,8 +30,12 @@
     {
       "on": "start",
       "do": [
-        {"say": "pip", "text": "Goblins! Three up ahead, and one behind us!"},
-        {"say": "imani", "text": "Where's Sir Odran? He was right behind us on the road."},
+        {"say": "pip", "text": "Goblins! Three up ahead, and one behind us!", "mood": "worry"},
+        {
+          "say": "imani",
+          "text": "Where's Sir Odran? He was right behind us on the road.",
+          "mood": "worry"
+        },
         {"say": "lincs", "text": "No time to wait for him. Stay close, and remember your drills."},
         {"say": "lys", "text": "And watch where you swing, Pip. I'm standing right next to you."},
         {
@@ -55,10 +59,14 @@
       "on": "ko:lincs",
       "do": [
         {"steal": "grandfathers_sword", "from": "lincs", "by": "$enemy"},
-        {"say": "lincs", "text": "No... that's my grandfather's sword. Give it back..."},
-        {"say": "odran", "text": "Lincs! Hold on, lad!"},
-        {"say": "lincs", "text": "Sir Odran... the sword..."},
-        {"say": "$enemy", "text": "Shiny old steel! Mine now! Hee hee!"},
+        {
+          "say": "lincs",
+          "text": "No... that's my grandfather's sword. Give it back...",
+          "mood": "worry"
+        },
+        {"say": "odran", "text": "Lincs! Hold on, lad!", "mood": "worry"},
+        {"say": "lincs", "text": "Sir Odran... the sword...", "mood": "worry"},
+        {"say": "$enemy", "text": "Shiny old steel! Mine now! Hee hee!", "mood": "joy"},
         {"flee": "$enemy"},
         {"say": "odran", "text": "Rest now. I'll deal with the rest of them."},
         {"flag": "grandfathers_sword_stolen"}
@@ -67,8 +75,8 @@
     {
       "on": "victory",
       "do": [
-        {"say": "odran", "text": "It's over. Up you get, all of you."},
-        {"say": "lincs", "text": "Sir Odran, it took Grandfather's sword."},
+        {"say": "odran", "text": "It's over. Up you get, all of you.", "mood": "joy"},
+        {"say": "lincs", "text": "Sir Odran, it took Grandfather's sword.", "mood": "worry"},
         {"say": "odran", "text": "Then we'll get it back. Your father would expect nothing less."}
       ]
     }

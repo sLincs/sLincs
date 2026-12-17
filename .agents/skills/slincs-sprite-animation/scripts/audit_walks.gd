@@ -24,12 +24,15 @@ func _initialize() -> void:
 			continue
 		if not args.is_empty() and args[0] != unit.id:
 			continue
-		var expected := 2 if unit.job == "squire" else 1
-		if unit.frames.size() != expected or unit.outfits.size() != expected or seen.has(unit.id):
-			printerr("Expected a unique character and matching outfits for ", unit.id)
+		var count: int = unit.frames.size()
+		if count == 0 or unit.get("outfits", []).size() != count or unit.get("faces", []).size() != count or seen.has(unit.id):
+			printerr("Expected a unique character with matching frames, outfits and faces for ", unit.id)
 			failed = true
 			continue
-		if expected == 2 and unit.frames[0] == unit.frames[1]:
+		var files := {}
+		for file in unit.frames:
+			files[file] = true
+		if files.size() != count:
 			printerr("Duplicate walk for ", unit.id)
 			failed = true
 			continue

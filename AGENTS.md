@@ -11,11 +11,13 @@ game/                      Godot project. Open this folder in Godot.
   data/*.json              Content tables: terrain, jobs, abilities, items, units
   maps/*.json              Battle maps. Edit with the Map Editor.
   battles/*.json           Story battles: map, party, scripted damage, dialogue events
+  art/squires/             Character art: walk sheets, faces, party.json manifest
   src/core/                Pure rules, no nodes: GameData, BattleMap, Pathfinder,
                            TurnQueue, Combat, BattleUnit, BattleState, BattleAI, JsonUtil
-  src/shared/map_builder.gd  3D terrain shared by the game and the editor preview
+  src/shared/              Shared by the game and the editor: MapBuilder (3D terrain),
+                           CharacterArt (walks and faces for the gear a unit wears)
   src/battle/              Battle scene logic (battle.gd) and HUD (battle_hud.gd)
-  addons/tactics_tools/    Editor "Tactics" tab: Map Editor, Game Data, Balance Lab
+  addons/tactics_tools/    Editor "Tactics" tab: Map Editor, Game Data, Balance Lab, Squires
   tests/                   Headless tests: tests/test_*.gd, methods named test_*
   cli/                     Headless helper scripts
 scripts/                   test.sh, format-data.sh, play.sh, get-godot.sh

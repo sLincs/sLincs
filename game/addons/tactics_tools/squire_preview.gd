@@ -22,8 +22,7 @@ var _turn := CheckButton.new()
 var _pause: Button
 var _gear_bar := HBoxContainer.new()
 var _reported_playback := false
-var _bubbles: Texture2D
-var _portraits: Texture2D
+var _art: CharacterArt  # loaded the first time the tab shows
 
 
 func _ready() -> void:
@@ -42,9 +41,6 @@ func _ready() -> void:
 	bar = HBoxContainer.new()
 	add_child(bar)
 	bar.add_child(_gear_bar)
-	var gear := ButtonGroup.new()
-	_button(_gear_bar, "Uniform", _equip.bind(0), gear).button_pressed = true
-	_button(_gear_bar, "Level 1", _equip.bind(1), gear)
 	bar.add_spacer(false)
 	_pause = _button(bar, "Pause", _toggle_pause)
 	_pause.custom_minimum_size.x = 72
@@ -106,9 +102,8 @@ func _sync_playback() -> void:
 	if not is_visible_in_tree():
 		_sprite.pause()
 		return
-	if _bubbles == null:
-		_bubbles = load(ROOT + "atlas/bubbles.png")
-		_portraits = load(ROOT + "atlas/portraits.png")
+	if _art == null:
+		_art = CharacterArt.load_manifest(ROOT + "party.json")
 		_equip(_gear)
 	if _paused:
 		_sprite.pause()
@@ -118,9 +113,8 @@ func _sync_playback() -> void:
 
 func _select(index: int) -> void:
 	_unit = index
-	var frames: Array = _party[index].frames
-	_gear_bar.visible = frames.size() > 1
-	var file: String = frames[_gear if _gear_bar.visible else 0]
+	_fill_outfits()
+	var file: String = _party[index].frames[_outfit()]
 	_sprite.sprite_frames = load(ROOT + "frames/" + file)
 	_face(_direction, false)
 	if not _paused and is_visible_in_tree():
@@ -131,11 +125,27 @@ func _select(index: int) -> void:
 func _equip(index: int) -> void:
 	_gear = index
 	for i in _units.size():
-		var icon := AtlasTexture.new()
-		icon.atlas = _portraits
-		icon.region = Rect2(160 * i, 480 * index, 160, 160)
-		_units[i].icon = icon
+		var unit: Dictionary = _party[i]
+		_units[i].icon = _art.face(unit.unit_id, mini(index, unit.outfits.size() - 1), "neutral", "portraits")
 	_select(_unit)
+
+
+## The shown character's outfit: the picked one, or its last when it has fewer.
+func _outfit() -> int:
+	return mini(_gear, _party[_unit].outfits.size() - 1)
+
+
+## One button per outfit of the shown character, hidden when it has only one.
+func _fill_outfits() -> void:
+	for old in _gear_bar.get_children():
+		_gear_bar.remove_child(old)
+		old.queue_free()
+	var unit: Dictionary = _party[_unit]
+	var group := ButtonGroup.new()
+	for i in unit.outfits.size():
+		var title := str(unit.outfits[i]).trim_prefix(str(unit.unit_id) + "-").replace("-", " ").capitalize()
+		_button(_gear_bar, title, _equip.bind(i), group).button_pressed = i == _outfit()
+	_gear_bar.visible = unit.outfits.size() > 1
 
 
 func _face(index: int, manual: bool) -> void:
@@ -190,7 +200,7 @@ func _fit_sprite() -> void:
 
 
 func _draw_stage() -> void:
-	if _bubbles == null:
+	if _art == null:
 		return
 	var canvas := _stage
 	var area := canvas.size
@@ -221,9 +231,9 @@ func _draw_stage() -> void:
 	var base := area.y - margin
 	var height := width * 1.125
 	canvas.draw_string(font, Vector2(margin, base - height - 12), "DIALOGUE", HORIZONTAL_ALIGNMENT_LEFT, side, 14, GOLD)
-	for mood in 3:
-		var frame := Rect2(_unit * 160, (_gear * 3 + mood) * 180, 160, 180)
-		var dest := Rect2(margin + mood * width, base - height, width, height)
-		canvas.draw_texture_rect_region(_bubbles, dest, frame)
+	for mood in BattleState.MOODS.size():
+		var face := _art.face(unit.unit_id, _outfit(), BattleState.MOODS[mood])
+		if face != null:
+			canvas.draw_texture_rect(face, Rect2(margin + mood * width, base - height, width, height), false)
 	var fps := _sprite.sprite_frames.get_animation_speed(_sprite.animation)
 	canvas.draw_string(font, Vector2(right, base), "Walk   ·   %d fps" % fps, HORIZONTAL_ALIGNMENT_RIGHT, side, 16, IVORY)

@@ -19,7 +19,8 @@ extends RefCounted
 ##              triggers: "start", "round:<n>" (every unit that started the battle has
 ##              finished n turns; knocked-out countdown turns count), "ko:<unit_id>",
 ##              "victory", "defeat"
-##              commands: {"say": speaker, "text": "..."}, {"wait": seconds}, {"focus": unit}
+##              commands: {"say": speaker, "text": "...", "mood": one of MOODS (the speaker's
+##                        face, default "neutral")}, {"wait": seconds}, {"focus": unit}
 ##                        (scene only), {"steal": item, "from": unit, "by": unit},
 ##                        {"flee": unit}, {"arrive": unit_id, "cell": [x, z]}, {"flag": name}
 ##              unit refs: a unit id, or for "ko:" events "$attacker", "$victim" and "$enemy"
@@ -29,6 +30,7 @@ extends RefCounted
 
 const COMMANDS: PackedStringArray = ["say", "wait", "focus", "steal", "flee", "arrive", "flag"]
 const CONTEXT_REFS: PackedStringArray = ["$attacker", "$victim", "$enemy"]  # only in "ko:" events
+const MOODS: PackedStringArray = ["neutral", "joy", "worry"]  # dialogue faces
 const SELECTOR_KEYWORDS: PackedStringArray = ["any", "ally", "enemy"]
 const NOWHERE := Vector2i(-1, -1)
 
@@ -667,6 +669,8 @@ static func _validate_event(data: GameData, ev: Dictionary, m: BattleMap) -> Pac
 					errors.append_array(_check_ref(data, on, "say", who))
 				if str(cmd.get("text", "")).strip_edges() == "":
 					errors.append("event '%s': say needs text" % on)
+				if not str(cmd.get("mood", "neutral")) in MOODS:
+					errors.append("event '%s': say mood must be %s" % [on, ", ".join(MOODS)])
 			"steal":
 				if data.get_record("items", str(cmd.steal)).is_empty():
 					errors.append("event '%s': steal unknown item '%s'" % [on, cmd.steal])

@@ -10,12 +10,15 @@ func test_walks_and_controls() -> void:
 	check_eq(panel._angles.size(), 8)
 	for unit in panel._units.size():
 		panel._select(unit)
-		check_eq(panel._gear_bar.visible, unit < 4)
-		for gear in 2:
+		var frames: Array = panel._party[unit].frames
+		check_eq(panel._gear_bar.visible, frames.size() > 1)
+		check_eq(panel._gear_bar.get_child_count(), frames.size(), "one button per outfit")
+		check(panel._units[unit].icon != null, "every character has a face")
+		for gear in frames.size():
 			panel._equip(gear)
 			check(panel._sprite.is_playing(), "changing outfit keeps playback running")
 			var clips := panel._sprite.sprite_frames
-			check_eq(clips.resource_path.get_file(), panel._party[unit].frames[gear if unit < 4 else 0])
+			check_eq(clips.resource_path.get_file(), frames[gear])
 			for i in Preview.DIRECTIONS.size():
 				var direction: String = Preview.DIRECTIONS[i]
 				check_eq(clips.get_frame_count(direction), 4, direction)
@@ -25,6 +28,11 @@ func test_walks_and_controls() -> void:
 				check_eq(stride_a.region, Rect2(160 * i, 224, 160, 224), direction)
 				check_eq(stride_b.region, Rect2(160 * i, 448, 160, 224), direction)
 				check_eq(stride_a.atlas.get_size(), Vector2(1280, 672))
+	panel._select(0)
+	panel._equip(2)
+	check_eq(panel._sprite.sprite_frames.resource_path.get_file(), "01-lincs-level-1-unarmed.tres")
+	panel._select(1)
+	check_eq(panel._sprite.sprite_frames.resource_path.get_file(), "02-imani-level-1.tres", "fewer outfits: the last one")
 	panel._select(0)
 	panel._face(7, true)
 	check(not panel._turn.button_pressed, "a manual angle stops auto-turn")

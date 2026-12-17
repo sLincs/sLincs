@@ -12,7 +12,7 @@ signal _advance
 const DEFAULT_BATTLE := "res://battles/opening_ambush.json"
 const PLAYTEST_FILE := "res://.godot/tactics_playtest.cfg"
 const TEAM_COLORS := {"player": Color(0.3, 0.55, 1.0), "enemy": Color(0.95, 0.3, 0.25)}
-## Placeholder looks until sprites arrive: body color and size by job.
+## Body size by job (labels, picking) and the stand-in look for units without art.
 const JOB_LOOKS := {
 	"white_knight": {"color": Color(0.93, 0.93, 0.97), "scale": 1.15, "shield": true},
 	"goblin": {"color": Color(0.45, 0.66, 0.27), "scale": 0.78},
@@ -24,6 +24,11 @@ const GOLD := Color(1.0, 0.85, 0.35)
 const TURN_LIMIT := 400
 const AI_STEP := 0.5  # seconds per step while an AI ally shows its menu
 const RESULT_TITLES := {"victory": "VICTORY", "defeat": "GAME OVER", "draw": "DRAW"}
+## Walk clips, clockwise on screen from facing the viewer. See CharacterArt.
+const DIRECTIONS: PackedStringArray = ["S", "SE", "E", "NE", "N", "NW", "W", "SW"]
+const SPRITE_PIXEL := 0.0068  # world units per art pixel: a squire stands about 1.4 tiles tall
+const SPRITE_FEET := Vector2(0, 108)  # moves the boots (80, 220 of a 160 x 224 cell) onto the tile
+const WALK_SPEED := 1.75  # walk cycle speed while moving, about one stride per tile
 
 enum Phase { BUSY, MENU, MOVE, TARGET, DIALOG, OVER }
 
@@ -55,6 +60,7 @@ var camera := Camera3D.new()
 var cam_turns := 0
 var focus_height := 0.0  # average tile top; the camera looks at this height
 var hud: BattleHud
+var art: CharacterArt
 
 
 func _ready() -> void:
@@ -89,6 +95,7 @@ func _ready() -> void:
 	hud.command_chosen.connect(_on_command)
 	hud.option_chosen.connect(_on_option)
 	hud.dialog_advanced.connect(func() -> void: _advance.emit())
+	art = CharacterArt.load_manifest()
 	for u in state.units:
 		_add_unit_node(u)
 	hud.set_map_name(state.name)
@@ -171,6 +178,47 @@ func _add_unit_node(u: BattleUnit) -> void:
 	var body := Node3D.new()
 	body.name = "Body"
 	root.add_child(body)
+	var frames := art.walk(u.data_id, art.outfit_index(u.data_id, u.equipment))
+	if frames != null:
+		_add_sprite(body, u, frames)
+	else:
+		_add_capsule(body, u, look, s)
+	var ring := TorusMesh.new()  # team ring at the feet, so team never rests on body color alone
+	ring.inner_radius = 0.36
+	ring.outer_radius = 0.44
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = TEAM_COLORS.get(u.team, Color.WHITE)
+	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mesh(root, ring, Vector3(0, 0.02, 0), ring_mat)
+	var label := Label3D.new()
+	label.name = "Label"
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.pixel_size = 0.006
+	label.outline_size = 8
+	label.no_depth_test = true
+	label.render_priority = 2  # above the sprites, which also draw in the transparent pass
+	label.outline_render_priority = 1
+	root.add_child(label)
+	units_root.add_child(root)
+	root.position = MapBuilder.cell_to_world(map, u.cell)
+	unit_nodes[u.id] = root
+	_refresh_unit(u)
+
+
+## The unit's walk sheet as a billboard, boots on the tile. Its job and gear pick the sheet.
+func _add_sprite(body: Node3D, u: BattleUnit, frames: SpriteFrames) -> void:
+	var sprite := AnimatedSprite3D.new()
+	sprite.name = "Sprite"
+	sprite.sprite_frames = frames
+	sprite.animation = &"S"
+	sprite.pixel_size = SPRITE_PIXEL * art.scale_of(u.data_id)
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sprite.speed_scale = WALK_SPEED
+	body.add_child(sprite)
+
+
+## Stand-in look for a unit without art: a capsule with a nose, colored by job.
+func _add_capsule(body: Node3D, u: BattleUnit, look: Dictionary, s: float) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = look.get("color", TEAM_COLORS.get(u.team, Color.WHITE))
 	var capsule := CapsuleMesh.new()
@@ -186,31 +234,6 @@ func _add_unit_node(u: BattleUnit) -> void:
 		var shield_mat := StandardMaterial3D.new()
 		shield_mat.albedo_color = GOLD
 		_mesh(body, shield, Vector3(-0.34 * s, 0.6 * s, 0.05), shield_mat)
-	if u.data_id == "lincs":
-		var scarf := BoxMesh.new()  # Lincs' short red scarf
-		scarf.size = Vector3(0.6, 0.1, 0.6)
-		var scarf_mat := StandardMaterial3D.new()
-		scarf_mat.albedo_color = Color(0.85, 0.15, 0.15)
-		_mesh(body, scarf, Vector3(0, 0.88, 0), scarf_mat)
-	var ring := TorusMesh.new()  # team ring at the feet, so team never rests on body color alone
-	ring.inner_radius = 0.36
-	ring.outer_radius = 0.44
-	var ring_mat := StandardMaterial3D.new()
-	ring_mat.albedo_color = TEAM_COLORS.get(u.team, Color.WHITE)
-	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mesh(root, ring, Vector3(0, 0.02, 0), ring_mat)
-	var label := Label3D.new()
-	label.name = "Label"
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position.y = 1.45 * s + 0.1
-	label.pixel_size = 0.006
-	label.outline_size = 8
-	label.no_depth_test = true
-	root.add_child(label)
-	units_root.add_child(root)
-	root.position = MapBuilder.cell_to_world(map, u.cell)
-	unit_nodes[u.id] = root
-	_refresh_unit(u)
 
 
 func _mesh(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
@@ -227,11 +250,22 @@ func _refresh_unit(u: BattleUnit) -> void:
 		return
 	var node: Node3D = unit_nodes[u.id]
 	node.visible = u.on_field()
-	node.rotation.y = atan2(float(u.facing.x), float(u.facing.y))
-	var body: Node3D = node.get_node("Body")
-	body.rotation.x = PI * 0.5 if u.is_down() else 0.0
-	body.position = Vector3(0, 0.3, -0.5) if u.is_down() else Vector3.ZERO
+	var sprite := _sprite_of(u)
+	if sprite != null:
+		var frames := art.walk(u.data_id, art.outfit_index(u.data_id, u.equipment))
+		if frames != null and frames != sprite.sprite_frames:  # gear changed, e.g. a stolen sword
+			var clip := sprite.animation
+			sprite.sprite_frames = frames
+			sprite.animation = clip
+		_orient_sprite(u, sprite)
+	else:
+		node.rotation.y = atan2(float(u.facing.x), float(u.facing.y))
+		var body: Node3D = node.get_node("Body")
+		body.rotation.x = PI * 0.5 if u.is_down() else 0.0
+		body.position = Vector3(0, 0.3, -0.5) if u.is_down() else Vector3.ZERO
 	var label: Label3D = node.get_node("Label")
+	var tall := 1.45 * float(JOB_LOOKS.get(u.job, {}).get("scale", 1.0))
+	label.position.y = 0.95 if sprite != null and u.is_down() else tall + 0.1  # a fallen sprite lies low
 	var star := "★ " if u.special else ""
 	if u.is_down():
 		label.text = "%s%s\nKO %d" % [star, u.display_name, u.ko_turns]
@@ -247,6 +281,66 @@ func _refresh_unit(u: BattleUnit) -> void:
 func _refresh_all() -> void:
 	for u in state.units:
 		_refresh_unit(u)
+
+
+func _sprite_of(u: BattleUnit) -> AnimatedSprite3D:
+	var node: Node3D = unit_nodes.get(u.id)
+	return node.get_node_or_null("Body/Sprite") as AnimatedSprite3D if node != null else null
+
+
+## Shows a sprite from the current camera: the clip for its facing while standing, lying on
+## its side when knocked out. Runs every frame, so the art turns with the camera.
+func _orient_sprite(u: BattleUnit, sprite: AnimatedSprite3D) -> void:
+	var view := camera.global_transform.basis
+	if u.is_down():
+		sprite.stop()
+		sprite.animation = &"S"
+		sprite.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		sprite.offset = Vector2.ZERO
+		sprite.position = Vector3.UP * 0.4
+		sprite.global_basis = view * Basis(Vector3.BACK, -PI * 0.5)  # head toward screen right
+		return
+	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sprite.offset = SPRITE_FEET
+	sprite.position = Vector3.ZERO
+	# Undo the camera's downward tilt, so upright art keeps its proportions on screen.
+	sprite.basis = Basis.from_scale(Vector3(1, 1.0 / maxf(0.5, Vector2(view.z.x, view.z.z).length()), 1))
+	var clip := DIRECTIONS[_screen_direction(u.facing)]
+	if sprite.animation != clip:
+		var frame := sprite.frame
+		var progress := sprite.frame_progress
+		sprite.animation = clip
+		sprite.set_frame_and_progress(frame, progress)
+
+
+## Which walk clip shows a grid facing from the current camera: 0 = S (facing the viewer),
+## counting clockwise on screen to 7 = SW. Gameplay facing stays in grid space.
+func _screen_direction(facing: Vector2i) -> int:
+	var view := camera.global_transform.basis
+	var right := Vector2(view.x.x, view.x.z).normalized()
+	var toward := Vector2(view.z.x, view.z.z).normalized()  # from the field toward the viewer
+	var f := Vector2(facing)
+	return posmod(roundi(atan2(f.dot(right), f.dot(toward)) / (PI * 0.25)), DIRECTIONS.size())
+
+
+## Walks while a unit moves; at rest it holds the passing pose (frame 0).
+func _walk(u: BattleUnit, on: bool) -> void:
+	var sprite := _sprite_of(u)
+	if sprite == null:
+		return
+	if on:
+		sprite.play()
+	else:
+		sprite.stop()
+
+
+func _process(_delta: float) -> void:
+	if state == null:
+		return
+	for u in state.units:
+		var sprite := _sprite_of(u)
+		if sprite != null and u.on_field():
+			_orient_sprite(u, sprite)
 
 
 # --- turn flow -------------------------------------------------------------
@@ -501,6 +595,7 @@ func _run_ai_turn() -> void:
 
 func _move_unit(u: BattleUnit, path: Array[Vector2i]) -> void:
 	var node: Node3D = unit_nodes[u.id]
+	_walk(u, true)
 	for i in range(1, path.size()):
 		var a := MapBuilder.cell_to_world(map, path[i - 1])
 		var b := MapBuilder.cell_to_world(map, path[i])
@@ -510,6 +605,7 @@ func _move_unit(u: BattleUnit, path: Array[Vector2i]) -> void:
 		var tw := create_tween()
 		tw.tween_method(func(t: float) -> void: node.position = a.lerp(peak, t).lerp(peak.lerp(b, t), t), 0.0, 1.0, 0.16)
 		await tw.finished
+	_walk(u, false)
 	state.move_unit(u, path)
 	_refresh_unit(u)
 	_focus_camera(u.cell)
@@ -587,7 +683,11 @@ func _play_command(cmd: Dictionary, ctx: Dictionary) -> void:
 		var speaker := "" if who == "tip" else state.speaker_name(who, ctx)
 		if who == "narrator":
 			speaker = "…"
-		await _say(speaker, str(cmd.get("text", "")), TEAM_COLORS.get(team, Color.WHITE).lightened(0.35))
+		# The speaker's chat-bubble face for the mood, drawn in the gear they wear right now.
+		var face_id := u.data_id if u != null else who
+		var worn := u.equipment if u != null else PackedStringArray(db.get_record("units", who).get("equipment", []))
+		var face := art.face(face_id, art.outfit_index(face_id, worn), str(cmd.get("mood", "neutral")))
+		await _say(speaker, str(cmd.get("text", "")), TEAM_COLORS.get(team, Color.WHITE).lightened(0.35), face)
 		return
 	if cmd.has("wait"):
 		await _pause(float(cmd.wait))
@@ -618,12 +718,12 @@ func _play_command(cmd: Dictionary, ctx: Dictionary) -> void:
 				await _drop_in(res.unit)
 
 
-func _say(speaker: String, text: String, color: Color) -> void:
+func _say(speaker: String, text: String, color: Color, face: Texture2D = null) -> void:
 	if skip_dialog:
 		return
 	var before := phase
 	phase = Phase.DIALOG
-	hud.show_dialog(speaker, text, color)
+	hud.show_dialog(speaker, text, color, face)
 	if autoplay:
 		await _pause(0.8)
 	else:
@@ -637,6 +737,7 @@ func _run_off(u: BattleUnit, path: Array[Vector2i]) -> void:
 	var node: Node3D = unit_nodes[u.id]
 	node.visible = true
 	hud.show_message("%s runs off!" % u.display_name)
+	_walk(u, true)
 	for i in range(1, path.size()):
 		var tw := create_tween()
 		tw.tween_property(node, "position", MapBuilder.cell_to_world(map, path[i]), 0.09)
@@ -646,6 +747,7 @@ func _run_off(u: BattleUnit, path: Array[Vector2i]) -> void:
 	var fade := create_tween()
 	fade.tween_property(node, "position", node.position + Vector3(u.facing.x, 0.4, u.facing.y) * 1.2, 0.25)
 	await fade.finished
+	_walk(u, false)
 	node.visible = false
 
 
@@ -756,6 +858,8 @@ func _float_text(u: BattleUnit, text: String, color: Color) -> void:
 	label.no_depth_test = true
 	label.pixel_size = 0.01
 	label.outline_size = 10
+	label.render_priority = 4
+	label.outline_render_priority = 3
 	label.position = MapBuilder.cell_to_world(map, u.cell) + Vector3.UP * 1.3
 	add_child(label)
 	var tw := create_tween().set_parallel()
@@ -834,7 +938,7 @@ func _cell_at(screen_pos: Vector2) -> Variant:
 		if not u.is_alive() or not unit_nodes.has(u.id):
 			continue
 		var node: Node3D = unit_nodes[u.id]
-		var tall := 1.1 * float(JOB_LOOKS.get(u.job, {}).get("scale", 1.0))
+		var tall := (1.4 if _sprite_of(u) != null else 1.1) * float(JOB_LOOKS.get(u.job, {}).get("scale", 1.0))
 		var feet := camera.unproject_position(node.global_position)
 		var head := camera.unproject_position(node.global_position + Vector3.UP * tall)
 		var half_width := (feet.y - head.y) * 0.3

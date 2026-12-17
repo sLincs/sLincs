@@ -61,4 +61,4 @@ Settled: the name Odran; straight-line movement only; goblins leave Lincs for la
 
 ## Not built yet
 
-Items (the Item menu works but the party owns nothing), Swap, Master White Knight, aged portraits, the sword quest, sprites in battle (units are still placeholder capsules; the art is on its own branch).
+Items (the Item menu works but the party owns nothing), Swap, Master White Knight, aged portraits, the sword quest, attack and hurt animations (sprites walk, turn with the camera and lie down when knocked out, but strike with a lunge).

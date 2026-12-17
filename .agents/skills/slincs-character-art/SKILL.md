@@ -25,7 +25,7 @@ Keep mouths absent on sprites and portraits. Use the eyes, brows and cheeks to a
 
 The job sets the silhouette and base uniform in and out of battle. Squires start in an ivory tunic with teal edging, navy trousers and brown boots. Their uniform preview has empty hands and no weapon.
 
-Layer every equipped item onto the job look. Match visible gear in standing art, every animation and the dialogue crop. Give everyone a unique mouthless chat face. Keep special characters Lincs and Odran recognizable under any gear. At level 1 the squires wear a Common Cloth Tunic, Leather Cap, Leather Gloves and Leather Boots. Sheathe a Common Practice Sword for Imani, Pip and Lys. Give Lincs his Rare Grandfather's Sword with blue wrapping and a blue stone.
+Layer every equipped item onto the job look. Match visible gear in standing art, every animation and the dialogue crop. Give everyone a unique mouthless chat face. Keep special characters Lincs and Odran recognizable under any gear. At level 1 the squires wear a Common Cloth Tunic, Leather Cap, Leather Gloves and Leather Boots. Sheathe a Common Practice Sword for Imani, Pip and Lys. Give Lincs his Rare Grandfather's Sword with blue wrapping and a blue stone. Once the goblin steals it, Lincs wears his level 1 unarmed look.
 
 Keep item shape constant. Follow `party.json` → `rarity_accents` for shared art and UI colors.
 
@@ -38,7 +38,8 @@ Keep item shape constant. Follow `party.json` → `rarity_accents` for shared ar
 Use the base as reference for gear and dialogue variants. Lock scale, facing, hair, eye color and pose. Preserve original sources separately from aligned exports.
 
 - `sprites.png` uses 128 × 224 cells, foot anchor (64, 220), uniform row then equipped row.
-- `portraits.png` uses 160 × 160 cells. `bubbles.png` uses 160 × 180. Each outfit gets neutral, joy and worry in that order. Match the character columns across sheets.
+- `portraits.png` uses 160 × 160 cells. `bubbles.png` uses 160 × 180. Each face row group (uniform, level 1) has neutral, joy and worry in that order. A character's `faces` names the group for each outfit, so outfits whose bust looks the same share one. Match the character columns across sheets.
+- Battles draw the biggest outfit whose items the unit is all wearing (`CharacterArt.outfit_index`). Give every gear state the story shows its own outfit, or the unit falls back to a smaller one.
 - Inspect every face, silhouette and transparent edge at native size on dark and light backgrounds. Toggle outfits to catch shifted feet, eyes or hair. Compare the hero with the whole party.
 
-Check the live manifest before extending a sheet. The current preview also contains layout assumptions. Adding a character or mood can require an editor change.
+Check the live manifest before extending a sheet. Adding a character or a mood can require new atlas rows or columns; the preview, the battle and `audit_walks.gd` read outfits, frames and faces from the manifest.

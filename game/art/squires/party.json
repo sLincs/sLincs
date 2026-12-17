@@ -8,7 +8,8 @@
 			"column": 0,
 			"frames": [
 				"01-lincs-uniform.tres",
-				"01-lincs-level-1.tres"
+				"01-lincs-level-1.tres",
+				"01-lincs-level-1-unarmed.tres"
 			],
 			"unit_id": "lincs",
 			"job": "squire",
@@ -18,7 +19,13 @@
 			"ai_controlled": false,
 			"outfits": [
 				"uniform",
-				"lincs-level-1"
+				"lincs-level-1",
+				"lincs-level-1-unarmed"
+			],
+			"faces": [
+				"uniform",
+				"level-1",
+				"level-1"
 			]
 		},
 		{
@@ -37,6 +44,10 @@
 			"special": false,
 			"ai_controlled": false,
 			"outfits": [
+				"uniform",
+				"level-1"
+			],
+			"faces": [
 				"uniform",
 				"level-1"
 			]
@@ -59,6 +70,10 @@
 			"outfits": [
 				"uniform",
 				"level-1"
+			],
+			"faces": [
+				"uniform",
+				"level-1"
 			]
 		},
 		{
@@ -79,6 +94,10 @@
 			"outfits": [
 				"uniform",
 				"level-1"
+			],
+			"faces": [
+				"uniform",
+				"level-1"
 			]
 		},
 		{
@@ -97,7 +116,11 @@
 			"ai_controlled": true,
 			"outfits": [
 				"dawnsworn"
-			]
+			],
+			"faces": [
+				"level-1"
+			],
+			"scale": 1.12
 		},
 		{
 			"id": "goblin",
@@ -115,6 +138,9 @@
 			"ai_controlled": false,
 			"outfits": [
 				"goblin"
+			],
+			"faces": [
+				"level-1"
 			]
 		}
 	],
@@ -169,6 +195,12 @@
 		"uniform": [],
 		"lincs-level-1": [
 			"grandfathers_sword",
+			"cloth_tunic",
+			"leather_cap",
+			"leather_gloves",
+			"leather_boots"
+		],
+		"lincs-level-1-unarmed": [
 			"cloth_tunic",
 			"leather_cap",
 			"leather_gloves",

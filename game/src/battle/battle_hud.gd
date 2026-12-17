@@ -34,6 +34,7 @@ var _forecast_panel: PanelContainer
 var _forecast := RichTextLabel.new()
 var _dialog_panel: PanelContainer
 var _dialog_badge := Label.new()
+var _dialog_face := TextureRect.new()
 var _dialog_name := Label.new()
 var _dialog_text := Label.new()
 var _result_panel: PanelContainer
@@ -102,6 +103,10 @@ func _ready() -> void:
 	_dialog_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_dialog_badge.add_theme_font_size_override("font_size", 30)
 	dialog_row.add_child(_dialog_badge)
+	_dialog_face.custom_minimum_size = Vector2(96, 108)
+	_dialog_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_dialog_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dialog_row.add_child(_dialog_face)
 	var dialog_col := VBoxContainer.new()
 	dialog_row.add_child(dialog_col)
 	_dialog_name.add_theme_font_size_override("font_size", 22)
@@ -383,8 +388,9 @@ func hide_forecast() -> void:
 	_forecast_panel.visible = false
 
 
-## One line of dialogue. An empty speaker shows a tip box.
-func show_dialog(speaker: String, text: String, color: Color) -> void:
+## One line of dialogue. An empty speaker shows a tip box. With a face (the speaker's chat
+## bubble) the face replaces the initial badge.
+func show_dialog(speaker: String, text: String, color: Color, face: Texture2D = null) -> void:
 	hide_forecast()
 	var tip := speaker == ""
 	_dialog_name.text = "Tip" if tip else speaker
@@ -394,6 +400,9 @@ func show_dialog(speaker: String, text: String, color: Color) -> void:
 	badge.bg_color = (HIGHLIGHT if tip else color).darkened(0.45)
 	badge.set_corner_radius_all(32)
 	_dialog_badge.add_theme_stylebox_override("normal", badge)
+	_dialog_face.texture = face
+	_dialog_face.visible = face != null
+	_dialog_badge.visible = face == null
 	_dialog_text.text = text
 	_dialog_panel.visible = true
 	_help_panel.visible = false
