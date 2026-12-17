@@ -10,10 +10,11 @@ const DATA_DIR := "res://data"
 const MAP_DIR := "res://maps"
 const BATTLE_DIR := "res://battles"
 const TABLES: PackedStringArray = ["terrain", "jobs", "abilities", "items", "units"]
+const FAILED_OUTCOMES: PackedStringArray = ["miss", "dodge", "block", "resist"]
 
 ## Field -> default value. The type of the default is the type the field must have.
 const SCHEMA := {
-	"terrain": {"name": "", "color": "#808080", "move_cost": 1, "walkable": true, "prop": ""},
+	"terrain": {"name": "", "color": "#808080", "move_cost": 1, "walkable": true, "prop": "", "submerges": false},
 	"jobs": {
 		"name": "", "description": "",
 		"hp": 30, "mp": 10, "atk": 5, "def": 5, "mag": 5, "res": 5, "spd": 6,
@@ -22,6 +23,7 @@ const SCHEMA := {
 	"abilities": {
 		"name": "", "description": "", "kind": "physical", "target": "enemy", "menu": "skill",
 		"power": 1.0, "range": 1, "min_range": 1, "vertical": 2, "mp_cost": 0, "unlock_level": 1,
+		"miss": 0, "dodge": 0, "block": 0, "resist": 0,
 	},
 	"items": {
 		"name": "", "description": "", "slot": "weapon", "rarity": "common", "level": 1,
@@ -148,6 +150,17 @@ func validate() -> PackedStringArray:
 			for field in ENUMS.get(t, {}):
 				if rec.has(field) and not str(rec[field]) in ENUMS[t][field]:
 					errors.append("%s.%s: '%s' is not one of %s" % [where, field, rec[field], ENUMS[t][field]])
+			if t == "abilities":
+				var total := 0
+				for field in FAILED_OUTCOMES:
+					var chance: Variant = rec.get(field, 0)
+					if not (chance is float or chance is int):
+						continue  # type error reported above
+					if chance < 0 or chance > 100 or chance != int(chance):
+						errors.append("%s.%s: expected a whole percent from 0 to 100" % [where, field])
+					total += int(chance)
+				if total > 100:
+					errors.append("%s: miss, dodge, block and resist exceed 100%%" % where)
 			for field in REFS.get(t, {}):
 				var target: String = REFS[t][field]
 				var value: Variant = rec.get(field)

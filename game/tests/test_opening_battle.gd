@@ -21,6 +21,11 @@ func test_forest_road_ambush_spacing_and_paths() -> void:
 	var st := _state()
 	var map := st.map
 	check_eq(Vector2i(map.width, map.depth), Vector2i(28, 27))
+	check_eq(map.cells().size(), 716, "ten removed from each corner")
+	for z in map.depth:
+		for x in map.width:
+			var distance := mini(x, map.width - 1 - x) + mini(z, map.depth - 1 - z)
+			check_eq(map.in_bounds(Vector2i(x, z)), distance >= 4, "corner cut at %d,%d" % [x, z])
 	var distances: Array[int] = []
 	for enemy in map.enemies:
 		var nearest := map.width + map.depth
@@ -42,6 +47,7 @@ func test_party_goblins_and_gear() -> void:
 	check_eq(party.map(func(u: BattleUnit) -> String: return u.data_id), ["lincs", "imani", "pip", "lys"])
 	check_eq(goblins.size(), 4)
 	for u in party:
+		check_eq(u.special, u.data_id == "lincs", "only the hero is special among the squires")
 		check(u.level == 1 and u.job == "squire", "%s is a Lv 1 Squire" % u.id)
 		check(u.move == 2 and u.move_pattern == "line" and u.jump == 1, "%s moves 2 in a straight line" % u.id)
 		for item in SQUIRE_GEAR:
@@ -53,7 +59,6 @@ func test_party_goblins_and_gear() -> void:
 	var lincs := _unit(st, "lincs")
 	var north := goblins.filter(func(g: BattleUnit) -> bool: return g.cell.y < lincs.cell.y)
 	check_eq(north.size(), 3, "three goblins in front, one behind")
-	check(lincs.special and not _unit(st, "pip").special, "Lincs is special")
 	check(_unit(st, "odran") == null, "Odran isn't on the field at the start")
 
 
@@ -81,7 +86,7 @@ func test_damage_matches_the_design() -> void:
 	check(lincs_hit.hit == 100 and lincs_hit["min"] == lincs_hit["max"] and lincs_hit["min"] == Combat.percent_of(gob.max_hp, 48), "Lincs: 48%, never misses")
 	check(lincs_hit["min"] * 2 < gob.max_hp and lincs_hit["min"] * 3 >= gob.max_hp, "two of Lincs' hits leave a goblin standing; three knock it out")
 	check_eq(st.forecast(lincs, pip, "strike")["min"], Combat.percent_of(40, 60), "Lincs friendly fire: 60%")
-	var odran := st.arrive("odran", Vector2i(0, 0))
+	var odran := st.arrive("odran", Vector2i(13, 18))
 	for ability_id in odran.abilities:
 		var ab := st.ability(ability_id)
 		if str(ab.kind) in ["physical", "magical"]:
@@ -112,7 +117,7 @@ func test_odran_arrives_after_round_one_and_holds_back_until_the_theft() -> void
 	for i in first_round:
 		var u := st.next_actor()
 		st.begin_turn(u)
-		st.end_turn(u, false, false)
+		st.end_turn(u, false, false, u.facing)
 		check(st.find_unit("odran") == null, "not before everyone has had a turn")
 		for trigger in st.round_triggers():
 			run_events(st, trigger)
@@ -138,3 +143,27 @@ func _check_story(st: BattleState, run: Dictionary, where: String = "", may_lose
 	var lost := st.perished.filter(func(u: BattleUnit) -> bool: return u.team == "player")
 	check(may_lose_someone or lost.is_empty(), where + "no party member perished: %s" % [lost.map(func(u: BattleUnit) -> String: return u.id)])
 	check(not lost.any(func(u: BattleUnit) -> bool: return u.special), where + "Lincs never perishes")
+
+
+func test_squire_losses_allow_victory_but_losing_odran_is_game_over() -> void:
+	var st := _state()
+	for id in ["imani", "pip", "lys"]:
+		var squire := st.find_unit(id)
+		squire.knock_out()
+		for tick in BattleUnit.KO_TURNS + 1:
+			st.tick_knockout(squire)
+		check_eq(st.outcome(), "", "%s can be lost" % id)
+	for unit in st.units:
+		if unit.team == "enemy":
+			unit.knock_out()
+	check_eq(st.outcome(), "victory")
+	check_eq(st.end_battle("victory").perished.size(), 3)
+	st = _state()
+	var odran := st.arrive("odran", Vector2i(13, 18))
+	odran.knock_out()
+	for tick in BattleUnit.KO_TURNS:
+		st.tick_knockout(odran)
+	check_eq(odran.ko_turns, 0)
+	check_eq(st.outcome(), "", "Odran can still be revived at zero")
+	st.tick_knockout(odran)
+	check_eq(st.outcome(), "defeat", "Odran perishes with Lincs still standing")

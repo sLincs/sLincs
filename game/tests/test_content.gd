@@ -46,3 +46,13 @@ func test_json_files_are_canonical() -> void:
 	for path in paths:
 		var text := FileAccess.get_file_as_string(path)
 		check_eq(text, JsonUtil.pretty(JsonUtil.load_file(path)) + "\n", path + " is formatted (run scripts/format-data.sh)")
+
+
+func test_ability_outcome_percentages_are_checked() -> void:
+	var db := GameData.load_all()
+	var strike := db.get_record("abilities", "strike")
+	strike.miss = 95
+	check("exceed 100%" in "\n".join(db.validate()))
+	for value in [-1, 1.5, 101]:
+		strike.miss = value
+		check("whole percent" in "\n".join(db.validate()))

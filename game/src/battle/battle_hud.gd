@@ -16,12 +16,16 @@ const TEAM_COLORS := {"player": Color(0.55, 0.75, 1.0), "enemy": Color(1.0, 0.5,
 const HIGHLIGHT := Color(1.0, 0.85, 0.35)
 const PANEL_BG := Color(0.07, 0.08, 0.11, 0.86)
 const MENU_WIDTH := 170
+const SCREEN_ARROWS := ["↓", "↘", "→", "↗", "↑", "↖", "←", "↙"]
+const COMPASS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 
 var _unit_text := RichTextLabel.new()
 var _timeline := RichTextLabel.new()
 var _message := Label.new()
 var _hover_label := Label.new()
 var _map_label := Label.new()
+var _compass := Label.new()
+var _north_index := -1
 var _help := Label.new()
 var _unit_panel: PanelContainer
 var _help_panel: PanelContainer
@@ -88,6 +92,8 @@ func _ready() -> void:
 	var help_box := VBoxContainer.new()
 	_help_panel.add_child(help_box)
 	help_box.add_child(_map_label)
+	_compass.modulate = HIGHLIGHT
+	help_box.add_child(_compass)
 	help_box.add_child(_hover_label)
 	_help.text = "Menu: click, or arrows + Enter · Esc / right-click: back\nQ/E: rotate · Wheel: zoom"
 	_help.modulate = Color(1, 1, 1, 0.7)
@@ -223,6 +229,31 @@ func set_map_name(map_name: String) -> void:
 	_map_label.text = map_name
 
 
+## Screen direction of map north. Rotating the view never rotates the saved facing.
+func set_north(screen_index: int) -> void:
+	if _north_index == screen_index:
+		return
+	_north_index = screen_index
+	var up: String = COMPASS[posmod(screen_index - 4, 8)]
+	_compass.text = "True North %s     Camera North ↑ %s" % [SCREEN_ARROWS[screen_index], up]
+	for button in _commands.get_children():
+		var id: String = button.get_meta("id", "")
+		if BattleMap.FACINGS.has(id):
+			button.text = _facing_label(id)
+
+
+func _facing_label(id: String) -> String:
+	var turns := BattleMap.FACINGS.keys().find(id)
+	return "%s   Map %s" % [SCREEN_ARROWS[posmod(_north_index - 2 * turns, 8)], id.capitalize()]
+
+
+func show_facing() -> void:
+	var options: Array[Dictionary] = []
+	for id in BattleMap.FACINGS:
+		options.append({"id": id, "label": _facing_label(id)})
+	show_commands("End turn facing", options)
+
+
 func show_playback(rng_seed: int, current: int, total: int) -> void:
 	var caption := "Seed %d  ·  %d/%d" % [rng_seed, current, total]
 	_dialog_hint.visible = false
@@ -243,7 +274,7 @@ func show_playback(rng_seed: int, current: int, total: int) -> void:
 		pause_toggled.emit(paused))
 
 
-func set_actor(u: BattleUnit, db: GameData) -> void:
+func set_actor(u: BattleUnit, db: GameData, submerged: bool = false) -> void:
 	_unit_panel.visible = u != null
 	if u == null:
 		return
@@ -253,15 +284,19 @@ func set_actor(u: BattleUnit, db: GameData) -> void:
 		tags.append("★ Special")
 	if u.ai_controlled:
 		tags.append("AI ally")
+	if submerged and u.is_alive():
+		tags.append("Submerged · Move only")
 	var lines := PackedStringArray()
 	lines.append("[font_size=22][color=#%s]%s[/color][/font_size]   %s Lv %d" % [_hex(TEAM_COLORS.get(u.team, Color.WHITE)), u.display_name, job.get("name", u.job), u.level])
 	if not tags.is_empty():
 		lines.append("[color=#%s]%s[/color]" % [_hex(HIGHLIGHT), "  ·  ".join(tags)])
 	if u.is_down():
-		lines.append("[color=#ff7766]Knocked out: %d turn%s left to revive[/color]" % [u.ko_turns, "" if u.ko_turns == 1 else "s"])
+		var remaining := "Last chance to revive" if u.ko_turns == 0 else "%d turn%s left to revive" % [u.ko_turns, "" if u.ko_turns == 1 else "s"]
+		lines.append("[color=#ff7766]Knocked out · %s[/color]" % remaining)
 	lines.append("HP %d/%d    MP %d/%d" % [u.hp, u.max_hp, u.mp, u.max_mp])
 	lines.append("ATK %d  DEF %d  MAG %d  RES %d  SPD %d" % [u.atk, u.def, u.mag, u.res, u.spd])
 	lines.append("Move %d%s   Jump %d" % [u.move, " (straight lines)" if u.move_pattern == "line" else "", u.jump])
+	lines.append("Facing  Map %s" % str(BattleMap.FACINGS.find_key(u.facing)).capitalize())
 	if u.guarding:
 		lines.append("[color=#%s]Shield raised: damage halved[/color]" % _hex(HIGHLIGHT))
 	if not u.equipment.is_empty():
@@ -287,11 +322,16 @@ func set_timeline(order: Array[BattleUnit]) -> void:
 	_timeline.text = "\n".join(lines)
 
 
+func clear_hover() -> void:
+	_hover_label.text = ""
+
+
 func set_hover(c: Vector2i, map: BattleMap, db: GameData, u: BattleUnit) -> void:
 	var t: Dictionary = db.get_record("terrain", map.terrain_at(c))
 	var text := "Tile %d,%d  height %d  %s" % [c.x, c.y, map.height_at(c), t.get("name", "?")]
 	if u != null:
 		text += "  |  %s %s" % [u.display_name, "KO %d" % u.ko_turns if u.is_down() else "%d/%d HP" % [u.hp, u.max_hp]]
+		text += "  ·  Facing %s" % str(BattleMap.FACINGS.find_key(u.facing)).capitalize()
 	_hover_label.text = text
 
 
@@ -382,6 +422,8 @@ func _focus_first(list: VBoxContainer) -> void:
 func show_forecast(attacker: BattleUnit, target: BattleUnit, ability_name: String, f: Dictionary) -> void:
 	var lines := PackedStringArray()
 	lines.append("[b]%s[/b] → [b]%s[/b]   %s" % [attacker.display_name, target.display_name, ability_name])
+	if str(f.kind) in ["physical", "magical"]:
+		lines.append("From the %s" % f.side)
 	match str(f.kind):
 		"heal":
 			lines.append("Restores %d HP" % f["min"])
@@ -401,6 +443,12 @@ func show_forecast(attacker: BattleUnit, target: BattleUnit, ability_name: Strin
 				var ko := Combat.ko_chance(f, target.hp)
 				var left := maxi(0, target.hp - int(f["max"]))
 				lines.append("%s HP %d → %d%s" % [target.display_name, target.hp, left, "   [color=#ff7766]KO %d%%[/color]" % roundi(ko * 100) if ko > 0 else ""])
+	if int(f.hit) < 100:
+		var chances := PackedStringArray()
+		for outcome in GameData.FAILED_OUTCOMES:
+			if int(f[outcome]) > 0:
+				chances.append("%s %d%%" % [outcome.capitalize(), f[outcome]])
+		lines.append("  ·  ".join(chances))
 	if f.friendly and str(f.kind) in ["physical", "magical"]:
 		lines.append("[color=#ffaa44][b]Friendly fire![/b][/color]")
 	if str(f.note) != "" and str(f.note) != "Friendly fire!":

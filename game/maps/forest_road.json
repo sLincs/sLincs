@@ -32,10 +32,10 @@
     [2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5]
   ],
   "terrain": [
-    "gffffggtgggggddgtgggggggtgff",
-    "fffffgtggtgggddgtgtggtggggff",
-    "fffffftggggggddffffggggfffgt",
-    "fftffftggggggddfffffggsfffgg",
+    "....fggtgggggddgtggggggg....",
+    "...ffgtggtgggddgtgtggtggg...",
+    "..fffftggggggddffffggggfff..",
+    ".ftffftggggggddfffffggsfffg.",
     "fggggffgtggggddffffftsgfffgg",
     "ggggggffgggffddfffftfggffggg",
     "ggggggttgggffddffffffffgggss",
@@ -54,11 +54,11 @@
     "ggtgtssssssggddfsssxgtgggggg",
     "tggggsssggtggddfssssgggsxxxx",
     "fttttsstgggggddfssssgggsxxxx",
-    "gtggggsstggggddfssssgggsssss",
-    "ggtffgssgggggddgstggssstggff",
-    "ggfffggsgggggddggtggsssggtff",
-    "ggtffggstggggddggggtsssgggtf",
-    "tgfffggsgggtgddgggggsssfffff"
+    "ggggggsstggggddfssssgggsssss",
+    ".gtffgssgggggddgstggssstggf.",
+    "..ffftgsgggggddggtggsssggt..",
+    "...ffggstggggddggggtsssgg...",
+    "....fggsgggtgddgggggsssf...."
   ],
   "player_spawns": [[13, 13], [12, 14], [13, 15], [14, 14]],
   "enemies": [

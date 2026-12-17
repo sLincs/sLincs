@@ -1,9 +1,58 @@
 {
-  "g": {"name": "Grass", "color": "#6b9b3a", "move_cost": 1, "walkable": true, "prop": ""},
-  "d": {"name": "Dirt", "color": "#9b7b4f", "move_cost": 1, "walkable": true, "prop": ""},
-  "s": {"name": "Stone", "color": "#8c8a86", "move_cost": 1, "walkable": true, "prop": ""},
-  "f": {"name": "Brush", "color": "#3f6b2a", "move_cost": 2, "walkable": true, "prop": ""},
-  "w": {"name": "Shallows", "color": "#2e5f8c", "move_cost": 2, "walkable": true, "prop": ""},
-  "x": {"name": "Rock", "color": "#55524e", "move_cost": 1, "walkable": false, "prop": ""},
-  "t": {"name": "Tree", "color": "#2f5a2a", "move_cost": 1, "walkable": false, "prop": "tree"}
+  "g": {
+    "name": "Grass",
+    "color": "#6b9b3a",
+    "move_cost": 1,
+    "walkable": true,
+    "prop": "",
+    "submerges": false
+  },
+  "d": {
+    "name": "Dirt",
+    "color": "#9b7b4f",
+    "move_cost": 1,
+    "walkable": true,
+    "prop": "",
+    "submerges": false
+  },
+  "s": {
+    "name": "Stone",
+    "color": "#8c8a86",
+    "move_cost": 1,
+    "walkable": true,
+    "prop": "",
+    "submerges": false
+  },
+  "f": {
+    "name": "Brush",
+    "color": "#3f6b2a",
+    "move_cost": 2,
+    "walkable": true,
+    "prop": "",
+    "submerges": false
+  },
+  "w": {
+    "name": "Deep Water",
+    "color": "#2e5f8c",
+    "move_cost": 2,
+    "walkable": true,
+    "prop": "",
+    "submerges": true
+  },
+  "x": {
+    "name": "Rock",
+    "color": "#55524e",
+    "move_cost": 1,
+    "walkable": false,
+    "prop": "",
+    "submerges": false
+  },
+  "t": {
+    "name": "Tree",
+    "color": "#2f5a2a",
+    "move_cost": 1,
+    "walkable": false,
+    "prop": "tree",
+    "submerges": false
+  }
 }

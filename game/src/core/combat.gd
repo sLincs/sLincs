@@ -8,6 +8,7 @@ extends RefCounted
 const HEIGHT_BONUS_PER_STEP := 0.1
 const MAX_HEIGHT_BONUS := 0.3
 const FACING_MULT := {"front": 1.0, "side": 1.25, "back": 1.5}
+const DEFENSE_MULT := {"front": 1.0, "side": 0.75, "back": 0.5}
 const OFFENSE_SCALE := 2.0
 const HEAL_SCALE := 1.5
 
@@ -26,6 +27,8 @@ static func facing_side(attacker_cell: Vector2i, defender_cell: Vector2i, defend
 
 
 static func in_range(map: BattleMap, from: Vector2i, to: Vector2i, ability: Dictionary) -> bool:
+	if not map.in_bounds(from) or not map.in_bounds(to):
+		return false
 	var dist := Pathfinder.distance(from, to)
 	if dist < int(ability.get("min_range", 1)) or dist > int(ability.get("range", 1)):
 		return false
@@ -71,10 +74,19 @@ static func apply(attacker: BattleUnit, defender: BattleUnit, ability: Dictionar
 ## Without a rule, damage comes from compute().
 static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, ability: Dictionary, rules: Array = []) -> Dictionary:
 	var kind := str(ability.get("kind", "physical"))
+	var side := facing_side(attacker.cell, target.cell, target.facing)
 	var f := {
 		"kind": kind, "hit": 100, "min": 0, "max": 0, "crit": 0, "crit_amount": 0, "note": "",
+		"side": side,
 		"friendly": attacker != target and not attacker.is_enemy_of(target),
 	}
+	# One mutually exclusive percentage per outcome. The remainder is a successful hit.
+	for outcome in GameData.FAILED_OUTCOMES:
+		var chance := int(ability.get(outcome, 0))
+		if outcome == "dodge" or outcome == "block":
+			chance = roundi(chance * float(DEFENSE_MULT[side]))
+		f[outcome] = clampi(chance, 0, f.hit)
+		f.hit -= f[outcome]
 	match kind:
 		"heal":
 			f["min"] = compute(attacker, target, ability)
@@ -86,7 +98,11 @@ static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, a
 			f["min"] = compute_on_map(map, attacker, target, ability)
 			var rule := match_rule(rules, attacker, target)
 			if not rule.is_empty():
-				f.hit = clampi(int(rule.get("hit", 100)), 0, 100)
+				if rule.has("hit"):
+					# A scripted hit rate is final, including guaranteed misses in the ambush.
+					f.hit = clampi(int(rule.hit), 0, 100)
+					for outcome in GameData.FAILED_OUTCOMES:
+						f[outcome] = 100 - f.hit if outcome == "miss" else 0
 				var pct: Array = rule.get("pct", [])
 				if pct.size() > 0:
 					f["min"] = percent_of(target.max_hp, float(pct[0]))
@@ -107,13 +123,20 @@ static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, a
 	return f
 
 
-## Resolves a forecast: {"hit": bool, "crit": bool, "amount": int}. Draws from rng only when
-## the outcome is actually uncertain, so scripted 0% and 100% results never consume rolls.
+## Roll one outcome, then critical and damage only on success. Certain results use no RNG.
 static func roll(f: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var hit_chance := int(f.get("hit", 100))
-	var hit := hit_chance >= 100 or (hit_chance > 0 and rng.randi_range(1, 100) <= hit_chance)
-	if not hit:
-		return {"hit": false, "crit": false, "amount": 0}
+	if hit_chance < 100:
+		var die := 0
+		for outcome in GameData.FAILED_OUTCOMES:
+			var chance := int(f.get(outcome, 100 - hit_chance if outcome == "miss" else 0))
+			if chance == 0:
+				continue
+			if die == 0:
+				die = 1 if chance == 100 else rng.randi_range(1, 100)
+			if die <= chance:
+				return {"outcome": outcome, "hit": false, "crit": false, "amount": 0}
+			die -= chance
 	var crit_chance := int(f.get("crit", 0))
 	var crit := crit_chance >= 100 or (crit_chance > 0 and rng.randi_range(1, 100) <= crit_chance)
 	var amount := int(f.get("min", 0))
@@ -121,7 +144,7 @@ static func roll(f: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 		amount = int(f.crit_amount)
 	elif int(f["max"]) > amount:
 		amount = rng.randi_range(amount, int(f["max"]))
-	return {"hit": true, "crit": crit, "amount": amount}
+	return {"outcome": "hit", "hit": true, "crit": crit, "amount": amount}
 
 
 ## Chance (0.0-1.0) that a forecast knocks out a target that has `hp` left.

@@ -8,6 +8,8 @@ extends RefCounted
 ## blocked: cells that cannot be entered or crossed (usually enemy units).
 ## Ally cells can be crossed; remove them from the result if you need stop cells only.
 static func reachable(map: BattleMap, terrain_db: Dictionary, start: Vector2i, move: int, jump: int, blocked: Dictionary = {}) -> Dictionary:
+	if not map.in_bounds(start):
+		return {}
 	var result := {start: {"cost": 0, "prev": start}}
 	var open: Array[Vector2i] = [start]
 	while not open.is_empty():
@@ -39,6 +41,8 @@ static func reachable(map: BattleMap, terrain_db: Dictionary, start: Vector2i, m
 ## Like reachable(), but only in straight lines: up to `move` points north, south, east or west,
 ## no turns. A line stops at the first cell it can't enter (bounds, blocked, unwalkable, too high).
 static func reachable_line(map: BattleMap, terrain_db: Dictionary, start: Vector2i, move: int, jump: int, blocked: Dictionary = {}) -> Dictionary:
+	if not map.in_bounds(start):
+		return {}
 	var result := {start: {"cost": 0, "prev": start}}
 	for dir in BattleMap.DIRS:
 		var cur := start

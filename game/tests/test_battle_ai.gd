@@ -85,7 +85,7 @@ func test_held_back_knight_only_guards_and_saves_the_dying() -> void:
 	st.hold_back = {"odran": "released"}
 	var odran := place(st, "odran", Vector2i(1, 0))
 	var pip := place(st, "pip", Vector2i(0, 0))
-	place(st, "goblin", Vector2i(2, 0))
+	var gob := place(st, "goblin", Vector2i(2, 0))
 	var plan := BattleAI.plan(st, odran)
 	check(plan.ability == "bulwark" and plan.target == odran, "a goblin right there, but he only guards")
 	pip.knock_out()
@@ -95,7 +95,10 @@ func test_held_back_knight_only_guards_and_saves_the_dying() -> void:
 	check(BattleAI.plan(st, odran).target == pip, "about to perish: revive")
 	st.flags["released"] = true
 	pip.revive(20)
-	check_eq(BattleAI.plan(st, odran).ability, "strike", "released: back to fighting")
+	plan = BattleAI.plan(st, odran)
+	check(plan.target == gob and plan.ability == "verdict", "released, he picks the more accurate attack")
+	st.rules = [{"attacker": "odran", "target": "goblin", "hit": 100}]
+	check_eq(BattleAI.plan(st, odran).ability, "strike", "with a guaranteed hit he saves MP")
 
 
 func test_walks_to_a_fallen_ally_about_to_perish() -> void:
@@ -117,3 +120,15 @@ func test_goblins_dont_waste_turns_scratching_a_knight() -> void:
 	var gob := place(st, "goblin", Vector2i(2, 0))
 	var plan := BattleAI.plan(st, gob)
 	check(plan.target == null and plan.cell.x > 2, "skips a 1-damage poke at the knight and runs at Pip (got %s, %s)" % [plan.cell, plan.target])
+
+
+func test_submerged_ai_never_attacks_or_guards_until_ashore() -> void:
+	var st := make_state(["000"], ["www"])
+	var odran := place(st, "odran", Vector2i.ZERO)
+	var gob := place(st, "goblin", Vector2i(2, 0))
+	var plan := BattleAI.plan(st, odran)
+	check(plan.target == null and plan.ability == "", "no action from water")
+	st.map.set_terrain(Vector2i.RIGHT, "g")
+	plan = BattleAI.plan(st, odran)
+	check_eq(plan.cell, Vector2i.RIGHT)
+	check(plan.target == gob, "can attack a submerged enemy after reaching shore")

@@ -128,3 +128,48 @@ func test_ko_chance_and_guard() -> void:
 	var open: int = Combat.forecast(m, a, d, STRIKE)["min"]
 	d.guarding = true
 	check_eq(Combat.forecast(m, a, d, STRIKE)["min"], floori(open / 2.0), "a raised shield halves damage")
+
+
+func test_rear_attack_increases_damage_and_reduces_dodge_and_block() -> void:
+	var st := make_state(["00"])
+	var pip := place(st, "pip", Vector2i.ZERO)
+	var gob := place(st, "goblin", Vector2i.RIGHT)
+	gob.facing = Vector2i.LEFT
+	var front := st.forecast(pip, gob, pip.attack)
+	gob.facing = Vector2i.UP
+	var side := st.forecast(pip, gob, pip.attack)
+	gob.facing = Vector2i.RIGHT
+	var back := st.forecast(pip, gob, pip.attack)
+	check_eq([front.hit, front.miss, front.dodge, front.block], [75, 5, 10, 10])
+	check_eq([back.hit, back.miss, back.dodge, back.block], [85, 5, 5, 5])
+	check(back["min"] > side["min"] and side["min"] > front["min"])
+	check(back.hit > side.hit and side.hit > front.hit)
+	st.rules = [{"hit": 100, "pct": [50]}]
+	var fixed := st.forecast(pip, gob, pip.attack)
+	check_eq([fixed.hit, fixed.miss, fixed.dodge, fixed.block], [100, 0, 0, 0])
+	check_eq(fixed["min"], Combat.percent_of(gob.max_hp, 50))
+
+
+func test_hit_and_four_failure_outcomes_share_one_seeded_roll() -> void:
+	var st := make_state(["00"])
+	var pip := place(st, "pip", Vector2i.ZERO)
+	var gob := place(st, "goblin", Vector2i.RIGHT)
+	gob.facing = Vector2i.LEFT
+	for key in GameData.FAILED_OUTCOMES:
+		st.ability(pip.attack)[key] = 20
+	var f := st.forecast(pip, gob, pip.attack)
+	check_eq(f.hit, 20)
+	var seen := {}
+	var reference := RandomNumberGenerator.new()
+	st.rng.seed = 12
+	reference.seed = 12
+	for i in 100:
+		var die := reference.randi_range(1, 100)
+		var expected: String = ["miss", "dodge", "block", "resist", "hit"][floori((die - 1) / 20.0)]
+		var result := Combat.roll(f, st.rng)
+		check_eq(result.outcome, expected)
+		check_eq(result.hit, result.outcome == "hit")
+		if not result.hit:
+			check(result.amount == 0 and not result.crit)
+		seen[result.outcome] = true
+	check_eq(seen.size(), 5)

@@ -52,3 +52,18 @@ func test_line_movement_stops_at_obstacles() -> void:
 	check(Pathfinder.reachable_line(m, TERRAIN, Vector2i(2, 1), 2, 2).has(Vector2i(2, 0)), "jump 2 climbs it")
 	var water := Pathfinder.reachable_line(m, TERRAIN, Vector2i(0, 2), 2, 1)
 	check(water.has(Vector2i(1, 2)) and not water.has(Vector2i(2, 2)), "shallows cost 2 of the 2 move points")
+
+
+func test_missing_cells_block_paths_and_count_as_map_edges() -> void:
+	var st := make_state(["000", "000", "000"], ["g.g", "ggg", "ggg"])
+	var gap := Vector2i(1, 0)
+	var gob := place(st, "goblin", Vector2i(1, 1))
+	check(st.map.is_edge(gob.cell) and not st.map.is_edge(gap))
+	check_eq(st.flee_path(gob), [gob.cell])
+	check(st.arrive("odran", gap) == null)
+	check(not st.full_reach(gob).has(gap))
+	check(not st.cells_in_range(gob.cell, st.ability(gob.attack)).has(gap))
+	var terrain := st.db.table("terrain")
+	check(Pathfinder.reachable(st.map, terrain, gap, 5, 2).is_empty())
+	check(Pathfinder.reachable_line(st.map, terrain, gap, 5, 2).is_empty())
+	check(not Pathfinder.reachable(st.map, terrain, Vector2i.ZERO, 2, 2).has(Vector2i(2, 0)))

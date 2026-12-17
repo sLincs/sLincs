@@ -27,13 +27,13 @@ const AI_STEP := 0.5  # seconds per step while an AI ally shows its menu
 const CAMERA_PITCH := 42.0  # look over the pines beside the road
 const SPRITE_STRETCH := 1.0 / cos(deg_to_rad(CAMERA_PITCH))
 const RESULT_TITLES := {"victory": "VICTORY", "defeat": "GAME OVER", "draw": "DRAW"}
-## Walk clips, clockwise on screen from facing the viewer. See CharacterArt.
+## Walk clips, starting toward the viewer and turning toward screen right. See CharacterArt.
 const DIRECTIONS: PackedStringArray = ["S", "SE", "E", "NE", "N", "NW", "W", "SW"]
 const SPRITE_PIXEL := 0.0068  # world units per art pixel: a squire stands about 1.4 tiles tall
 const SPRITE_FEET := Vector2(0, 108)  # moves the boots (80, 220 of a 160 x 224 cell) onto the tile
 const WALK_SPEED := 1.75  # walk cycle speed while moving, about one stride per tile
 
-enum Phase { BUSY, MENU, MOVE, TARGET, DIALOG, OVER }
+enum Phase { BUSY, MENU, MOVE, TARGET, FACING, DIALOG, OVER }
 
 static var last_map_path := ""
 static var last_battle_path := ""
@@ -106,6 +106,7 @@ func _ready() -> void:
 	add_child(hover_mark)
 	hover_mark.visible = false
 	active_ring = _make_ring()
+	active_ring.visible = false
 	hud = BattleHud.new()
 	add_child(hud)
 	hud.command_chosen.connect(_on_command)
@@ -115,6 +116,7 @@ func _ready() -> void:
 	for u in state.units:
 		_add_unit_node(u)
 	hud.set_map_name(state.name)
+	hud.set_north(_screen_direction(Vector2i.UP))
 	if not watch_seeds.is_empty():
 		get_window().title = "%s · Seed %d (%d/%d)" % [state.name, rng_seed, watch_index + 1, watch_seeds.size()]
 		hud.show_playback(rng_seed, watch_index + 1, watch_seeds.size())
@@ -174,9 +176,10 @@ func _start() -> void:
 
 func _setup_camera() -> void:
 	var total := 0.0
-	for h in map.heights:
-		total += MapBuilder.top_y(h)
-	focus_height = total / maxf(1.0, map.heights.size())
+	var cells := map.cells()
+	for c in cells:
+		total += MapBuilder.top_y(map.height_at(c))
+	focus_height = total / maxf(1.0, cells.size())
 	cam_pivot.position = _fight_center()
 	# Start behind the player party: pick the 90° view closest to their side of the map.
 	var side := Vector2.ZERO
@@ -296,12 +299,9 @@ func _refresh_unit(u: BattleUnit) -> void:
 		node.rotation.y = atan2(float(u.facing.x), float(u.facing.y))
 		var body: Node3D = node.get_node("Body")
 		body.rotation.x = PI * 0.5 if u.is_down() else 0.0
-		body.position = Vector3(0, 0.3, -0.5) if u.is_down() else Vector3.ZERO
+		body.position.z = -0.5 if u.is_down() else 0.0
+	_set_immersion(u, float(state.is_submerged(u.cell)))
 	var label: Label3D = node.get_node("Label")
-	var tall := 1.4 * float(JOB_LOOKS.get(u.job, {}).get("scale", 1.0))
-	label.position.y = tall + 0.1
-	if sprite != null:
-		label.position.y = (0.85 if u.is_down() else tall + 0.1) * SPRITE_STRETCH
 	var star := "★ " if u.special else ""
 	if u.is_down():
 		label.text = "%s%s\nKO %d" % [star, u.display_name, u.ko_turns]
@@ -312,6 +312,22 @@ func _refresh_unit(u: BattleUnit) -> void:
 	else:
 		label.text = "%d/%d" % [u.hp, u.max_hp]
 		label.modulate = Color.WHITE
+
+
+## The water surface hides the body. Leave the crown, team ring and HP visible.
+func _set_immersion(u: BattleUnit, depth: float) -> void:
+	var node: Node3D = unit_nodes[u.id]
+	var body: Node3D = node.get_node("Body")
+	var label: Label3D = node.get_node("Label")
+	var size := float(JOB_LOOKS.get(u.job, {}).get("scale", 1.0))
+	var sprite := _sprite_of(u) != null
+	var stretch := SPRITE_STRETCH if sprite else 1.0
+	var drop := (1.06 if sprite else 0.84) * size * stretch
+	if u.is_down():
+		drop = 0.45
+	body.position.y = (0.3 if u.is_down() and not sprite else 0.0) - depth * drop
+	var dry_height := (0.85 if u.is_down() else 1.4 * size + 0.1) * stretch
+	label.position.y = lerpf(dry_height, 0.7, depth)
 
 
 func _refresh_all() -> void:
@@ -350,7 +366,7 @@ func _orient_sprite(u: BattleUnit, sprite: AnimatedSprite3D) -> void:
 
 
 ## Which walk clip shows a grid facing from the current camera: 0 = S (facing the viewer),
-## counting clockwise on screen to 7 = SW. Gameplay facing stays in grid space.
+## then 1 = SE through 7 = SW. Gameplay facing stays in grid space.
 func _screen_direction(facing: Vector2i) -> int:
 	var view := camera.global_transform.basis
 	var right := Vector2(view.x.x, view.x.z).normalized()
@@ -373,6 +389,7 @@ func _walk(u: BattleUnit, on: bool) -> void:
 func _process(_delta: float) -> void:
 	if state == null:
 		return
+	hud.set_north(_screen_direction(Vector2i.UP))
 	for u in state.units:
 		var sprite := _sprite_of(u)
 		if sprite != null and u.on_field():
@@ -407,7 +424,7 @@ func _next_turn() -> void:
 	_refresh_unit(actor)
 	active_ring.reparent(unit_nodes[actor.id], false)
 	active_ring.visible = true
-	hud.set_actor(actor, db)
+	hud.set_actor(actor, db, state.is_submerged(actor.cell))
 	hud.set_timeline(state.timeline())
 	_focus_camera(actor.cell)
 	if _player_controls(actor):
@@ -436,10 +453,12 @@ func _countdown(u: BattleUnit) -> void:
 	hud.set_timeline(state.timeline())
 
 
-func _end_turn() -> void:
+func _end_turn(facing: Vector2i) -> void:
 	if phase == Phase.OVER or actor == null:
 		return
-	state.end_turn(actor, moved, acted)
+	if not state.end_turn(actor, moved, acted, facing):
+		return
+	_refresh_unit(actor)
 	_clear_marks()
 	hud.hide_menus()
 	hud.hide_forecast()
@@ -471,6 +490,9 @@ func _finish(result: String) -> void:
 		lines.append("Back on their feet: %s" % ", ".join(summary.recovered))
 	if not summary.perished.is_empty():
 		lines.append("Lost for good: %s" % ", ".join(summary.perished))
+	if result == "defeat":
+		for flag in state.missing_objectives():
+			lines.append("Objective missed · %s" % flag.capitalize())
 	for item_id in summary.stolen:
 		lines.append("Stolen: %s" % db.get_record("items", item_id).get("name", item_id))
 	var has_next := watch_index + 1 < watch_seeds.size()
@@ -503,7 +525,19 @@ func _enter_menu() -> void:
 	_refresh_hover()
 
 
+func _choose_facing() -> void:
+	phase = Phase.FACING
+	_clear_marks()
+	hud.hide_forecast()
+	hud.show_message("Which way should %s face?" % actor.display_name)
+	hud.show_facing()
+	_refresh_hover()
+
+
 func _on_command(id: String) -> void:
+	if phase == Phase.FACING and BattleMap.FACINGS.has(id):
+		_end_turn(BattleMap.FACINGS[id])
+		return
 	if phase != Phase.MENU:
 		return
 	match id:
@@ -514,7 +548,7 @@ func _on_command(id: String) -> void:
 		"skill", "shield", "item":
 			hud.show_options(id, state.options_for(actor, id))
 		"skip":
-			_end_turn()
+			_choose_facing()
 
 
 func _on_option(menu: String, option_id: String) -> void:
@@ -531,10 +565,11 @@ func _enter_move() -> void:
 	hud.hide_options()
 	reach = state.stop_cells(actor)
 	_clear_marks()
+	var wet := state.is_submerged(actor.cell)
 	for c in reach:
-		if c != actor.cell:
+		if c != actor.cell or wet:
 			_add_mark(c, MOVE_COLOR)
-	hud.show_message("Move: pick a blue tile (Esc to go back)")
+	hud.show_message("Move or pick your own tile to tread water" if wet else "Move: pick a blue tile (Esc to go back)")
 
 
 func _enter_target(ability_id: String, item_id: String) -> void:
@@ -553,6 +588,10 @@ func _enter_target(ability_id: String, item_id: String) -> void:
 
 func _cancel() -> void:
 	match phase:
+		Phase.FACING:
+			if not moved or (not acted and not state.is_submerged(actor.cell)):
+				hud.show_message("%s's turn" % actor.display_name)
+				_enter_menu()
 		Phase.MOVE, Phase.TARGET:
 			hud.show_message("%s's turn" % actor.display_name)
 			_enter_menu()
@@ -561,7 +600,9 @@ func _cancel() -> void:
 
 
 func _on_cell_clicked(c: Vector2i) -> void:
-	if phase == Phase.MOVE and reach.has(c) and c != actor.cell:
+	if phase == Phase.MOVE and c == actor.cell and state.is_submerged(c):
+		_choose_facing()
+	elif phase == Phase.MOVE and reach.has(c) and c != actor.cell:
 		phase = Phase.BUSY
 		_clear_marks()
 		hud.hide_menus()
@@ -575,16 +616,17 @@ func _on_cell_clicked(c: Vector2i) -> void:
 			_clear_marks()
 			hud.hide_menus()
 			hud.hide_forecast()
-			await _use_ability(actor, target, target_ability, target_item)
-			acted = true
+			acted = await _use_ability(actor, target, target_ability, target_item)
 			_after_action()
 
 
 func _after_action() -> void:
 	if await _check_over():
 		return
-	if (moved and acted) or not actor.is_alive():  # story events can remove the actor
-		_end_turn()
+	if not actor.is_alive():  # story events can remove the actor
+		_end_turn(actor.facing)
+	elif moved and (acted or state.is_submerged(actor.cell)):
+		_choose_facing()
 	else:
 		hud.show_message("%s's turn" % actor.display_name)
 		_enter_menu()
@@ -628,15 +670,14 @@ func _run_ai_turn() -> void:
 			await _pause(AI_STEP * 1.6)
 		_clear_marks()
 		hud.hide_forecast()
-		await _use_ability(u, target, ability_id, "")
-		acted = true
-	if show_menu and phase != Phase.OVER and u.is_alive() and not (moved and acted):
+		acted = await _use_ability(u, target, ability_id, "")
+	if show_menu and phase != Phase.OVER and u.is_alive() and not (moved and acted) and not state.is_submerged(u.cell):
 		hud.show_commands(title, state.commands_for(u, moved, acted), true)
 		hud.highlight("skip")
 		await _pause(AI_STEP)
 	hud.hide_menus()
 	if not await _check_over():
-		_end_turn()
+		_end_turn(state.facing_toward_foes(u))
 
 
 # --- actions ---------------------------------------------------------------
@@ -649,26 +690,38 @@ func _move_unit(u: BattleUnit, path: Array[Vector2i]) -> void:
 		var b := MapBuilder.cell_to_world(map, path[i])
 		u.facing = path[i] - path[i - 1]
 		_refresh_unit(u)
-		var peak := (a + b) * 0.5 + Vector3.UP * (0.25 + absf(b.y - a.y) * 0.6)
+		var start := float(state.is_submerged(path[i - 1]))
+		var end := float(state.is_submerged(path[i]))
+		_set_immersion(u, start)
+		var arc := 0.04 if start == 1.0 and end == 1.0 else 0.25
+		var peak := (a + b) * 0.5 + Vector3.UP * (arc + absf(b.y - a.y) * 0.6)
 		var tw := create_tween()
-		tw.tween_method(func(t: float) -> void: node.position = a.lerp(peak, t).lerp(peak.lerp(b, t), t), 0.0, 1.0, 0.16)
+		tw.tween_method(func(t: float) -> void:
+			node.position = a.lerp(peak, t).lerp(peak.lerp(b, t), t)
+			_set_immersion(u, lerpf(start, end, t)), 0.0, 1.0, 0.16)
 		await tw.finished
 	_walk(u, false)
 	state.move_unit(u, path)
 	_refresh_unit(u)
+	hud.set_actor(u, db, state.is_submerged(u.cell))
 	_focus_camera(u.cell)
 
 
-func _use_ability(u: BattleUnit, target: BattleUnit, ability_id: String, item_id: String) -> void:
+func _use_ability(u: BattleUnit, target: BattleUnit, ability_id: String, item_id: String) -> bool:
 	var ab := state.ability(ability_id)
 	var label := str(db.get_record("items", item_id).get("name", item_id)) if item_id != "" else str(ab.get("name", ability_id))
 	var out := state.perform(u, target, ability_id, item_id)
+	if not out.valid:
+		return false
 	_refresh_unit(u)
 	hud.show_message("%s: %s → %s" % [u.display_name, label, target.display_name])
 	await _lunge(u, target)
 	var text := ""
 	var color := Color(1, 0.95, 0.8)
-	match str(out.kind):
+	match str(out.kind) if out.hit else "failed":
+		"failed":
+			text = str(out.outcome).capitalize() + "!"
+			color = Color(0.75, 0.85, 1.0)
 		"revive":
 			text = "Revived!" if out.revived else "No effect"
 			color = Color(0.5, 1.0, 0.7)
@@ -679,28 +732,25 @@ func _use_ability(u: BattleUnit, target: BattleUnit, ability_id: String, item_id
 			text = "+%d" % out.change
 			color = Color(0.4, 1.0, 0.5)
 		_:
-			if not out.hit:
-				text = "Miss!"
-				color = Color(0.75, 0.85, 1.0)
-			else:
-				text = str(-out.change)
-				if out.crit:
-					text += " Critical!"
-					color = Color(1, 0.7, 0.3)
-				elif out.side != "front" and str(out.kind) == "physical":
-					text += " (%s)" % out.side
-				if out.friendly:
-					text += "\nFriendly fire!"
-					color = Color(1, 0.65, 0.3)
+			text = str(-out.change)
+			if out.crit:
+				text += " Critical!"
+				color = Color(1, 0.7, 0.3)
+			elif out.side != "front" and str(out.kind) == "physical":
+				text += " (%s)" % out.side
+			if out.friendly:
+				text += "\nFriendly fire!"
+				color = Color(1, 0.65, 0.3)
 	_float_text(target, text, color)
 	_refresh_unit(target)
-	hud.set_actor(actor, db)
+	hud.set_actor(actor, db, state.is_submerged(actor.cell))
 	hud.set_timeline(state.timeline())
 	await _pause(0.7)
 	if out.ko:
 		hud.show_message("%s is knocked out! %d turns to revive them." % [target.display_name, target.ko_turns] if target.team == "player" else "%s is down!" % target.display_name)
 		await _pause(0.5)
 		await _run_events("ko:" + target.data_id, state.knockout_context(u, target))
+	return true
 
 
 # --- story events ----------------------------------------------------------
@@ -755,7 +805,7 @@ func _play_command(cmd: Dictionary, ctx: Dictionary) -> void:
 				_focus_camera(by.cell)
 				_float_text(by, "Stole the %s!" % item_name, GOLD)
 				hud.show_message("%s stole the %s!" % [by.display_name, item_name])
-				hud.set_actor(by, db)
+				hud.set_actor(by, db, state.is_submerged(by.cell))
 				_refresh_unit(res.from)
 				await _pause(1.2)
 		"flee":
@@ -789,6 +839,9 @@ func _run_off(u: BattleUnit, path: Array[Vector2i]) -> void:
 	for i in range(1, path.size()):
 		var tw := create_tween()
 		tw.tween_property(node, "position", MapBuilder.cell_to_world(map, path[i]), 0.09)
+		var start := float(state.is_submerged(path[i - 1]))
+		var end := float(state.is_submerged(path[i]))
+		tw.parallel().tween_method(func(t: float) -> void: _set_immersion(u, t), start, end, 0.09)
 		u.facing = path[i] - path[i - 1]
 		node.rotation.y = atan2(float(u.facing.x), float(u.facing.y))
 		await tw.finished
@@ -860,8 +913,10 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Shows the tile (and unit) under the mouse, plus the forecast while aiming.
 func _hover(screen_pos: Vector2) -> void:
 	var c: Variant = _cell_at(screen_pos)
-	hover_mark.visible = c != null
+	# The gold turn ring already marks the actor while picking a facing.
+	hover_mark.visible = c != null and not (phase == Phase.FACING and c == actor.cell)
 	if c == null:
+		hud.clear_hover()
 		hud.hide_forecast()
 		return
 	hover_mark.position = MapBuilder.cell_to_world(map, c) + Vector3.UP * 0.03
@@ -966,6 +1021,7 @@ func _rotate_camera(dir: int) -> void:
 	cam_turns += dir
 	var tw := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(cam_pivot, "rotation_degrees:y", 45.0 + 90.0 * cam_turns, 0.35)
+	tw.tween_callback(_refresh_hover)
 
 
 ## Keep the active unit in view even if it crosses the map alone.
@@ -975,6 +1031,7 @@ func _focus_camera(c: Vector2i) -> void:
 	var goal := subject + offset.limit_length(camera.size * 0.22)
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(cam_pivot, "position", goal, 0.4)
+	tw.tween_callback(_refresh_hover)
 
 
 ## The middle of everyone still standing on the field, at the camera's look height.
@@ -1000,6 +1057,8 @@ func _cell_at(screen_pos: Vector2) -> Variant:
 			continue
 		var node: Node3D = unit_nodes[u.id]
 		var tall := (1.4 * SPRITE_STRETCH if _sprite_of(u) != null else 1.1) * float(JOB_LOOKS.get(u.job, {}).get("scale", 1.0))
+		if state.is_submerged(u.cell):
+			tall = 0.4
 		var feet := camera.unproject_position(node.global_position)
 		var head := camera.unproject_position(node.global_position + Vector3.UP * tall)
 		var half_width := (feet.y - head.y) * 0.3

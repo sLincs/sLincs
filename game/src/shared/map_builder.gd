@@ -52,6 +52,9 @@ static func build(parent: Node3D, map: BattleMap, terrain_db: Dictionary, with_c
 			body.add_child(shape)
 			body.set_meta("cell", c)
 			mi.add_child(body)
+	# On a cut map a rectangular backing would fill in the missing corners.
+	if map.terrain.has(BattleMap.VOID):
+		return
 	var base := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(map.width + 0.2, map.depth + 0.2)

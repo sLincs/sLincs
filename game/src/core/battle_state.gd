@@ -10,6 +10,7 @@ extends RefCounted
 ##   seed       RNG seed for combat rolls and a separate stream for tied AI routes
 ##   party      ["unit_id", ...] placed on the map's player spawns in order
 ##   inventory  {"item_id": count} shared by the party, used with the Item command
+##   required_flags ["flag", ...] optional objectives that must be set before victory
 ##   rules      scripted damage, first match wins (see Combat.forecast and Combat.match_rule)
 ##   ai         {"save_for_last": ["unit_id"]} AI leaves these units until no one else who started
 ##              the battle on their side still stands
@@ -44,6 +45,7 @@ var inventory := {}  # item id -> count
 var save_for_last := PackedStringArray()
 var hold_back := {}  # unit data id -> story flag that releases it
 var flags := {}
+var required_flags := PackedStringArray()
 var rng := RandomNumberGenerator.new()
 var ai_rng := RandomNumberGenerator.new()  # Break route ties independently of damage rolls.
 var perished: Array[BattleUnit] = []
@@ -75,6 +77,7 @@ static func from_battle(data: GameData, def: Dictionary, seed_override: int = -1
 	st.name = str(def.get("name", m.name))
 	st.rules = def.get("rules", [])
 	st.events = def.get("events", [])
+	st.required_flags = PackedStringArray(def.get("required_flags", []))
 	var inv: Dictionary = def.get("inventory", {})
 	for item_id in inv:
 		st.inventory[str(item_id)] = int(inv[item_id])
@@ -159,6 +162,10 @@ func ability(ability_id: String) -> Dictionary:
 	return db.get_record("abilities", ability_id)
 
 
+func is_submerged(c: Vector2i) -> bool:
+	return bool(db.get_record("terrain", map.terrain_at(c)).get("submerges", false))
+
+
 ## The standing or knocked-out unit on a cell, if any.
 func unit_at(c: Vector2i) -> BattleUnit:
 	for u in units:
@@ -200,6 +207,8 @@ func stop_cells(u: BattleUnit) -> Dictionary:
 
 func cells_in_range(from: Vector2i, ab: Dictionary) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
+	if is_submerged(from):
+		return out
 	for c in map.cells():
 		if Combat.in_range(map, from, c, ab):
 			out.append(c)
@@ -210,9 +219,10 @@ func cells_in_range(from: Vector2i, ab: Dictionary) -> Array[Vector2i]:
 ## Attacks can hit anyone standing in range, allies included: that's friendly fire.
 ## Heals, revives and guards only help u's own side.
 func can_target(u: BattleUnit, target: BattleUnit, ab: Dictionary, from: Vector2i = NOWHERE) -> bool:
-	if target == null:
+	var origin := u.cell if from == NOWHERE else from
+	if target == null or not u.is_alive() or is_submerged(origin):
 		return false
-	if not Combat.in_range(map, u.cell if from == NOWHERE else from, target.cell, ab):
+	if not Combat.in_range(map, origin, target.cell, ab):
 		return false
 	match str(ab.get("kind", "physical")):
 		"revive":
@@ -250,6 +260,12 @@ func saved_for_last(target: BattleUnit) -> bool:
 ## appear once the unit has learned something for them. Swap stays greyed out until the story
 ## unlocks it, and always for special characters.
 func commands_for(u: BattleUnit, moved: bool, acted: bool) -> Array[Dictionary]:
+	if not u.is_alive():
+		return []
+	if is_submerged(u.cell):
+		if moved:
+			return []
+		return [_command("move", "Move", true, "")]
 	var used := "Already acted this turn."
 	var out: Array[Dictionary] = [
 		_command("move", "Move", not moved, "Already moved this turn."),
@@ -272,6 +288,8 @@ static func _command(id: String, label: String, enabled: bool, reason: String) -
 ## "ability", "description"}]. Items come from the party inventory and cost no MP.
 func options_for(u: BattleUnit, menu: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if not u.is_alive() or is_submerged(u.cell):
+		return out
 	if menu == "item":
 		for item_id in inventory:
 			var count := int(inventory[item_id])
@@ -318,9 +336,15 @@ func begin_turn(u: BattleUnit) -> void:
 	u.guarding = false
 
 
-func end_turn(u: BattleUnit, moved: bool, acted: bool) -> void:
+## Only a map direction can finish a standing unit's turn. Camera yaw never enters the rules.
+func end_turn(u: BattleUnit, moved: bool, acted: bool, facing: Vector2i) -> bool:
+	if u.is_alive():
+		if not facing in BattleMap.DIRS:
+			return false
+		u.facing = facing
 	TurnQueue.end_turn(u, moved, acted)
 	_count_turn(u)
+	return true
 
 
 func _count_turn(u: BattleUnit) -> void:
@@ -370,31 +394,40 @@ func move_unit(u: BattleUnit, path: Array[Vector2i]) -> void:
 		u.cell = path[path.size() - 1]
 
 
-## Uses an ability on target, or an item (which spends the item instead of MP). Returns what
-## happened: {"kind", "hit", "crit", "amount", "change", "ko", "revived", "guard", "friendly",
-## "side", "note"}. "change" is the signed HP change; "ko" means target was just knocked out.
+## Invalid attempts consume nothing. A legal attempt spends the item or MP even if it fails.
 func perform(u: BattleUnit, target: BattleUnit, ability_id: String, item_id: String = "") -> Dictionary:
 	var ab := ability(ability_id).duplicate()
+	var invalid := {"valid": false, "outcome": "invalid", "hit": false, "change": 0, "ko": false}
+	if ab.is_empty() or not can_target(u, target, ab):
+		return invalid
 	if item_id != "":
+		if int(inventory.get(item_id, 0)) < 1 or db.get_record("items", item_id).get("ability", "") != ability_id:
+			return invalid
 		ab["mp_cost"] = 0
 		var left := int(inventory.get(item_id, 0)) - 1
 		if left > 0:
 			inventory[item_id] = left
 		else:
 			inventory.erase(item_id)
+	elif not u.abilities.has(ability_id) or u.mp < int(ab.get("mp_cost", 0)):
+		return invalid
 	if target.cell != u.cell:
 		u.facing = axis_toward(Vector2(target.cell - u.cell))
 	var f := Combat.forecast(map, u, target, ab, rules)
 	var r := Combat.roll(f, rng)
 	var out := {
+		"valid": true, "outcome": r.outcome,
 		"kind": f.kind, "hit": r.hit, "crit": r.crit, "amount": r.amount, "change": 0, "ko": false,
 		"revived": false, "guard": false, "friendly": f.friendly, "note": f.note,
-		"side": Combat.facing_side(u.cell, target.cell, target.facing),
+		"side": f.side,
 	}
+	if not r.hit:
+		u.mp = maxi(0, u.mp - int(ab.get("mp_cost", 0)))
+		return out
 	match str(f.kind):
 		"revive":
 			u.mp = maxi(0, u.mp - int(ab.get("mp_cost", 0)))
-			if r.hit and target.is_down():
+			if target.is_down():
 				target.revive(r.amount)
 				out.revived = true
 				out.change = target.hp
@@ -403,7 +436,7 @@ func perform(u: BattleUnit, target: BattleUnit, ability_id: String, item_id: Str
 			target.guarding = true
 			out.guard = true
 		_:
-			out.change = Combat.apply(u, target, ab, r.amount if r.hit else 0)
+			out.change = Combat.apply(u, target, ab, r.amount)
 			if f.kind != "heal" and target.hp <= 0 and target.state == BattleUnit.State.ACTIVE:
 				target.knock_out()
 				out.ko = true
@@ -413,21 +446,30 @@ func perform(u: BattleUnit, target: BattleUnit, ability_id: String, item_id: Str
 ## "victory", "defeat" or "" while the battle goes on. A special character perishing is a
 ## defeat even if others still stand.
 func outcome() -> String:
-	var player_up := false
+	var player_in_battle := false
 	var enemy_up := false
 	for u in units:
 		if u.team == "player" and u.special and u.state == BattleUnit.State.PERISHED:
 			return "defeat"
-		if u.is_alive():
-			if u.team == "player":
-				player_up = true
-			else:
-				enemy_up = true
+		if u.team == "player":
+			# A fallen hero still gets the full countdown, even as the last ally.
+			if u.is_alive() or (u.special and u.is_down()):
+				player_in_battle = true
+		elif u.is_alive():
+			enemy_up = true
 	if not enemy_up:
-		return "victory"
-	if not player_up:
+		return "victory" if missing_objectives().is_empty() else "defeat"
+	if not player_in_battle:
 		return "defeat"
 	return ""
+
+
+func missing_objectives() -> PackedStringArray:
+	var missing := PackedStringArray()
+	for flag in required_flags:
+		if not flags.get(flag, false):
+			missing.append(flag)
+	return missing
 
 
 ## After the last turn. On a victory, knocked-out party members get back up.
@@ -536,9 +578,8 @@ func flee_path(u: BattleUnit) -> Array[Vector2i]:
 	var best := NOWHERE
 	var best_cost := 1 << 30
 	for c in reach:
-		var edge: bool = c.x == 0 or c.y == 0 or c.x == map.width - 1 or c.y == map.depth - 1
 		var taken := unit_at(c)
-		if edge and (taken == null or taken == u) and int(reach[c]["cost"]) < best_cost:
+		if map.is_edge(c) and (taken == null or taken == u) and int(reach[c]["cost"]) < best_cost:
 			best = c
 			best_cost = int(reach[c]["cost"])
 	if best == NOWHERE:
@@ -566,6 +607,8 @@ func arrive(unit_id: String, c: Vector2i) -> BattleUnit:
 
 ## The walkable, empty cell nearest to c (c itself if free). NOWHERE if there is none.
 func free_cell_near(c: Vector2i) -> Vector2i:
+	if not map.in_bounds(c):
+		return NOWHERE
 	var terrain := db.table("terrain")
 	var seen := {c: true}
 	var queue: Array[Vector2i] = [c]
@@ -614,9 +657,18 @@ static func validate_battle(data: GameData, def: Dictionary) -> PackedStringArra
 			errors.append("ai.save_for_last: unknown unit '%s'" % id)
 	var set_flags := {}
 	for ev in def.get("events", []):
+		if ev.get("on", "") in ["victory", "defeat"]:
+			continue
 		for cmd in ev.get("do", []):
 			if cmd.has("flag"):
 				set_flags[str(cmd.flag)] = true
+	var required: Variant = def.get("required_flags", [])
+	if not required is Array:
+		errors.append("required_flags must be an array of event flags")
+	else:
+		for flag in required:
+			if not flag is String or flag.strip_edges() == "" or not set_flags.has(flag):
+				errors.append("required_flags: no event sets '%s' before battle completion" % str(flag))
 	var held: Dictionary = ai.get("hold_back", {})
 	for id in held:
 		if data.get_record("units", str(id)).is_empty():

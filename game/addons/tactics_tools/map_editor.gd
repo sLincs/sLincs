@@ -201,6 +201,10 @@ func _refresh_lists() -> void:
 		_terrain.set_item_metadata(_terrain.item_count - 1, code)
 		if code == keep_terrain:
 			_terrain.select(_terrain.item_count - 1)
+	_terrain.add_item(".  No tile")
+	_terrain.set_item_metadata(_terrain.item_count - 1, BattleMap.VOID)
+	if keep_terrain == BattleMap.VOID:
+		_terrain.select(_terrain.item_count - 1)
 	var keep_enemy: Variant = _enemy.get_selected_metadata() if _enemy.selected >= 0 else ""
 	_enemy.clear()
 	for id in db.table("units"):
@@ -297,6 +301,8 @@ func _on_map_selected(index: int) -> void:
 
 
 func _on_paint(c: Vector2i, button: int, is_drag: bool) -> void:
+	if not map.in_bounds(c) and _tool.selected != Tool.TERRAIN:
+		return
 	if not is_drag:
 		_push_undo()
 	var left := button == MOUSE_BUTTON_LEFT
@@ -311,6 +317,8 @@ func _on_paint(c: Vector2i, button: int, is_drag: bool) -> void:
 		Tool.TERRAIN:
 			if left and _terrain.selected >= 0:
 				map.set_terrain(c, str(_terrain.get_selected_metadata()))
+				if not map.in_bounds(c):
+					_remove_spawns(c)
 			elif not left:
 				for i in _terrain.item_count:
 					if _terrain.get_item_metadata(i) == map.terrain_at(c):
@@ -336,6 +344,10 @@ func _remove_spawns(c: Vector2i) -> void:
 
 
 func _on_hover(c: Vector2i) -> void:
+	if not map.in_bounds(c):
+		_status_hover = "No tile at %d,%d. Paint terrain to restore it." % [c.x, c.y]
+		_update_status()
+		return
 	var t: Dictionary = db.get_record("terrain", map.terrain_at(c))
 	_status_hover = "Cell %d,%d  height %d  %s" % [c.x, c.y, map.height_at(c), t.get("name", "unknown terrain")]
 	var e := map.enemy_at(c)

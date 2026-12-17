@@ -36,6 +36,8 @@ static func plan(state: BattleState, u: BattleUnit) -> Dictionary:
 		if held and kind != "revive":
 			continue
 		for c in stops:
+			if state.is_submerged(c):
+				continue
 			u.cell = c
 			for t in state.units:
 				if not state.can_target(u, t, ab, c):
@@ -52,8 +54,15 @@ static func plan(state: BattleState, u: BattleUnit) -> Dictionary:
 		return best
 	var fallen := _ally_to_rescue(state, u)
 	best.cell = closest_stop(state, u, stops, [fallen]) if fallen != null else approach_cell(state, u, stops)
+	if best.cell == home and state.is_submerged(home):
+		# A unit with no useful attack in the water can still step ashore.
+		var cheapest := INF
+		for c in stops:
+			if not state.is_submerged(c) and float(stops[c].cost) < cheapest:
+				cheapest = float(stops[c].cost)
+				best.cell = c
 	var guard := _guard_ability(state, u)
-	if guard != "" and _foe_within(state, u, best.cell, GUARD_NEAR):
+	if guard != "" and not state.is_submerged(best.cell) and _foe_within(state, u, best.cell, GUARD_NEAR):
 		best.ability = guard
 		best.menu = state.menu_of(u, guard)
 		best.target = u
@@ -62,31 +71,31 @@ static func plan(state: BattleState, u: BattleUnit) -> Dictionary:
 
 ## How much the AI wants to use an ability on target from u's current cell. -INF means never.
 static func score(state: BattleState, u: BattleUnit, t: BattleUnit, ability_id: String) -> float:
-	var kind := str(state.ability(ability_id).get("kind", "physical"))
-	match kind:
+	var f := state.forecast(u, t, ability_id)
+	var hit := float(f.hit) / 100.0
+	if hit <= 0:
+		return -INF
+	match str(f.kind):
 		"heal":
 			if u.is_enemy_of(t) or t.hp >= t.max_hp * HEAL_BELOW:
 				return -INF
-			return minf(float(state.forecast(u, t, ability_id)["min"]), float(t.max_hp - t.hp)) * HEAL_WEIGHT
+			return minf(float(f["min"]), float(t.max_hp - t.hp)) * HEAL_WEIGHT * hit
 		"revive":
 			if u.is_enemy_of(t) or not t.is_down():
 				return -INF
 			if state.held_back(u) and t.ko_turns > HELD_REVIVE_AT:
 				return -INF
-			return float(REVIVE_URGENT.get(t.ko_turns, REVIVE_SCORE))
+			return float(REVIVE_URGENT.get(t.ko_turns, REVIVE_SCORE)) * hit
 		"guard":
 			return -INF
 	if not u.is_enemy_of(t) or state.saved_for_last(t):
-		return -INF
-	var f := state.forecast(u, t, ability_id)
-	if int(f.hit) <= 0:
 		return -INF
 	var crit := float(f.crit) / 100.0
 	var avg := (1.0 - crit) * (float(f["min"]) + float(f["max"])) * 0.5 + crit * float(f.crit_amount)
 	var ko := Combat.ko_chance(f, t.hp)
 	if ko <= 0.0 and avg < float(t.max_hp) * POINTLESS:
 		return -INF  # a scratch on a tank: better to go after someone it can hurt
-	return minf(avg, float(t.hp)) * float(f.hit) / 100.0 + KO_BONUS * ko
+	return minf(avg, float(t.hp)) * hit + KO_BONUS * ko
 
 
 ## The stop cell closest to the nearest foe worth chasing: one u's basic attack can hurt and the
@@ -171,7 +180,7 @@ static func walk_distances(state: BattleState, u: BattleUnit, foes: Array[Battle
 static func _guard_ability(state: BattleState, u: BattleUnit) -> String:
 	for ability_id in u.abilities:
 		var ab := state.ability(ability_id)
-		if str(ab.get("kind")) == "guard" and u.mp >= int(ab.get("mp_cost", 0)):
+		if str(ab.get("kind")) == "guard" and u.mp >= int(ab.get("mp_cost", 0)) and state.forecast(u, u, ability_id).hit > 0:
 			return ability_id
 	return ""
 

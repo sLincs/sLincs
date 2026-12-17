@@ -32,19 +32,19 @@ func test_knight_skills_follow_his_level() -> void:
 func test_items_come_from_the_party_inventory() -> void:
 	var st := make_state(["00"])
 	var pip := place(st, "pip", Vector2i(0, 0))
-	st.db.tables["items"]["test_salve"] = {"name": "Salve", "slot": "consumable", "ability": "mend"}
-	st.inventory = {"healing_tonic": 1, "test_salve": 2}
+	st.db.tables["items"]["unusable"] = {"name": "Unused", "slot": "consumable", "ability": ""}
+	st.inventory = {"unusable": 1, "healing_tonic": 2}
 	var opts := st.options_for(pip, "item")
-	check_eq(ids(opts), ["healing_tonic", "test_salve"])
+	check_eq(ids(opts), ["unusable", "healing_tonic"])
 	check(not opts[0].enabled, "an item with no ability can't be used yet")
 	pip.hp = 10
 	var mp := pip.mp
-	var out := st.perform(pip, pip, "mend", "test_salve")
-	check(out.change > 0, "the salve heals")
+	var out := st.perform(pip, pip, "mend", "healing_tonic")
+	check(out.change > 0, "the tonic heals")
 	check_eq(pip.mp, mp, "items cost no MP")
-	check_eq(st.inventory.get("test_salve"), 1, "one used up")
-	st.perform(pip, pip, "mend", "test_salve")
-	check(not st.inventory.has("test_salve"), "the last one leaves the inventory")
+	check_eq(st.inventory.get("healing_tonic"), 1, "one used up")
+	st.perform(pip, pip, "mend", "healing_tonic")
+	check(not st.inventory.has("healing_tonic"), "the last one leaves the inventory")
 
 
 func test_knockout_countdown_and_perishing() -> void:
@@ -52,6 +52,7 @@ func test_knockout_countdown_and_perishing() -> void:
 	var pip := place(st, "pip", Vector2i(0, 0))
 	var gob := place(st, "goblin", Vector2i(1, 0))
 	pip.hp = 1
+	st.rules = [{"hit": 100}]
 	var out := st.perform(gob, pip, "strike")
 	check(out.ko and pip.is_down(), "knocked out, not dead")
 	check_eq(pip.ko_turns, 5, "the countdown shows 5")
@@ -147,11 +148,11 @@ func test_rounds_finish_when_everyone_has_had_a_turn() -> void:
 	var lys := place(st, "lys", Vector2i(1, 0))
 	place(st, "goblin", Vector2i(4, 0))
 	lys.knock_out()
-	st.end_turn(pip, false, false)
+	st.end_turn(pip, false, false, pip.facing)
 	check(st.round_triggers().is_empty(), "two units still to go")
 	st.tick_knockout(lys)
 	check(st.round_triggers().is_empty(), "a countdown turn counts, but the goblin hasn't gone")
-	st.end_turn(st.find_unit("goblin_2"), false, false)
+	st.end_turn(st.find_unit("goblin_2"), false, false, Vector2i.LEFT)
 	check_eq(st.round_triggers(), PackedStringArray(["round:1"]), "everyone has had a turn")
 	check(st.round_triggers().is_empty(), "each round is announced once")
 	var odran := st.arrive("odran", Vector2i(2, 0))
@@ -159,7 +160,7 @@ func test_rounds_finish_when_everyone_has_had_a_turn() -> void:
 		if u.is_down():
 			st.tick_knockout(u)
 		else:
-			st.end_turn(u, false, false)
+			st.end_turn(u, false, false, u.facing)
 	check_eq(st.round_triggers(), PackedStringArray(["round:2"]), "a late arrival doesn't hold up the count")
 	check_eq(st.turns_taken.get(odran.id, 0), 0)
 
@@ -218,3 +219,104 @@ func test_battle_validation_catches_mistakes() -> void:
 	var errors := "\n".join(BattleState.validate_battle(db, bad))
 	for expected in ["not on the player team", "unknown unit 'nobody'", "unknown item 'no_such_item'", "dragon", "sunrise", "stranger", "steal unknown item", "arrive needs a cell", "'$enemey' must be", "flee unknown unit 'ghost'", "wait needs a number", "'$attacker' only works in ko: events", "round needs a number", "say mood must be", "no event sets flag 'never_set'"]:
 		check(expected in errors, "reports: " + expected)
+
+
+func test_submerged_units_can_only_move_but_can_be_attacked() -> void:
+	var st := make_state(["0000"], ["gwgg"])
+	var odran := place(st, "odran", Vector2i(0, 0))
+	var gob := place(st, "goblin", Vector2i(2, 0))
+	var water := Vector2i(1, 0)
+	st.inventory = {"healing_tonic": 1}
+	st.move_unit(odran, Pathfinder.path_to(st.full_reach(odran), water))
+	check_eq(odran.cell, water)
+	check_eq(ids(st.commands_for(odran, false, false)), ["move"])
+	check(st.commands_for(odran, true, false).is_empty(), "landing in water ends actions")
+	for menu in ["item", "skill", "shield"]:
+		check(st.options_for(odran, menu).is_empty(), menu)
+	var mp := odran.mp
+	var before := st.rng.state
+	for id in [odran.attack, "shield_bash", "verdict", "bulwark", "mend"]:
+		var target := odran if id in ["bulwark", "mend"] else gob
+		check(st.cells_in_range(water, st.ability(id)).is_empty())
+		check(not st.can_target(odran, target, st.ability(id)))
+		var out := st.perform(odran, target, id, "healing_tonic" if id == "mend" else "")
+		check(not out.valid and out.change == 0, "no %s in water" % id)
+	check_eq(st.rng.state, before)
+	check_eq(odran.mp, mp)
+	check_eq(st.inventory, {"healing_tonic": 1})
+	check(not odran.guarding and gob.hp == gob.max_hp)
+	st.rules = [{"hit": 100}]
+	check(st.can_target(gob, odran, st.ability(gob.attack)))
+	check(st.perform(gob, odran, gob.attack).change < 0, "a submerged target can take damage")
+	st.move_unit(odran, Pathfinder.path_to(st.full_reach(odran), Vector2i.ZERO))
+	check("attack" in ids(st.commands_for(odran, true, false)))
+	check(st.perform(odran, odran, "mend", "healing_tonic").change > 0, "can act once ashore")
+
+
+func test_failed_skills_and_items_spend_their_cost_without_applying_effects() -> void:
+	var st := make_state(["00"])
+	var odran := place(st, "odran", Vector2i.ZERO)
+	var gob := place(st, "goblin", Vector2i.RIGHT)
+	gob.facing = Vector2i.LEFT
+	var mp := odran.mp
+	var bash := st.ability("shield_bash")
+	bash.merge({"miss": 0, "dodge": 0, "block": 100}, true)
+	var out := st.perform(odran, gob, "shield_bash")
+	check(out.valid and not out.hit and out.outcome == "block")
+	check_eq(gob.hp, gob.max_hp)
+	check_eq(odran.mp, mp - int(bash.mp_cost))
+	st.inventory = {"healing_tonic": 1}
+	st.ability("mend").resist = 100
+	odran.hp = 1
+	out = st.perform(odran, odran, "mend", "healing_tonic")
+	check(out.valid and not out.hit and out.outcome == "resist")
+	check_eq(odran.hp, 1)
+	check_eq(odran.mp, mp - int(bash.mp_cost))
+	check(st.inventory.is_empty())
+	check(not st.perform(odran, odran, "mend", "healing_tonic").valid)
+
+
+func test_end_turn_needs_a_map_direction() -> void:
+	var st := make_state(["00"])
+	var pip := place(st, "pip", Vector2i.ZERO)
+	pip.ct = TurnQueue.READY
+	var facing := pip.facing
+	for invalid in [Vector2i.ZERO, Vector2i(1, -1), Vector2i(0, 2)]:
+		check(not st.end_turn(pip, true, true, invalid))
+	check_eq(pip.ct, TurnQueue.READY)
+	check_eq(pip.facing, facing)
+	check_eq(st.turns_taken.get(pip.id, 0), 0)
+	for dir in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		pip.ct = TurnQueue.READY
+		check(st.end_turn(pip, true, true, dir))
+		check_eq(pip.facing, dir)
+		check_eq(pip.ct, 0)
+
+
+func test_objectives_are_checked_when_combat_ends() -> void:
+	var db := GameData.load_all()
+	var def := BattleState.load_battle("res://battles/opening_ambush.json")
+	def.required_flags = ["grandfathers_sword_stolen"]
+	check(BattleState.validate_battle(db, def).is_empty())
+	var st := BattleState.from_battle(db, def)
+	check_eq(st.outcome(), "", "an unmet objective does not end a running battle")
+	for unit in st.units:
+		if unit.team == "enemy":
+			unit.knock_out()
+	check_eq(st.outcome(), "defeat")
+	check_eq(st.missing_objectives(), PackedStringArray(["grandfathers_sword_stolen"]))
+	st.apply_command({"flag": "grandfathers_sword_stolen"})
+	check_eq(st.outcome(), "victory")
+	def.events = [{"on": "victory", "do": [{"flag": "grandfathers_sword_stolen"}]}]
+	check("required_flags" in "\n".join(BattleState.validate_battle(db, def)), "a victory event is too late")
+
+
+func test_last_hero_still_gets_the_whole_countdown() -> void:
+	var st := make_state(["00"])
+	var lincs := place(st, "lincs", Vector2i.ZERO)
+	place(st, "goblin", Vector2i.RIGHT)
+	lincs.knock_out()
+	for i in BattleUnit.KO_TURNS + 1:
+		check_eq(st.outcome(), "", "still revivable at %d" % lincs.ko_turns)
+		st.tick_knockout(lincs)
+	check_eq(st.outcome(), "defeat")

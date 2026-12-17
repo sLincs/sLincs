@@ -101,11 +101,12 @@ func simulate(st: BattleState, player_policy: String = "ai", max_turns: int = 40
 			var target: BattleUnit = plan.target
 			var out := st.perform(u, target, plan.ability)
 			acted = true
-			lines.append("%s %s -> %s %s" % [u.id, plan.ability, target.id, out.change if out.hit else "miss"])
+			check(out.valid, "AI picked an illegal action for %s" % u.id)
+			lines.append("%s %s -> %s %s" % [u.id, plan.ability, target.id, out.change if out.hit else out.outcome])
 			if out.ko:
 				ko_order.append(target.data_id)
 				run_events(st, "ko:" + target.data_id, st.knockout_context(u, target))
-		st.end_turn(u, moved, acted)
+		st.end_turn(u, moved, acted, st.facing_toward_foes(u))
 	return {"result": "draw", "turns": max_turns, "ko_order": ko_order, "log": lines}
 
 

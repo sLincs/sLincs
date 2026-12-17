@@ -1,17 +1,19 @@
 @tool
 class_name BattleMap
 extends RefCounted
-## Height-grid battlefield. A cell is Vector2i(x, z): x goes right, z goes down/toward the camera.
+## Height-grid battlefield. A cell is Vector2i(x, z). East is +x and true north is -z.
 ## Height is in steps (0..MAX_HEIGHT). Terrain is a one-character id from data/terrain.json.
 ##
 ## File format (res://maps/*.json):
 ##   heights:        one array of ints per row (z), one int per column (x)
-##   terrain:        one string per row, one terrain character per column
+##   terrain:        one string per row, one terrain character per column, "." for no tile
 ##   player_spawns:  [[x, z], ...]  party members are placed here in roster order
 ##   enemies:        [{"unit": "<units id>", "cell": [x, z]}, ...]
 
 const MAX_HEIGHT := 12
 const MAX_SIZE := 48
+const VOID := "."
+const FACINGS := {"north": Vector2i.UP, "east": Vector2i.RIGHT, "south": Vector2i.DOWN, "west": Vector2i.LEFT}
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 var name := "Untitled"
@@ -38,8 +40,21 @@ func index(c: Vector2i) -> int:
 	return c.y * width + c.x
 
 
-func in_bounds(c: Vector2i) -> bool:
+func in_grid(c: Vector2i) -> bool:
 	return c.x >= 0 and c.y >= 0 and c.x < width and c.y < depth
+
+
+func in_bounds(c: Vector2i) -> bool:
+	return in_grid(c) and terrain[index(c)] != VOID
+
+
+func is_edge(c: Vector2i) -> bool:
+	if not in_bounds(c):
+		return false
+	for dir in DIRS:
+		if not in_bounds(c + dir):
+			return true
+	return false
 
 
 func height_at(c: Vector2i) -> int:
@@ -52,11 +67,11 @@ func set_height(c: Vector2i, h: int) -> void:
 
 
 func terrain_at(c: Vector2i) -> String:
-	return terrain[index(c)] if in_bounds(c) else ""
+	return terrain[index(c)] if in_grid(c) else ""
 
 
 func set_terrain(c: Vector2i, code: String) -> void:
-	if in_bounds(c) and code.length() == 1:
+	if in_grid(c) and code.length() == 1:
 		terrain[index(c)] = code
 
 
@@ -64,7 +79,9 @@ func cells() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for z in depth:
 		for x in width:
-			out.append(Vector2i(x, z))
+			var c := Vector2i(x, z)
+			if in_bounds(c):
+				out.append(c)
 	return out
 
 
@@ -79,9 +96,10 @@ func enemy_at(c: Vector2i) -> int:
 func resize(w: int, d: int, fill_terrain: String = "g") -> void:
 	var old := duplicate_map()
 	var fresh := BattleMap.create(w, d, fill_terrain)
-	for c in old.cells():
-		if fresh.in_bounds(c):
-			fresh.set_height(c, old.height_at(c))
+	for z in mini(old.depth, fresh.depth):
+		for x in mini(old.width, fresh.width):
+			var c := Vector2i(x, z)
+			fresh.heights[fresh.index(c)] = old.heights[old.index(c)]
 			fresh.set_terrain(c, old.terrain_at(c))
 	width = fresh.width
 	depth = fresh.depth
@@ -124,7 +142,7 @@ func to_dict() -> Dictionary:
 		var row := []
 		var trow := ""
 		for x in width:
-			row.append(height_at(Vector2i(x, z)))
+			row.append(heights[index(Vector2i(x, z))])
 			trow += terrain_at(Vector2i(x, z))
 		rows.append(row)
 		trows.append(trow)

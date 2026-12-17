@@ -10,7 +10,11 @@
     "min_range": 1,
     "vertical": 2,
     "mp_cost": 0,
-    "unlock_level": 1
+    "unlock_level": 1,
+    "miss": 5,
+    "dodge": 10,
+    "block": 10,
+    "resist": 0
   },
   "shield_bash": {
     "name": "Shield Bash",
@@ -23,7 +27,11 @@
     "min_range": 1,
     "vertical": 2,
     "mp_cost": 3,
-    "unlock_level": 1
+    "unlock_level": 1,
+    "miss": 5,
+    "dodge": 10,
+    "block": 10,
+    "resist": 0
   },
   "twin_cut": {
     "name": "Twin Cut",
@@ -36,7 +44,11 @@
     "min_range": 1,
     "vertical": 2,
     "mp_cost": 4,
-    "unlock_level": 1
+    "unlock_level": 1,
+    "miss": 5,
+    "dodge": 10,
+    "block": 10,
+    "resist": 0
   },
   "quick_shot": {
     "name": "Quick Shot",
@@ -49,7 +61,11 @@
     "min_range": 1,
     "vertical": 4,
     "mp_cost": 0,
-    "unlock_level": 1
+    "unlock_level": 1,
+    "miss": 5,
+    "dodge": 10,
+    "block": 10,
+    "resist": 0
   },
   "aimed_shot": {
     "name": "Aimed Shot",
@@ -62,7 +78,11 @@
     "min_range": 2,
     "vertical": 6,
     "mp_cost": 0,
-    "unlock_level": 1
+    "unlock_level": 1,
+    "miss": 5,
+    "dodge": 10,
+    "block": 10,
+    "resist": 0
   },
   "ember": {
     "name": "Ember",
@@ -75,7 +95,11 @@
     "min_range": 1,
     "vertical": 6,
     "mp_cost": 6,
-    "unlock_level": 1
+    "unlock_level": 1,
+    "miss": 5,
+    "dodge": 0,
+    "block": 0,
+    "resist": 10
   },
   "frost_lance": {
     "name": "Frost Lance",
@@ -88,7 +112,11 @@
     "min_range": 2,
     "vertical": 6,
     "mp_cost": 8,
-    "unlock_level": 1
+    "unlock_level": 1,
+    "miss": 5,
+    "dodge": 0,
+    "block": 0,
+    "resist": 10
   },
   "mend": {
     "name": "Mend",
@@ -101,7 +129,11 @@
     "min_range": 0,
     "vertical": 6,
     "mp_cost": 5,
-    "unlock_level": 1
+    "unlock_level": 1,
+    "miss": 0,
+    "dodge": 0,
+    "block": 0,
+    "resist": 0
   },
   "bite": {
     "name": "Bite",
@@ -114,7 +146,11 @@
     "min_range": 1,
     "vertical": 3,
     "mp_cost": 0,
-    "unlock_level": 1
+    "unlock_level": 1,
+    "miss": 5,
+    "dodge": 10,
+    "block": 10,
+    "resist": 0
   },
   "radiant_cleave": {
     "name": "Radiant Cleave",
@@ -127,7 +163,11 @@
     "min_range": 1,
     "vertical": 2,
     "mp_cost": 4,
-    "unlock_level": 10
+    "unlock_level": 10,
+    "miss": 5,
+    "dodge": 10,
+    "block": 10,
+    "resist": 0
   },
   "dawn_lance": {
     "name": "Dawn Lance",
@@ -140,7 +180,11 @@
     "min_range": 2,
     "vertical": 3,
     "mp_cost": 6,
-    "unlock_level": 20
+    "unlock_level": 20,
+    "miss": 5,
+    "dodge": 10,
+    "block": 10,
+    "resist": 0
   },
   "mending_light": {
     "name": "Mending Light",
@@ -153,7 +197,11 @@
     "min_range": 0,
     "vertical": 6,
     "mp_cost": 6,
-    "unlock_level": 15
+    "unlock_level": 15,
+    "miss": 0,
+    "dodge": 0,
+    "block": 0,
+    "resist": 0
   },
   "second_dawn": {
     "name": "Second Dawn",
@@ -166,7 +214,11 @@
     "min_range": 1,
     "vertical": 3,
     "mp_cost": 12,
-    "unlock_level": 30
+    "unlock_level": 30,
+    "miss": 0,
+    "dodge": 0,
+    "block": 0,
+    "resist": 0
   },
   "verdict": {
     "name": "Verdict",
@@ -179,7 +231,11 @@
     "min_range": 1,
     "vertical": 6,
     "mp_cost": 14,
-    "unlock_level": 40
+    "unlock_level": 40,
+    "miss": 5,
+    "dodge": 0,
+    "block": 0,
+    "resist": 10
   },
   "sanctuary": {
     "name": "Sanctuary",
@@ -192,7 +248,11 @@
     "min_range": 0,
     "vertical": 6,
     "mp_cost": 18,
-    "unlock_level": 60
+    "unlock_level": 60,
+    "miss": 0,
+    "dodge": 0,
+    "block": 0,
+    "resist": 0
   },
   "bulwark": {
     "name": "Bulwark",
@@ -205,6 +265,10 @@
     "min_range": 0,
     "vertical": 0,
     "mp_cost": 0,
-    "unlock_level": 5
+    "unlock_level": 5,
+    "miss": 0,
+    "dodge": 0,
+    "block": 0,
+    "resist": 0
   }
 }

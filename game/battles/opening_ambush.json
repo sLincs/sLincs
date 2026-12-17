@@ -23,7 +23,8 @@
       "pct": [52, 54],
       "crit": 20,
       "crit_pct": 55
-    }
+    },
+    {"attacker": "odran", "target": "goblin", "hit": 100}
   ],
   "ai": {"save_for_last": ["lincs"], "hold_back": {"odran": "grandfathers_sword_stolen"}},
   "events": [

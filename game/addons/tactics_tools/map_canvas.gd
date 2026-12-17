@@ -50,7 +50,7 @@ func _gui_input(event: InputEvent) -> void:
 		if mb.pressed and (mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT):
 			_drag_button = mb.button_index
 			var c := _cell_at(mb.position)
-			if map.in_bounds(c):
+			if map.in_grid(c):
 				_last_painted = c
 				paint.emit(c, _drag_button, false)
 			accept_event()
@@ -62,9 +62,9 @@ func _gui_input(event: InputEvent) -> void:
 		if c != _hover:
 			_hover = c
 			queue_redraw()
-			if map.in_bounds(c):
+			if map.in_grid(c):
 				hovered.emit(c)
-		if _drag_button != 0 and map.in_bounds(c) and c != _last_painted:
+		if _drag_button != 0 and map.in_grid(c) and c != _last_painted:
 			_last_painted = c
 			paint.emit(c, _drag_button, true)
 
@@ -93,7 +93,7 @@ func _draw() -> void:
 		_marker(map.player_spawns[i], str(i + 1), Color(0.25, 0.5, 1.0), cs, o, font, fsize)
 	for e in map.enemies:
 		_marker(e.cell, str(e.unit).substr(0, 2).to_upper(), Color(0.9, 0.25, 0.2), cs, o, font, fsize)
-	if map.in_bounds(_hover):
+	if map.in_grid(_hover):
 		draw_rect(Rect2(o + Vector2(_hover) * cs, Vector2(cs, cs)), Color(1, 0.9, 0.3), false, 2.0)
 
 

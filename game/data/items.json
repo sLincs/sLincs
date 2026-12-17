@@ -85,7 +85,7 @@
   },
   "healing_tonic": {
     "name": "Healing Tonic",
-    "description": "Restores HP. (Battle use comes later: it needs an ability.)",
+    "description": "Restores HP to yourself or an ally within three tiles.",
     "slot": "consumable",
     "rarity": "common",
     "level": 1,
@@ -95,7 +95,7 @@
     "res": 0,
     "spd": 0,
     "price": 50,
-    "ability": ""
+    "ability": "mend"
   },
   "practice_sword": {
     "name": "Practice Sword",

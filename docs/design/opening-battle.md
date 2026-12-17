@@ -4,7 +4,7 @@ The first fight, right after the opening scenes and credits. It teaches commands
 
 Watch both sides play with `scripts/play.sh --watch=1,3`. The camera shows the entire field before zooming in. Space or the playback button pauses and resumes. The next seed starts automatically. Press R on the final result to replay the list.
 
-Forest Road is 28 × 27 tiles. The four goblins start 2, 3, 4 and 1 tiles from their closest squire. The trees block movement and stay in the same places across runs. The battle seed can change which equally short route a goblin follows without consuming a combat roll.
+Forest Road fits a 28 × 27 grid. Rows of 4, 3, 2 and 1 tiles are cut from each corner, leaving 716 tiles including obstacles. The four goblins start 2, 3, 4 and 1 tiles from their closest squire. The trees block movement and stay in the same places across runs. The battle seed can change which equally short route a goblin follows without consuming a combat roll.
 
 Files: `game/battles/opening_ambush.json` (party, rules, dialogue), `game/maps/forest_road.json` (map), units and gear in `game/data/`. Tests: `game/tests/test_opening_battle.gd`.
 
@@ -26,9 +26,19 @@ Scripted in the battle file's `rules` (first match wins), so other battles use t
 - Squire vs squire: 50% (friendly fire).
 - Lincs with Grandfather's Sword vs goblin: never misses, 48% (19 of 39 HP).
 - Lincs vs ally: 60%.
-- Knight vs goblin: normal formula. Every attack he has one-shots a Lv 2 goblin, even at the worst height and facing (checked in tests).
+- Odran always hits goblins. The normal damage formula lets him defeat a Lv 2 goblin in one hit even from low ground and the front.
 
 Movement: squires move up to 2 tiles in one straight line (north, south, east or west); terrain and height can stop them. Jump 1. Goblins move up to 3 in a straight line, jump 2. Attack hits the one tile chosen directly north, south, east or west, so a squire can hit a friend standing there.
+
+## Facing and water
+
+End a player turn by choosing Map North, East, South or West after Skip or after moving and acting. True North always points toward decreasing Z. Camera North is the map bearing at the top of the screen. Press Q or E to rotate the view. The menu arrows turn with the camera, and the characters keep their map facings.
+
+An ordinary physical attack deals 25% more damage from the side and 50% more from behind. It has a 5% miss chance. Dodge and block are each 10% from the front, 8% from the side and 5% from behind. Ordinary magic has a 5% miss chance and a 10% resist chance. Scripted hit rates and damage percentages above take priority.
+
+Each ability sets the chances of Miss, Dodge, Block and Resist. A single roll picks one result, with any remaining chance going to success. A failed attempt still spends MP or the item. Healing, reviving and guarding are reliable by default. The Healing Tonic uses Mend without spending MP.
+
+Deep water costs two movement points to enter. A submerged unit can take damage and only has Move. Select its current tile to tread water. A unit that moves into water chooses its facing immediately. Reaching dry ground restores any unused action.
 
 ## Menus
 
@@ -40,7 +50,8 @@ Movement: squires move up to 2 tiles in one straight line (north, south, east or
 
 - At 0 HP a character is knocked out, not dead. The countdown appears showing 5.
 - It ticks after each of that character's own turns: 5, 4, 3, 2, 1, 0. At 0 they can still be revived. The tick after 0 is the end: the character and the gear they wear are gone for good.
-- If a special character (Lincs, the knight) is gone for good, it's Game Over.
+- Imani, Pip and Lys can perish without ending the battle. If Lincs or Odran perishes, the result is Game Over. Even the last special character gets the full countdown.
+- Battles may list event flags in `required_flags`. If any are missing when the last enemy falls or flees, the result is Game Over. The opening has no extra victory requirement.
 - The timer is live in this battle. Odran has enough MP for eight casts of Second Dawn. A long chase can still cost a party member if Odran runs out of MP or cannot reach them in time.
 
 ## The knight
