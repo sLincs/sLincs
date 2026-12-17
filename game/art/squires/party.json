@@ -1,0 +1,303 @@
+{
+	"stage": 1,
+	"characters": [
+		{
+			"id": "sq01",
+			"name": "Lincs",
+			"hero": true,
+			"column": 0,
+			"frames": [
+				"01-lincs-uniform.tres",
+				"01-lincs-level-1.tres"
+			],
+			"unit_id": "lincs",
+			"job": "squire",
+			"level": 1,
+			"team": "player",
+			"special": true,
+			"ai_controlled": false,
+			"outfits": [
+				"uniform",
+				"lincs-level-1"
+			]
+		},
+		{
+			"id": "sq02",
+			"name": "Imani",
+			"hero": false,
+			"column": 1,
+			"frames": [
+				"02-imani-uniform.tres",
+				"02-imani-level-1.tres"
+			],
+			"unit_id": "imani",
+			"job": "squire",
+			"level": 1,
+			"team": "player",
+			"special": false,
+			"ai_controlled": false,
+			"outfits": [
+				"uniform",
+				"level-1"
+			]
+		},
+		{
+			"id": "sq03",
+			"name": "Pip",
+			"hero": false,
+			"column": 2,
+			"frames": [
+				"03-pip-uniform.tres",
+				"03-pip-level-1.tres"
+			],
+			"unit_id": "pip",
+			"job": "squire",
+			"level": 1,
+			"team": "player",
+			"special": false,
+			"ai_controlled": false,
+			"outfits": [
+				"uniform",
+				"level-1"
+			]
+		},
+		{
+			"id": "sq04",
+			"name": "Lys",
+			"hero": false,
+			"column": 3,
+			"frames": [
+				"04-lys-uniform.tres",
+				"04-lys-level-1.tres"
+			],
+			"unit_id": "lys",
+			"job": "squire",
+			"level": 1,
+			"team": "player",
+			"special": false,
+			"ai_controlled": false,
+			"outfits": [
+				"uniform",
+				"level-1"
+			]
+		},
+		{
+			"id": "odran",
+			"hero": false,
+			"column": 4,
+			"frames": [
+				"05-odran.tres"
+			],
+			"unit_id": "odran",
+			"name": "Odran",
+			"job": "white_knight",
+			"level": 50,
+			"team": "player",
+			"special": true,
+			"ai_controlled": true,
+			"outfits": [
+				"dawnsworn"
+			]
+		},
+		{
+			"id": "goblin",
+			"hero": false,
+			"column": 5,
+			"frames": [
+				"06-goblin.tres"
+			],
+			"unit_id": "goblin",
+			"name": "Goblin",
+			"job": "goblin",
+			"level": 2,
+			"team": "enemy",
+			"special": false,
+			"ai_controlled": false,
+			"outfits": [
+				"goblin"
+			]
+		}
+	],
+	"atlases": {
+		"sprites": {
+			"file": "atlas/sprites.png",
+			"cell": [
+				128,
+				224
+			],
+			"anchor": [
+				64,
+				220
+			],
+			"rows": [
+				"uniform",
+				"level-1"
+			]
+		},
+		"portraits": {
+			"file": "atlas/portraits.png",
+			"cell": [
+				160,
+				160
+			],
+			"rows": [
+				"uniform-neutral",
+				"uniform-joy",
+				"uniform-worry",
+				"level-1-neutral",
+				"level-1-joy",
+				"level-1-worry"
+			]
+		},
+		"bubbles": {
+			"file": "atlas/bubbles.png",
+			"cell": [
+				160,
+				180
+			],
+			"rows": [
+				"uniform-neutral-bubble",
+				"uniform-joy-bubble",
+				"uniform-worry-bubble",
+				"level-1-neutral-bubble",
+				"level-1-joy-bubble",
+				"level-1-worry-bubble"
+			]
+		}
+	},
+	"outfits": {
+		"uniform": [],
+		"lincs-level-1": [
+			"grandfathers_sword",
+			"cloth_tunic",
+			"leather_cap",
+			"leather_gloves",
+			"leather_boots"
+		],
+		"level-1": [
+			"practice_sword",
+			"cloth_tunic",
+			"leather_cap",
+			"leather_gloves",
+			"leather_boots"
+		],
+		"dawnsworn": [
+			"dawnsworn_blade",
+			"dawnsworn_shield",
+			"dawnsworn_helm",
+			"dawnsworn_plate",
+			"dawnsworn_gauntlets",
+			"dawnsworn_greaves"
+		],
+		"goblin": [
+			"rusty_knife"
+		]
+	},
+	"rarities": [
+		"Common",
+		"Uncommon",
+		"Rare",
+		"Epic",
+		"Legendary"
+	],
+	"equipment": [
+		{
+			"id": "grandfathers_sword",
+			"name": "Grandfather's Sword",
+			"slot": "weapon",
+			"level": 1,
+			"rarity": "Rare"
+		},
+		{
+			"id": "cloth_tunic",
+			"name": "Cloth Tunic",
+			"slot": "armor",
+			"level": 1,
+			"rarity": "Common"
+		},
+		{
+			"id": "leather_cap",
+			"name": "Leather Cap",
+			"slot": "head",
+			"level": 1,
+			"rarity": "Common"
+		},
+		{
+			"id": "leather_gloves",
+			"name": "Leather Gloves",
+			"slot": "hands",
+			"level": 1,
+			"rarity": "Common"
+		},
+		{
+			"id": "leather_boots",
+			"name": "Leather Boots",
+			"slot": "feet",
+			"level": 1,
+			"rarity": "Common"
+		},
+		{
+			"id": "practice_sword",
+			"name": "Practice Sword",
+			"slot": "weapon",
+			"level": 1,
+			"rarity": "Common"
+		},
+		{
+			"id": "dawnsworn_blade",
+			"name": "Dawnsworn Blade",
+			"slot": "weapon",
+			"level": 50,
+			"rarity": "Epic"
+		},
+		{
+			"id": "dawnsworn_shield",
+			"name": "Dawnsworn Shield",
+			"slot": "shield",
+			"level": 48,
+			"rarity": "Rare"
+		},
+		{
+			"id": "dawnsworn_helm",
+			"name": "Dawnsworn Helm",
+			"slot": "head",
+			"level": 46,
+			"rarity": "Rare"
+		},
+		{
+			"id": "dawnsworn_plate",
+			"name": "Dawnsworn Plate",
+			"slot": "armor",
+			"level": 50,
+			"rarity": "Epic"
+		},
+		{
+			"id": "dawnsworn_gauntlets",
+			"name": "Dawnsworn Gauntlets",
+			"slot": "hands",
+			"level": 45,
+			"rarity": "Rare"
+		},
+		{
+			"id": "dawnsworn_greaves",
+			"name": "Dawnsworn Greaves",
+			"slot": "feet",
+			"level": 45,
+			"rarity": "Rare"
+		},
+		{
+			"id": "rusty_knife",
+			"name": "Rusty Knife",
+			"slot": "weapon",
+			"level": 2,
+			"rarity": "Common"
+		}
+	],
+	"rarity_accents": {
+		"Common": "#00000000",
+		"Uncommon": "#50AE65",
+		"Rare": "#347AE3",
+		"Epic": "#AC4CE5",
+		"Legendary": "#FF982F"
+	}
+}

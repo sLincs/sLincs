@@ -22,7 +22,7 @@ description: Plan and write game story, quests, character voice and dialogue, an
 
 ## Data-driven dialogue
 
-- Store dialogue as data, one file per scene or chapter, with stable line IDs. For example: `{"id": "ch1_gate_003", "speaker": "ren", "mood": "worry", "text": "...", "next": "ch1_gate_004", "if": "met_imani", "set": ["gate_open"]}`.
+- Store dialogue as data, one file per scene or chapter, with stable line IDs. For example: `{"id": "ch1_gate_003", "speaker": "lincs", "mood": "worry", "text": "...", "next": "ch1_gate_004", "if": "met_imani", "set": ["gate_open"]}`.
 - Refer to speakers by character-table ID. Resolve display names and portraits at runtime.
 - Keep story flags in one dictionary owned by the save system. Name flags after facts (`met_imani`, `bridge_destroyed`), not scenes.
 - Branch only where the choice matters, and converge quickly. A headless validator should check that every `next` resolves, every flag that is read is also set somewhere, and no line is unreachable. Add it to the test suite.

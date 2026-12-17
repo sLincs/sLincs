@@ -8,22 +8,34 @@ Start with the approved reference or the nearest sheet under `game/art/squires/a
 
 ## Separate what changes
 
-Track identity, story stage, job and worn items independently. Record what the request actually changes. Chapter progress can add age, repaired fabric or signs of travel even when a character remains a Squire. Gear alone should preserve age and story continuity. Keep Stage 1 fresh-faced. Build only the requested variants.
+Track identity, story stage, job and worn items independently. Record what the request actually changes. Chapter progress can add age, repaired fabric or signs of travel even when a character remains a Squire. Gear alone should preserve age and story continuity. Keep Stage 1 squires fresh-faced. Build only the requested variants.
 
 For the starting party, preserve the following cues unless the owner revises them.
 
-- Ren wears an ivory forelock in indigo hair and a short red scarf. The scarf is personal clothing. His silhouette should stand out subtly among peers.
+- Lincs wears an ivory forelock in indigo hair and a short red scarf. The scarf is personal clothing. His silhouette should stand out subtly among peers.
 - Imani has a high puff, ochre tie, two temple curls and amber eyes.
 - Pip has broad proportions, copper curls, freckles and green eyes.
+- Odran is a veteran in his prime with silver temples, dark beard and ice-blue eyes. Age him only with story direction.
+- The goblin has a teal crest, yellow eyes and a single hoop.
 - Lys has a silver-lilac bob, two gold clips and violet eyes.
 
 Keep mouths absent on sprites and portraits. Use the eyes, brows and cheeks to act. Preserve personal features like freckles. Build original art even when the user gives a genre reference.
 
 ## Match assets across views
 
-The shared uniform has an ivory tunic, teal edging, navy trousers and brown boots. The starting uniform has empty hands, no armor and no weapon. The level 1 look adds a Squire vest with one shoulder guard and a sheathed practice sword, plus general cuffs and a pouch. All four items start Common.
+The job sets the silhouette and base uniform in and out of battle. Squires start in an ivory tunic with teal edging, navy trousers and brown boots. Their uniform preview has empty hands and no weapon.
 
-Generate the base first. Use it as the identity reference for gear and dialogue variants. Lock scale, facing, hair, eye color and pose. Carry the visible shoulder armor into the equipped portraits. Preserve original sources separately from aligned exports.
+Layer every equipped item onto the job look. Match visible gear in standing art, every animation and the dialogue crop. Give everyone a unique mouthless chat face. Keep special characters Lincs and Odran recognizable under any gear. At level 1 the squires wear a Common Cloth Tunic, Leather Cap, Leather Gloves and Leather Boots. Sheathe a Common Practice Sword for Imani, Pip and Lys. Give Lincs his Rare Grandfather's Sword with blue wrapping and a blue stone.
+
+Keep item shape constant. Follow `party.json` → `rarity_accents` for shared art and UI colors.
+
+- Common uses plain materials with no rarity accent (transparent).
+- Uncommon adds green trim.
+- Rare adds blue trim or inlay.
+- Epic adds purple trim and a small gem or etched glow.
+- Legendary uses orange-gold trim, the most ornate detailing and a soft glow.
+
+Use the base as reference for gear and dialogue variants. Lock scale, facing, hair, eye color and pose. Preserve original sources separately from aligned exports.
 
 - `sprites.png` uses 128 × 224 cells, foot anchor (64, 220), uniform row then equipped row.
 - `portraits.png` uses 160 × 160 cells. `bubbles.png` uses 160 × 180. Each outfit gets neutral, joy and worry in that order. Match the character columns across sheets.

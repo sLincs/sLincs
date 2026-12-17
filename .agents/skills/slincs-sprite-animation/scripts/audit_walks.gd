@@ -24,8 +24,13 @@ func _initialize() -> void:
 			continue
 		if not args.is_empty() and args[0] != unit.id:
 			continue
-		if unit.frames.size() != 2 or unit.frames[0] == unit.frames[1] or seen.has(unit.id):
-			printerr("Expected a unique character and two distinct outfits for ", unit.id)
+		var expected := 2 if unit.job == "squire" else 1
+		if unit.frames.size() != expected or unit.outfits.size() != expected or seen.has(unit.id):
+			printerr("Expected a unique character and matching outfits for ", unit.id)
+			failed = true
+			continue
+		if expected == 2 and unit.frames[0] == unit.frames[1]:
+			printerr("Duplicate walk for ", unit.id)
 			failed = true
 			continue
 		seen[unit.id] = true

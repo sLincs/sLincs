@@ -4,7 +4,7 @@ description: Add or balance sLincs jobs, abilities, equipment, rarity, unit stat
 ---
 # Gameplay content
 
-Identify the owner of the record first. `game/art/squires/party.json` feeds the art preview. `game/data/{jobs,abilities,items,units,terrain}.json` feed Game Data and battles. `game/battles/*.json` hold story battles: party, shared inventory, damage rules and events. Art IDs (`sq01`…) and gameplay unit IDs (`lincs`, `imani`, `pip`, `lys`) differ. The hero is Lincs (art `sq01`); the prototype unit `rhen` is someone else. Map identities explicitly before replacing a live roster.
+Identify the owner of the record first. `game/art/squires/party.json` feeds the art preview; each character's `unit_id` names its gameplay unit. `game/data/{jobs,abilities,items,units,terrain}.json` feed Game Data and battles. `game/battles/*.json` hold story battles: party, shared inventory, damage rules and events. Art IDs (`sq01`…) and gameplay unit IDs (`lincs`, `imani`, `pip`, `lys`) differ. The hero is Lincs (art `sq01`); the prototype unit `rhen` is someone else. Map identities explicitly before replacing a live roster.
 
 ## Safe content changes
 
