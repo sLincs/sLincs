@@ -80,8 +80,8 @@
     "special": false,
     "ai_controlled": false
   },
-  "ren": {
-    "name": "Ren",
+  "lincs": {
+    "name": "Lincs",
     "team": "player",
     "job": "squire",
     "level": 1,

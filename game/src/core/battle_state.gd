@@ -11,10 +11,14 @@ extends RefCounted
 ##   party      ["unit_id", ...] placed on the map's player spawns in order
 ##   inventory  {"item_id": count} shared by the party, used with the Item command
 ##   rules      scripted damage, first match wins (see Combat.forecast and Combat.match_rule)
-##   ai         {"save_for_last": ["unit_id"]} AI leaves these units until their side has no one else
-##   can_perish false: knockout countdowns stop at 1, so nobody is lost for good (default true)
+##   ai         {"save_for_last": ["unit_id"]} AI leaves these units until no one else who started
+##              the battle on their side still stands
+##              {"hold_back": {"unit_id": "flag"}} until the flag is set, that AI unit only guards
+##              and revives allies about to perish (no attacks or heals)
 ##   events     [{"on": trigger, "do": [command, ...]}], each runs once
-##              triggers: "start", "ko:<unit_id>", "victory", "defeat"
+##              triggers: "start", "round:<n>" (every unit that started the battle has
+##              finished n turns; knocked-out countdown turns count), "ko:<unit_id>",
+##              "victory", "defeat"
 ##              commands: {"say": speaker, "text": "..."}, {"wait": seconds}, {"focus": unit}
 ##                        (scene only), {"steal": item, "from": unit, "by": unit},
 ##                        {"flee": unit}, {"arrive": unit_id, "cell": [x, z]}, {"flag": name}
@@ -36,7 +40,7 @@ var rules: Array = []
 var events: Array = []
 var inventory := {}  # item id -> count
 var save_for_last := PackedStringArray()
-var can_perish := true  # false: knockout countdowns stop at 1
+var hold_back := {}  # unit data id -> story flag that releases it
 var flags := {}
 var rng := RandomNumberGenerator.new()
 var perished: Array[BattleUnit] = []
@@ -44,6 +48,9 @@ var fled: Array[BattleUnit] = []
 var lost_items := PackedStringArray()  # equipment that perished with its owner
 var stolen := PackedStringArray()
 var _fired := {}  # event index -> true
+var turns_taken := {}  # unit id -> turns finished, knocked-out countdown turns included
+var _joined_late := {}  # unit ids that arrived mid-battle; rounds count the starting units
+var _rounds_done := 0
 var _order := 0
 
 
@@ -70,7 +77,7 @@ static func from_battle(data: GameData, def: Dictionary, seed_override: int = -1
 		st.inventory[str(item_id)] = int(inv[item_id])
 	var ai: Dictionary = def.get("ai", {})
 	st.save_for_last = PackedStringArray(ai.get("save_for_last", []))
-	st.can_perish = bool(def.get("can_perish", true))
+	st.hold_back = ai.get("hold_back", {})
 	st.rng.seed = seed_override if seed_override >= 0 else int(def.get("seed", 0))
 	st._spawn(PackedStringArray(def.get("party", [])))
 	return st
@@ -216,12 +223,18 @@ func forecast(u: BattleUnit, target: BattleUnit, ability_id: String) -> Dictiona
 	return Combat.forecast(map, u, target, ability(ability_id), rules)
 
 
-## True while target's side still has someone the AI should go after first.
+## True while u's battle file holds it back (see the header) and its flag isn't set yet.
+func held_back(u: BattleUnit) -> bool:
+	return hold_back.has(u.data_id) and not flags.has(str(hold_back[u.data_id]))
+
+
+## True while someone else from the starting roster of target's side still stands: the AI goes
+## after them first. Units that joined mid-battle (a rescuer) don't shield target.
 func saved_for_last(target: BattleUnit) -> bool:
 	if not save_for_last.has(target.data_id):
 		return false
 	for o in units:
-		if o != target and o.team == target.team and o.is_alive() and not save_for_last.has(o.data_id):
+		if o != target and o.team == target.team and o.is_alive() and not save_for_last.has(o.data_id) and not _joined_late.has(o.id):
 			return true
 	return false
 
@@ -293,7 +306,7 @@ func next_actor() -> BattleUnit:
 
 ## The next `count` turns for the turn order panel.
 func timeline(count: int = 9) -> Array[BattleUnit]:
-	return TurnQueue.preview(units, count, can_perish)
+	return TurnQueue.preview(units, count)
 
 
 func begin_turn(u: BattleUnit) -> void:
@@ -302,19 +315,45 @@ func begin_turn(u: BattleUnit) -> void:
 
 func end_turn(u: BattleUnit, moved: bool, acted: bool) -> void:
 	TurnQueue.end_turn(u, moved, acted)
+	_count_turn(u)
+
+
+func _count_turn(u: BattleUnit) -> void:
+	turns_taken[u.id] = int(turns_taken.get(u.id, 0)) + 1
+
+
+## Full rounds so far: round n is done once every unit that started the battle, and still takes
+## turns, has finished n turns.
+func completed_rounds() -> int:
+	var done := -1
+	for u in units:
+		if _joined_late.has(u.id) or not TurnQueue.takes_turns(u):
+			continue
+		var n := int(turns_taken.get(u.id, 0))
+		done = n if done < 0 else mini(done, n)
+	return maxi(done, 0)
+
+
+## Event triggers for rounds that just finished ("round:1", "round:2", ...), each given once.
+func round_triggers() -> PackedStringArray:
+	var out := PackedStringArray()
+	var done := completed_rounds()
+	while _rounds_done < done:
+		_rounds_done += 1
+		out.append("round:%d" % _rounds_done)
+	return out
 
 
 ## A knocked-out unit's turn: its countdown ticks and the turn ends. Returns true if it
-## perished, which takes its equipment with it. With can_perish off the countdown stops at 1.
+## perished, which takes its equipment with it.
 func tick_knockout(u: BattleUnit) -> bool:
-	var gone := false
-	if can_perish or u.ko_turns > 1:
-		gone = u.tick_knockout()
+	var gone := u.tick_knockout()
 	if gone:
 		perished.append(u)
 		lost_items.append_array(u.equipment)
 		u.equipment.clear()
 	TurnQueue.end_turn(u, false, false)
+	_count_turn(u)
 	return gone
 
 
@@ -510,6 +549,7 @@ func arrive(unit_id: String, c: Vector2i) -> BattleUnit:
 		return null
 	var u := BattleUnit.from_data(db, unit_id, _instance_id(unit_id))
 	add_unit(u, cell)
+	_joined_late[u.id] = true
 	u.facing = facing_toward_foes(u)
 	var top := TurnQueue.READY
 	for o in units:
@@ -567,6 +607,17 @@ static func validate_battle(data: GameData, def: Dictionary) -> PackedStringArra
 	for id in ai.get("save_for_last", []):
 		if data.get_record("units", str(id)).is_empty():
 			errors.append("ai.save_for_last: unknown unit '%s'" % id)
+	var set_flags := {}
+	for ev in def.get("events", []):
+		for cmd in ev.get("do", []):
+			if cmd.has("flag"):
+				set_flags[str(cmd.flag)] = true
+	var held: Dictionary = ai.get("hold_back", {})
+	for id in held:
+		if data.get_record("units", str(id)).is_empty():
+			errors.append("ai.hold_back: unknown unit '%s'" % id)
+		if not set_flags.has(str(held[id])):
+			errors.append("ai.hold_back: no event sets flag '%s', so %s is never released" % [held[id], id])
 	for r in def.get("rules", []):
 		for key in ["attacker", "target"]:
 			var sel := str(r.get(key, "any"))
@@ -598,8 +649,12 @@ static func _validate_event(data: GameData, ev: Dictionary, m: BattleMap) -> Pac
 	if on.begins_with("ko:"):
 		if data.get_record("units", on.trim_prefix("ko:")).is_empty():
 			errors.append("event '%s': unknown unit" % on)
+	elif on.begins_with("round:"):
+		var n := on.trim_prefix("round:")
+		if not n.is_valid_int() or int(n) < 1:
+			errors.append("event '%s': round needs a number from 1 up" % on)
 	elif not on in ["start", "victory", "defeat"]:
-		errors.append("event '%s': trigger must be start, victory, defeat or ko:<unit>" % on)
+		errors.append("event '%s': trigger must be start, round:<n>, victory, defeat or ko:<unit>" % on)
 	for cmd in ev.get("do", []):
 		var keys: Array = cmd.keys().filter(func(k: Variant) -> bool: return str(k) in COMMANDS)
 		if keys.size() != 1:

@@ -5,7 +5,7 @@ extends RefCounted
 
 const GROWTH_PER_LEVEL := 0.08  # base stats grow 8% per level above 1
 const SPD_GROWTH_PER_LEVEL := 0.02  # speed grows slower, so high levels don't take every turn
-const KO_TURNS := 5  # a knocked-out unit perishes when this many of its turns pass without a revive
+const KO_TURNS := 5  # countdown shown when knocked out; it ticks after each of the unit's turns
 const STATS: PackedStringArray = ["atk", "def", "mag", "res", "spd"]
 
 enum State { ACTIVE, KO, PERISHED, FLED }
@@ -126,14 +126,13 @@ func knock_out() -> void:
 	guarding = false
 
 
-## One of a knocked-out unit's turns passes. Returns true if it perished (gone for good,
-## along with its equipment).
+## One of a knocked-out unit's turns ends: the countdown ticks 5, 4, 3, 2, 1, 0. The tick after
+## 0 is the end: returns true when the unit perished (gone for good, along with its equipment).
 func tick_knockout() -> bool:
-	ko_turns -= 1
 	if ko_turns <= 0:
-		ko_turns = 0
 		state = State.PERISHED
 		return true
+	ko_turns -= 1
 	return false
 
 

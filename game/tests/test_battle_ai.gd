@@ -19,13 +19,13 @@ func test_never_swings_at_a_sure_miss() -> void:
 func test_saves_the_hero_for_last() -> void:
 	var st := make_state(["00000", "00000"])
 	st.rules = OPENING_RULES
-	st.save_for_last = PackedStringArray(["ren"])
-	var ren := place(st, "ren", Vector2i(1, 0))
+	st.save_for_last = PackedStringArray(["lincs"])
+	var lincs := place(st, "lincs", Vector2i(1, 0))
 	var pip := place(st, "pip", Vector2i(3, 1))
 	var gob := place(st, "goblin", Vector2i(2, 0))
 	check(BattleAI.plan(st, gob).target == pip, "goes after Pip while he stands")
 	pip.knock_out()
-	check(BattleAI.plan(st, gob).target == ren, "then Ren")
+	check(BattleAI.plan(st, gob).target == lincs, "then Lincs")
 
 
 func test_knight_revives_at_the_last_moment() -> void:
@@ -36,9 +36,9 @@ func test_knight_revives_at_the_last_moment() -> void:
 	pip.knock_out()
 	pip.ko_turns = 3
 	check(BattleAI.plan(st, odran).target == gob, "time to spare: one-shot the goblin first")
-	pip.ko_turns = 1
+	pip.ko_turns = 0
 	var plan := BattleAI.plan(st, odran)
-	check(plan.target == pip and plan.ability == "second_dawn", "one turn left: revive")
+	check(plan.target == pip and plan.ability == "second_dawn", "count at 0, one turn left: revive")
 	check_eq(plan.menu, "skill")
 
 
@@ -60,3 +60,42 @@ func test_walks_around_a_rock_instead_of_waiting() -> void:
 	check(plan.cell == Vector2i(1, 0) or plan.cell == Vector2i(1, 2), "steps around the rock (got %s)" % plan.cell)
 	st.move_unit(gob, Pathfinder.path_to(st.full_reach(gob), plan.cell))
 	check(BattleAI.plan(st, gob).target == pip, "and reaches Pip next turn")
+
+
+func test_held_back_knight_only_guards_and_saves_the_dying() -> void:
+	var st := make_state(["00000"])
+	st.hold_back = {"odran": "released"}
+	var odran := place(st, "odran", Vector2i(1, 0))
+	var pip := place(st, "pip", Vector2i(0, 0))
+	place(st, "goblin", Vector2i(2, 0))
+	var plan := BattleAI.plan(st, odran)
+	check(plan.ability == "bulwark" and plan.target == odran, "a goblin right there, but he only guards")
+	pip.knock_out()
+	pip.ko_turns = 3
+	check(BattleAI.plan(st, odran).target != pip, "time to spare: no revive yet")
+	pip.ko_turns = 1
+	check(BattleAI.plan(st, odran).target == pip, "about to perish: revive")
+	st.flags["released"] = true
+	pip.revive(20)
+	check_eq(BattleAI.plan(st, odran).ability, "strike", "released: back to fighting")
+
+
+func test_walks_to_a_fallen_ally_about_to_perish() -> void:
+	var st := make_state(["00000000000000000000"])
+	var odran := place(st, "odran", Vector2i(10, 0))
+	place(st, "goblin", Vector2i(0, 0))  # out of every attack's reach this turn
+	var pip := place(st, "pip", Vector2i(19, 0))
+	pip.knock_out()
+	pip.ko_turns = 1
+	var plan := BattleAI.plan(st, odran)
+	check(plan.target != pip and plan.cell.x > 10, "too far to revive this turn, so he heads for Pip, not the goblin (got %s)" % plan.cell)
+
+
+func test_goblins_dont_waste_turns_scratching_a_knight() -> void:
+	var st := make_state(["0000000000"])
+	st.rules = OPENING_RULES
+	place(st, "odran", Vector2i(1, 0))
+	place(st, "pip", Vector2i(9, 0))
+	var gob := place(st, "goblin", Vector2i(2, 0))
+	var plan := BattleAI.plan(st, gob)
+	check(plan.target == null and plan.cell.x > 2, "skips a 1-damage poke at the knight and runs at Pip (got %s, %s)" % [plan.cell, plan.target])

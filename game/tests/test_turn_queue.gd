@@ -45,9 +45,10 @@ func test_knocked_out_units_count_down_on_their_turns() -> void:
 	var down := make_unit({"spd": 6, "order": 1})
 	down.knock_out()
 	check(TurnQueue.takes_turns(down), "a knocked-out unit still takes countdown turns")
-	var order := TurnQueue.preview([a, down], 12)
-	check_eq(order.count(down), BattleUnit.KO_TURNS, "preview stops after the turn it perishes on")
-	for i in BattleUnit.KO_TURNS - 1:
+	var order := TurnQueue.preview([a, down], 16)
+	check_eq(order.count(down), BattleUnit.KO_TURNS + 1, "preview stops after the turn it perishes on")
+	for i in BattleUnit.KO_TURNS:
 		check(not down.tick_knockout(), "still counting down")
-	check(down.tick_knockout(), "perishes on the last count")
+	check_eq(down.ko_turns, 0, "the count reaches 0 and the unit is still there")
+	check(down.tick_knockout(), "the tick after 0 is the end")
 	check(not TurnQueue.takes_turns(down), "a perished unit is out of the queue")

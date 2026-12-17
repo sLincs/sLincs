@@ -36,12 +36,12 @@ static func end_turn(u: BattleUnit, moved: bool, acted: bool) -> void:
 
 
 ## The next `count` turns, assuming every turn costs a full move + act. Does not change units.
-## can_perish false: knocked-out units keep their place (their countdown stops at 1).
-static func preview(units: Array, count: int, can_perish: bool = true) -> Array[BattleUnit]:
+## A knocked-out unit drops out after its last countdown turn (the one after its count shows 0).
+static func preview(units: Array, count: int) -> Array[BattleUnit]:
 	var sims: Array = []
 	for u in units:
 		if takes_turns(u):
-			sims.append({"unit": u, "ct": u.ct, "left": u.ko_turns if u.is_down() and can_perish else -1})
+			sims.append({"unit": u, "ct": u.ct, "left": u.ko_turns + 1 if u.is_down() else -1})
 	var out: Array[BattleUnit] = []
 	if sims.is_empty():
 		return out

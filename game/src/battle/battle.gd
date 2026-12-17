@@ -186,8 +186,8 @@ func _add_unit_node(u: BattleUnit) -> void:
 		var shield_mat := StandardMaterial3D.new()
 		shield_mat.albedo_color = GOLD
 		_mesh(body, shield, Vector3(-0.34 * s, 0.6 * s, 0.05), shield_mat)
-	if u.data_id == "ren":
-		var scarf := BoxMesh.new()  # Ren's short red scarf
+	if u.data_id == "lincs":
+		var scarf := BoxMesh.new()  # Lincs' short red scarf
 		scarf.size = Vector3(0.6, 0.1, 0.6)
 		var scarf_mat := StandardMaterial3D.new()
 		scarf_mat.albedo_color = Color(0.85, 0.15, 0.15)
@@ -253,6 +253,8 @@ func _refresh_all() -> void:
 
 func _next_turn() -> void:
 	while true:
+		for trigger in state.round_triggers():
+			await _run_events(trigger)
 		if await _check_over():
 			return
 		turn_count += 1

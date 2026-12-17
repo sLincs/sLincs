@@ -9,22 +9,31 @@ const KO_BONUS := 50.0
 const MOVE_COST_WEIGHT := 0.1
 const HEAL_WEIGHT := 0.8
 const HEAL_BELOW := 0.7  # only heal allies under 70% HP
-const REVIVE_URGENT := {1: 120.0, 2: 75.0}  # by countdown turns left; a last-moment revive beats a knockout
+const REVIVE_URGENT := {0: 120.0, 1: 75.0}  # by countdown shown (0 = perishes after its next turn); a last-moment revive beats a knockout
 const REVIVE_SCORE := 40.0
 const GUARD_NEAR := 5  # raise a shield after moving if a foe stands this close
 const UNREACHABLE := 10000  # walk distance for cells with no path to a foe
+const HELD_REVIVE_AT := 1  # a held-back unit revives only allies whose countdown shows this or less
+const RESCUE_AT := 1  # with nothing in reach, walk to a fallen ally whose countdown shows this or less
+const POINTLESS := 0.05  # an attack under this share of the target's max HP, with no KO chance, wastes the turn
 
 
 ## {"cell": Vector2i, "ability": String, "menu": String, "target": BattleUnit}. With no
-## target in reach, "cell" walks toward the nearest foe and "ability" may be a shield guard.
+## target in reach, "cell" walks toward a fallen ally about to perish (if u can revive) or the
+## nearest foe worth hitting, and "ability" may be a shield guard.
+## A unit the battle holds back (BattleState.held_back) only guards and saves allies about to perish.
 static func plan(state: BattleState, u: BattleUnit) -> Dictionary:
 	var stops := state.stop_cells(u)
 	var home := u.cell
 	var best := {"cell": home, "ability": "", "menu": "", "target": null}
 	var best_score := -INF
+	var held := state.held_back(u)
 	for ability_id in u.abilities:
 		var ab := state.ability(ability_id)
-		if u.mp < int(ab.get("mp_cost", 0)) or str(ab.get("kind")) == "guard":
+		var kind := str(ab.get("kind"))
+		if u.mp < int(ab.get("mp_cost", 0)) or kind == "guard":
+			continue
+		if held and kind != "revive":
 			continue
 		for c in stops:
 			u.cell = c
@@ -41,7 +50,8 @@ static func plan(state: BattleState, u: BattleUnit) -> Dictionary:
 		u.cell = home
 	if best.target != null:
 		return best
-	best.cell = approach_cell(state, u, stops)
+	var fallen := _ally_to_rescue(state, u)
+	best.cell = closest_stop(state, u, stops, [fallen]) if fallen != null else approach_cell(state, u, stops)
 	var guard := _guard_ability(state, u)
 	if guard != "" and _foe_within(state, u, best.cell, GUARD_NEAR):
 		best.ability = guard
@@ -61,6 +71,8 @@ static func score(state: BattleState, u: BattleUnit, t: BattleUnit, ability_id: 
 		"revive":
 			if u.is_enemy_of(t) or not t.is_down():
 				return -INF
+			if state.held_back(u) and t.ko_turns > HELD_REVIVE_AT:
+				return -INF
 			return float(REVIVE_URGENT.get(t.ko_turns, REVIVE_SCORE))
 		"guard":
 			return -INF
@@ -71,30 +83,58 @@ static func score(state: BattleState, u: BattleUnit, t: BattleUnit, ability_id: 
 		return -INF
 	var crit := float(f.crit) / 100.0
 	var avg := (1.0 - crit) * (float(f["min"]) + float(f["max"])) * 0.5 + crit * float(f.crit_amount)
-	return minf(avg, float(t.hp)) * float(f.hit) / 100.0 + KO_BONUS * Combat.ko_chance(f, t.hp)
+	var ko := Combat.ko_chance(f, t.hp)
+	if ko <= 0.0 and avg < float(t.max_hp) * POINTLESS:
+		return -INF  # a scratch on a tank: better to go after someone it can hurt
+	return minf(avg, float(t.hp)) * float(f.hit) / 100.0 + KO_BONUS * ko
 
 
-## The stop cell closest to the nearest foe worth chasing, measured in steps around walls,
-## trees and cliffs (then straight-line distance, then the shorter walk).
+## The stop cell closest to the nearest foe worth chasing: one u's basic attack can hurt and the
+## battle doesn't save for last. Stays put if there is none.
 static func approach_cell(state: BattleState, u: BattleUnit, stops: Dictionary) -> Vector2i:
 	var foes: Array[BattleUnit] = []
 	for o in state.units:
-		if o.is_alive() and o.is_enemy_of(u) and not state.saved_for_last(o):
+		if o.is_alive() and o.is_enemy_of(u) and not state.saved_for_last(o) and score(state, u, o, u.attack) != -INF:
 			foes.append(o)
-	if foes.is_empty():
+	return closest_stop(state, u, stops, foes)
+
+
+## The stop cell closest to any of `targets`, in steps around walls, trees and cliffs (then
+## straight-line distance, then the shorter walk). u's own cell if targets is empty.
+static func closest_stop(state: BattleState, u: BattleUnit, stops: Dictionary, targets: Array) -> Vector2i:
+	if targets.is_empty():
 		return u.cell
-	var steps := walk_distances(state, u, foes)
+	var typed: Array[BattleUnit] = []
+	typed.assign(targets)
+	var steps := walk_distances(state, u, typed)
 	var best := u.cell
 	var best_score := INF
 	for c in stops:
 		var straight := INF
-		for f in foes:
-			straight = minf(straight, float(Pathfinder.distance(c, f.cell)))
+		for t in typed:
+			straight = minf(straight, float(Pathfinder.distance(c, t.cell)))
 		var s := float(steps.get(c, UNREACHABLE)) * 100.0 + straight + float(stops[c]["cost"]) * 0.01
 		if s < best_score:
 			best_score = s
 			best = c
 	return best
+
+
+## A fallen ally whose countdown is nearly out, if u has a revive it can pay for. Lowest count first.
+static func _ally_to_rescue(state: BattleState, u: BattleUnit) -> BattleUnit:
+	var can_revive := false
+	for ability_id in u.abilities:
+		var ab := state.ability(ability_id)
+		if str(ab.get("kind")) == "revive" and u.mp >= int(ab.get("mp_cost", 0)):
+			can_revive = true
+	if not can_revive:
+		return null
+	var pick: BattleUnit = null
+	for o in state.units:
+		if o.is_down() and not u.is_enemy_of(o) and o.ko_turns <= RESCUE_AT:
+			if pick == null or o.ko_turns < pick.ko_turns:
+				pick = o
+	return pick
 
 
 ## Steps from each cell to the nearest of `foes`, walking on terrain u could cross (walkable,

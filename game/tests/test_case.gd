@@ -74,6 +74,8 @@ func simulate(st: BattleState, player_policy: String = "ai", max_turns: int = 40
 	wander.seed = st.rng.seed + 99
 	run_events(st, "start")
 	for turn in max_turns:
+		for trigger in st.round_triggers():
+			run_events(st, trigger)
 		var result := st.outcome()
 		if result != "":
 			run_events(st, result)
