@@ -10,12 +10,16 @@ extends RefCounted
 ## which jobs they can change to. Stats come from BattleUnit.from_record, so the screens show the
 ## numbers a battle uses. Guests explicitly added to a roster have story-locked gear and jobs. A
 ## member who perishes leaves for good with the gear they wore. HP and MP aren't kept between
-## battles: victory restores every survivor.
+## battles: victory restores every survivor. The party also keeps its money (GP) and Quest Points
+## (QP). Nothing earns or spends them yet; the party menu shows both.
 ##
 ## Start files use the battle-file keys: "party" (unit ids in
-## roster order) and "inventory" ({"item_id": count}), plus an optional "label" and "note".
+## roster order) and "inventory" ({"item_id": count}), plus optional "gp", "qp", "label" and "note".
 
-const VERSION := 4  # v2 added job level, v3 renamed the MP potions, v4 keeps a level and JP per job
+signal balances_changed
+
+const VERSION := 5  # v2 job level, v3 MP potions, v4 progress per job, v5 GP and QP
+const MAX_BALANCE := (1 << 53) - 1  # largest safe integer after a JSON round trip
 const LEGACY_POTIONS := {
 	"elixir_potion": "magic_potion",
 	"large_elixir_potion": "large_magic_potion",
@@ -76,6 +80,14 @@ class Member:
 
 var members: Array[Member] = []
 var inventory: Dictionary[String, int] = {}  # the shared stash: item id -> count
+var gp := 0:  # the party's money
+	set(value):
+		gp = clampi(value, 0, MAX_BALANCE)
+		balances_changed.emit()
+var qp := 0:  # Quest Points
+	set(value):
+		qp = clampi(value, 0, MAX_BALANCE)
+		balances_changed.emit()
 
 
 ## A new party: units join in roster order with their starting gear; `stash` ({"item_id": count})
@@ -97,7 +109,10 @@ static func load_start(db: GameData, path: String) -> Party:
 		push_error("%s: %s" % [path, e])
 	if not errors.is_empty():
 		return null
-	return create(db, PackedStringArray(def.get("party", [])), def.get("inventory", {}))
+	var p := create(db, PackedStringArray(def.get("party", [])), def.get("inventory", {}))
+	p.gp = int(def.get("gp", 0))
+	p.qp = int(def.get("qp", 0))
+	return p
 
 
 static func validate_start(db: GameData, def: Variant) -> PackedStringArray:
@@ -121,6 +136,7 @@ static func validate_start(db: GameData, def: Variant) -> PackedStringArray:
 			for problem in loadout_problems(db, rec.get("equipment", []), level, str(rec.job), int(rec.get("job_level", level))):
 				errors.append("party: %s starts with %s" % [unit_id, problem])
 	errors.append_array(_inventory_problems(db, def.get("inventory", {})))
+	errors.append_array(_purse_problems(def, false))
 	return errors
 
 
@@ -521,7 +537,7 @@ func to_dict() -> Dictionary:
 	var stash := {}
 	for item_id in inventory:
 		stash[item_id] = inventory[item_id]
-	return {"version": VERSION, "members": list, "inventory": stash}
+	return {"version": VERSION, "members": list, "inventory": stash, "gp": gp, "qp": qp}
 
 
 ## Only older saves use the placeholder Elixir IDs. New content must use current IDs.
@@ -554,6 +570,9 @@ static func from_dict(db: GameData, data: Variant) -> Party:
 		p.members.append(m)
 	for item_id: Variant in data.inventory:
 		p.add_item(_saved_item_id(str(item_id), int(data.version)), int(data.inventory[item_id]))
+	if int(data.version) >= 5:
+		p.gp = int(data.gp)
+		p.qp = int(data.qp)
 	return p
 
 
@@ -620,10 +639,24 @@ static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 				if reason != "":
 					errors.append("%s.gear.%s: %s: %s" % [where, slot, item_id, reason])
 	errors.append_array(_inventory_problems(db, data.get("inventory"), version))
+	if version >= 5:
+		errors.append_array(_purse_problems(data, true))
 	return errors
 
 
-## Checks a v4 member's "jobs" ({"job_id": {"level", "jp"}}) and adds any problems to errors.
+## Starting parties can omit either balance. A save must include both.
+static func _purse_problems(data: Dictionary, required: bool) -> PackedStringArray:
+	var errors := PackedStringArray()
+	for key: String in ["gp", "qp"]:
+		if not required and not data.has(key):
+			continue
+		var v: Variant = data.get(key)
+		if not _is_whole(v) or v < 0 or v > MAX_BALANCE:
+			errors.append("%s: expected a whole number from 0 to %d" % [key, MAX_BALANCE])
+	return errors
+
+
+## Checks a member's "jobs" ({"job_id": {"level", "jp"}}) since v4 and adds any problems to errors.
 ## True when the levels are usable.
 static func _check_jobs(db: GameData, jobs: Variant, where: String, errors: PackedStringArray) -> bool:
 	if not jobs is Dictionary:

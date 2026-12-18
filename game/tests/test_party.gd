@@ -154,6 +154,44 @@ func test_round_trip_through_json() -> void:
 	check_eq(JSON.stringify(Party.from_dict(db, JSON.parse_string(JSON.stringify(empty))).to_dict()), JSON.stringify(empty), "empty stash")
 
 
+func test_gp_and_qp_load_from_starts_and_survive_json() -> void:
+	var db := GameData.load_all()
+	var opening := Party.load_start(db, "res://battles/opening_ambush.json")
+	check_eq([opening.gp, opening.qp], [0, 0])
+	var sample := Party.load_start(db, SAMPLE)
+	check_eq([sample.gp, sample.qp], [1250, 3])
+	sample.gp = Party.MAX_BALANCE
+	sample.qp = 12345
+	Party.earn_jp(sample.member("lincs"), "squire", 35)
+	var save := sample.to_dict()
+	check_eq(save.version, 5)
+	var loaded := Party.from_dict(db, JSON.parse_string(JSON.stringify(save)))
+	check(loaded != null and loaded.to_dict() == save, "balances and JP are independent")
+	save.version = 4
+	save.erase("gp")
+	save.erase("qp")
+	loaded = Party.from_dict(db, JSON.parse_string(JSON.stringify(save)))
+	check(loaded != null, "v4 loads without balances")
+	if loaded != null:
+		check_eq([loaded.gp, loaded.qp, loaded.member("lincs").jp_in("squire")], [0, 0, 35])
+
+
+func test_gp_and_qp_validation() -> void:
+	var db := GameData.load_all()
+	for key: String in ["gp", "qp"]:
+		var save := _party().to_dict()
+		save.erase(key)
+		check(Party.from_dict(db, save) == null, "current saves require " + key)
+		var start := {"party": ["pip"]}
+		start[key] = 1.0
+		check(Party.validate_start(db, start).is_empty(), "starts can set just " + key)
+		for invalid: Variant in [-1, 0.9, null, true, "5", Party.MAX_BALANCE + 1, 1e30]:
+			start[key] = invalid
+			save[key] = invalid
+			check(key in " ".join(Party.validate_start(db, start)), "start rejects %s %s" % [invalid, key])
+			check(Party.from_dict(db, save) == null, "save rejects %s %s" % [invalid, key])
+
+
 func test_job_levels_survive_saves_and_legacy_members_keep_their_unlocks() -> void:
 	var db := GameData.load_all()
 	var p := Party.create(db, ["practice_chemist", "odran"])
@@ -168,6 +206,8 @@ func test_job_levels_survive_saves_and_legacy_members_keep_their_unlocks() -> vo
 	saved.members[0].erase("jobs")
 	check(Party.from_dict(db, saved) == null, "current saves require job progress")
 	var v2: Dictionary = saved.duplicate(true)
+	v2.erase("gp")
+	v2.erase("qp")
 	v2.members[0].job_level = 3
 	v2.members[1].job_level = 50
 	v2.members[1].erase("jobs")
@@ -176,12 +216,14 @@ func test_job_levels_survive_saves_and_legacy_members_keep_their_unlocks() -> vo
 		loaded = Party.from_dict(db, JSON.parse_string(JSON.stringify(v2)))
 		check(loaded != null, "v%d loads" % version)
 		if loaded != null:
+			check_eq([loaded.gp, loaded.qp], [0, 0])
 			check_eq([loaded.member("practice_chemist").job_level, loaded.member("odran").job_level], [3, 50], "v%d kept one job level" % version)
 			check_eq(loaded.member("practice_chemist").job_levels, {"chemist": 3} as Dictionary[String, int])
 	v2.members[1].erase("job_level")
 	check(Party.from_dict(db, v2) == null, "v2 saves require the job level")
 	v2.version = 1
 	loaded = Party.from_dict(db, JSON.parse_string(JSON.stringify(v2)))
+	check_eq([loaded.gp, loaded.qp], [0, 0])
 	var knight := loaded.battle_unit(db, loaded.member("odran"))
 	check(knight.job_level == 50 and "verdict" in knight.skills, "v1 members learned skills at character level")
 
@@ -455,7 +497,7 @@ func test_job_progress_round_trips_through_json() -> void:
 	check(p.change_job(db, lincs, "chemist"))
 	Party.earn_jp(lincs, "chemist", 50)
 	var saved := p.to_dict()
-	check_eq(saved.version, 4)
+	check_eq(saved.version, Party.VERSION)
 	check_eq(saved.members[0].jobs, {"chemist": {"level": 1, "jp": 50}, "squire": {"level": 5, "jp": 120}})
 	check_eq(saved.members[1].jobs, {"squire": {"level": 1, "jp": 0}})
 	var text := JSON.stringify(saved)

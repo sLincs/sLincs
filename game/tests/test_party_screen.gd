@@ -65,30 +65,51 @@ static func _frames(figure: MenuStyle.Figure) -> String:
 	return figure.frames.resource_path.get_file() if figure.frames != null else ""
 
 
-func test_roster_shows_faces_levels_vitals_and_badges() -> void:
+func test_roster_shows_dressed_units_and_card_follows_the_pointer() -> void:
 	var screen := _mount(true, ["lincs", "imani", "pip", "lys", "odran"])
-	var db := screen.db
-	check_eq(screen._entries.size(), 5)
-	var odran := BattleUnit.from_data(db, "odran")
-	var entry := _texts(screen._entries[4])
-	for phrase in ["Odran", "SPECIAL", "GUEST", "White Knight · Lv 50", "%d/%d" % [odran.max_hp, odran.max_hp], "%d/%d" % [odran.max_mp, odran.max_mp]]:
-		check(phrase in entry, "Odran's entry shows " + phrase)
-	var pip := _texts(screen._entries[2])
-	check("Squire · Lv 1" in pip and "40/40" in pip and "8/8" in pip, pip)
-	check(not "SPECIAL" in pip and not "GUEST" in pip, "an ordinary squire has no badge")
-	check("SPECIAL" in _texts(screen._entries[0]) and not "GUEST" in _texts(screen._entries[0]), "the hero")
-	for b in screen._entries:
-		var faces := b.find_children("*", "Control", true, false).filter(func(c: Node) -> bool: return c is MenuStyle.Face)
-		check(faces.size() == 1 and faces[0].texture != null, "every member shows a chat face")
-	var header := _texts(screen._home)
-	check("DEV SAMPLE STASH · not story content" in header, "the sample is marked")
-	check("1 gear" in header)
+	check_eq(screen._tiles.size(), 5)
+	check("DEV SAMPLE STASH" in _texts(screen._home), "the sample is marked")
+	check("1 gear" in screen._counts.text)
+	for i in screen._tiles.size():
+		var tile := screen._tiles[i]
+		tile.grab_focus()
+		var m := screen.party.members[i]
+		var u := screen.party.battle_unit(screen.db, m)
+		var look := screen.art.dressed(screen.db, m.unit_id, m.job, m.equipment())
+		check(tile.figure.frames == look.frames, u.display_name + " wears their gear")
+		check(screen._pointer.target_control == tile and tile.lit)
+		check_eq(screen._card_name.text, u.display_name)
+		check_eq(screen._card_level.text, "Lv %d" % u.level)
+		check_eq(screen._card_face.texture.get_image().get_data(), screen.art.dressed_face(look, "neutral", "portraits").get_image().get_data())
+		check_eq("SPECIAL" in _texts(screen._card), u.special)
+		check_eq("GUEST" in _texts(screen._card), u.ai_controlled)
+		for vital in [u.max_hp, u.max_mp]:
+			check("%d/%d" % [vital, vital] in _texts(screen._card_bars))
+		check("Job Lv %d" % m.job_level in screen._card_job.text)
+	check("White Knight · Lv 50" in _texts(screen._tiles[4]))
+	check(not screen._tiles[0].lit, "the original tile is no longer lit")
+	screen.free()
+
+
+func test_party_shows_shared_gp_and_quest_points_on_all_tabs() -> void:
+	var screen := _mount()
+	check_eq([screen._gp.text, screen._qp.text], ["1,250", "3"])
+	screen.party.member("lincs").job_level = Party.MAX_LEVEL
+	screen.party.gp = 331279
+	screen.party.qp = 1000001
+	for id in ["inventory", "options", "units"]:
+		screen.show_tab(id)
+		check(screen._gp.is_visible_in_tree() and screen._qp.is_visible_in_tree(), id)
+		check_eq([screen._gp.text, screen._qp.text], ["331,279", "1,000,001"])
+	check("MAX" in screen._card_job.text and not "/ 0" in screen._card_job.text)
+	screen.party.gp = 0
+	check_eq(screen._gp.text, "0", "the balance updates while the menu is open")
 	screen.free()
 
 
 func test_detail_lists_stats_gear_and_only_learned_abilities() -> void:
 	var screen := _mount(true, ["lincs", "imani", "pip", "lys", "odran"])
-	screen._select(4)
+	screen.open_unit(4)
 	var abilities := _texts(screen._abilities)
 	check("Verdict · 14 MP" in abilities, "Lv 40 skill learned")
 	check("Bulwark" in abilities and "Shield Bash · 3 MP" in abilities, "shield skills")
@@ -111,6 +132,7 @@ func test_detail_lists_stats_gear_and_only_learned_abilities() -> void:
 
 func test_party_lists_chemist_commands_as_the_job_learns_them() -> void:
 	var screen := _mount(true, ["practice_chemist"])
+	screen.open_unit(0)
 	var m := screen.party.member("practice_chemist")
 	for level in [2, 3, 5, 6]:
 		m.job_level = level
@@ -140,11 +162,12 @@ func test_rarity_colors_come_from_the_art_manifest() -> void:
 
 func test_unavailable_actions_are_greyed_with_the_reason() -> void:
 	var screen := _mount(true, ["lincs", "odran"])
+	screen.open_unit(0)
 	var equip := screen._actions[0]
 	var change_job := screen._actions[1]
 	check(not equip.disabled, "Lincs can change gear")
 	check(not change_job.disabled, "Lincs can change jobs")
-	screen._select(1)
+	screen.open_unit(1)
 	check(equip.disabled, "a guest's gear is story-locked")
 	check_eq(equip.get_meta("reason"), "Odran's gear is story-locked.")
 	check(change_job.disabled, "so is a guest's job")
@@ -158,20 +181,21 @@ func test_unavailable_actions_are_greyed_with_the_reason() -> void:
 
 func test_keys_move_through_roster_and_actions_and_back_out() -> void:
 	var screen := _mount()
-	check(_focus() == screen._entries[0], "opens on the first member")
-	_press("ui_down")
-	check(_focus() == screen._entries[1] and screen._name.text == "Imani", "down shows the next member")
-	_press("ui_up")
-	_press("ui_up")
-	check(_focus() == screen._entries[3] and screen._index == 3, "up wraps to the last member")
+	check(_focus() == screen._tiles[0], "opens on the first member")
+	_press("ui_right")
+	check(_focus() == screen._tiles[1] and screen._card_name.text == "Imani", "right shows the next member")
+	_press("ui_left")
+	_press("ui_left")
+	check(_focus() == screen._tiles[3] and screen._index == 3, "left wraps to the last member")
 	_press("ui_accept")
-	check(_focus() == screen._actions[0], "Enter goes to the actions")
+	check(_focus() == screen._actions[0] and screen._name.text == "Lys", "Enter opens the selected unit")
+	check(not screen._pointer.is_visible_in_tree() and not screen._card.is_visible_in_tree())
 	_press("ui_right")
 	check(_focus() == screen._actions[1])
 	_press("ui_cancel")
-	check(_focus() == screen._entries[3], "Esc backs out one step")
+	check(_focus() == screen._tiles[3], "Esc backs out one step")
 	_press("menu_next")
-	check(_focus() == screen._entries[0] and screen._index == 0, "next member wraps")
+	check(_focus() == screen._tiles[0] and screen._index == 0, "next member wraps")
 	_press("ui_accept")
 	_press("ui_accept")
 	check(screen._equip != null and _focus() == screen._equip._slot_buttons[0], "Enter, Enter: Equip, on the weapon slot")
@@ -183,6 +207,133 @@ func test_keys_move_through_roster_and_actions_and_back_out() -> void:
 	_press("ui_cancel")
 	check(closed[0], "Esc from the roster closes the screen")
 	screen.free()
+
+
+func _key(code: Key, shift: bool = false) -> void:
+	for down in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.shift_pressed = shift
+		key.pressed = down
+		_root().push_input(key)
+
+
+func test_tabs_skip_chronicle_and_preserve_unit_action_and_inventory_filter() -> void:
+	var screen := _mount()
+	check_eq(screen._tabs.keys(), ["units", "inventory", "chronicle", "options"])
+	check(screen._tabs.units.button_pressed and screen._tabs.chronicle.disabled)
+	screen.show_tab("chronicle")
+	check_eq(screen.tab, "units")
+	_press("ui_right")
+	_press("ui_accept")
+	_press("ui_right")
+	_key(KEY_TAB)
+	check_eq(screen.tab, "inventory")
+	_press("menu_next")
+	_press("ui_down")
+	_press("ui_accept")
+	var items := screen._items
+	check(items._confirm.visible)
+	_key(KEY_TAB)
+	check_eq(screen.tab, "options")
+	_press("menu_next")
+	var gameplay := _focus()
+	check_eq((gameplay as Button).text, "Gameplay")
+	_key(KEY_TAB)
+	check_eq(screen.tab, "units")
+	check(_focus() == screen._actions[1] and screen._name.text == "Imani")
+	_key(KEY_TAB, true)
+	check(screen.tab == "options" and _focus() == gameplay)
+	_key(KEY_TAB, true)
+	check_eq(screen.tab, "inventory")
+	check_eq([items.filter, items._item], ["potions", "fire_flask"])
+	check(not items._confirm.visible and _focus() == items._row_of("fire_flask"), "a pending discard is cancelled")
+	check_eq(screen.party.owned("fire_flask"), 2)
+	screen._tabs.units.pressed.emit()
+	_press("ui_cancel")
+	check(_focus() == screen._tiles[1] and screen._card_name.text == "Imani")
+	screen.free()
+
+
+func test_controller_triggers_switch_once_per_pull() -> void:
+	var screen := _mount()
+	for axis: JoyAxis in [JOY_AXIS_TRIGGER_RIGHT, JOY_AXIS_TRIGGER_LEFT]:
+		for amount: float in [0.6, 0.9, 1.0, 0.0]:
+			var motion := InputEventJoypadMotion.new()
+			motion.device = 2
+			motion.axis = axis
+			motion.axis_value = amount
+			Input.parse_input_event(motion)
+			Input.flush_buffered_events()
+			check_eq(screen.tab, "inventory" if axis == JOY_AXIS_TRIGGER_RIGHT else "units")
+	screen.free()
+
+
+func test_unequipping_updates_units_and_preserves_inventory_selection_by_id() -> void:
+	var screen := _mount()
+	var inventory := screen.open_items()
+	inventory.show_filter("weapons")
+	inventory._row_of("iron_blade").grab_focus()
+	var index := inventory._rows.find(_focus())
+	_key(KEY_TAB, true)
+	_press("ui_accept")  # Lincs
+	_press("ui_accept")  # Equip
+	_press("ui_accept")  # Weapon
+	_row(screen._equip, "").grab_focus()
+	_press("ui_accept")
+	_press("ui_cancel")
+	_press("ui_cancel")
+	check_eq(_frames(screen._tiles[0].figure), "01-lincs-level-1-unarmed.tres")
+	check("12 gear" in screen._counts.text)
+	_key(KEY_TAB)
+	check_eq([inventory.filter, inventory._item], ["weapons", "iron_blade"])
+	check(inventory._row_of("grandfathers_sword") != null)
+	check(_focus() == inventory._row_of("iron_blade") and inventory._rows.find(_focus()) != index)
+	screen.free()
+
+
+func test_options_binding_capture_has_priority_and_cancel_discards_the_draft() -> void:
+	var screen := _mount()
+	screen.settings = GameSettings.new()
+	_key(KEY_TAB, true)
+	var menu := screen._settings_menu
+	menu._key_labels.ui_up.pressed.emit()
+	_key(KEY_TAB)
+	check_eq(screen.tab, "options", "tab stays in the binding editor")
+	check("reserved" in menu._status.text)
+	_key(KEY_ESCAPE)
+	check_eq(menu._capture, "")
+	menu._key_labels.ui_up.pressed.emit()
+	_key(KEY_Z)
+	check_eq(menu.draft.keys.ui_up, KEY_Z)
+	check_eq(screen.settings.keys.ui_up, KEY_UP, "edits stay in the draft")
+	menu.cancelled.emit()
+	check_eq(screen._settings_menu.draft.keys.ui_up, KEY_UP)
+	check(screen._settings_menu.is_ancestor_of(_focus()))
+	screen.free()
+
+
+func test_units_grid_wraps_in_an_incomplete_row_and_empty_party_still_has_tabs() -> void:
+	var screen := _mount(true, ["lincs", "imani", "pip", "lys", "odran", "rhen", "ilsa", "toma"])
+	check_eq(screen._grid.columns, 6)
+	_press("ui_down")
+	check_eq(screen._index, 6)
+	_press("ui_right")
+	_press("ui_down")
+	check_eq(screen._index, 1, "down wraps to the top of this column")
+	_press("ui_up")
+	check(_focus() == screen._tiles[7], "up wraps to the bottom of this column")
+	screen.free()
+
+	var empty := PartyScreen.new().setup(GameData.load_all(), CharacterArt.load_manifest(), Party.new())
+	_root().add_child(empty)
+	check(empty._empty.is_visible_in_tree() and not empty._pointer.visible and not empty._card.visible)
+	_key(KEY_TAB)
+	check_eq(empty.tab, "inventory")
+	check_eq(empty._items._item, "")
+	_press("ui_accept")
+	check(not empty._items._confirm.visible)
+	empty.free()
 
 
 func test_gamepad_and_member_keys_are_bound() -> void:
@@ -276,6 +427,8 @@ func test_preview_draws_the_gear_being_tried_through_character_art() -> void:
 
 func test_members_without_art_fall_back_cleanly() -> void:
 	var screen := _mount(true, PackedStringArray(["rhen", "pip"]))
+	check(screen._card_face.texture == null and screen._card_face.initial == "R")
+	screen.open_unit(0)
 	check(screen._figure.frames == null and screen._portrait.texture == null, "no art: a silhouette and an initial")
 	check_eq(screen._look.text, "No character art yet")
 	check_eq(screen._portrait.initial, "R")
@@ -322,11 +475,15 @@ func test_default_screen_uses_opening_party_and_its_stash() -> void:
 	var screen := PartyScreen.new()
 	_root().add_child(screen)
 	var original := screen.party.to_dict()
-	check_eq(screen._entries.size(), 4)
+	check_eq(screen._tiles.size(), 4)
 	check(not "Odran" in _texts(screen._home) and not "DEV SAMPLE" in _texts(screen._home))
-	check_eq(screen._supplies.get_child_count(), 16)
-	check("Charm-Reversal" in _texts(screen._supplies) and "×99" in _texts(screen._supplies))
-	check("56 gear" in screen._stash.text and "792 supplies" in screen._stash.text)
+	check_eq([screen._gp.text, screen._qp.text], ["0", "0"])
+	check("56 gear" in screen._counts.text and "792 supplies" in screen._counts.text)
+	var inventory := screen.open_items()
+	inventory.show_filter("potions")
+	check_eq(inventory._rows.size(), 8)
+	check("Charm-Reversal" in _texts(inventory._list) and "×99" in _texts(inventory._list))
+	screen.show_tab("units")
 	var equip := screen.open_equip(0)
 	check_eq(_frames(equip._figure), "01-lincs-level-1.tres")
 	check_eq(_rows(equip).size(), 11, "10 spare weapons plus Remove")
@@ -375,6 +532,7 @@ func test_items_screen_filters_the_stash_and_asks_before_discarding() -> void:
 	_press("ui_accept")
 	items._confirm_buttons[0].pressed.emit()
 	check_eq(screen.party.owned("healing_tonic"), 2)
+	check("10 supplies" in screen._counts.text, "discarding updates the header immediately")
 	_press("ui_accept")
 	items._confirm_buttons[1].pressed.emit()
 	check_eq(screen.party.owned("healing_tonic"), 0)
@@ -383,6 +541,8 @@ func test_items_screen_filters_the_stash_and_asks_before_discarding() -> void:
 	items.show_filter("weapons")
 	items._row_of("grandfathers_sword").grab_focus()
 	check(items._action.disabled and "can't be discarded" in items._reason.text, "the heirloom stays")
+	var closed := [false]
+	screen.closed.connect(func() -> void: closed[0] = true)
 	_press("ui_cancel")
-	check(screen._items == null and _focus() == screen._actions[PartyScreen.ACTIONS.keys().find("items")], "Esc returns to the Items action")
+	check(closed[0], "Esc from the list closes the party menu")
 	screen.free()

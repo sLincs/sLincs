@@ -3,8 +3,9 @@
 # Runs a battle.  scripts/play.sh [name] [--watch=1,3]
 #   no name: the opening battle (battles/opening_ambush.json)
 #   a battle name plays battles/<name>.json; otherwise maps/<name>.json as a plain skirmish
-#   party: the party and equipment screens with the opening roster and stash (--sample: dev sample, --no-stash: empty)
-#   items: the same, opened on the Items screen
+#   party: Units with the opening roster and stash (--sample: dev balances and stash, --no-stash: empty)
+#   party --options: open the Options tab
+#   items: the Inventory tab
 #   jobs: the same, opened on Job Assignment for the first member
 set -euo pipefail
 # shellcheck source=godot-env.sh

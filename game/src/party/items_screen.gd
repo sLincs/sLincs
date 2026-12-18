@@ -1,14 +1,17 @@
 class_name ItemsScreen
-extends Control
+extends VBoxContainer
 ## The party's shared stash: every item with what it can do (Use, Throw, Equip), filters for each
 ## kind, and the way to drop, empty or destroy what the party no longer wants. PartyScreen opens
 ## it. It reads the Party and sends discard intents; Party and Items hold the rules.
+##
+## PartyScreen supplies the tab bar, backdrop, shared totals and theme.
 ##
 ## Q/E, PageUp/PageDown or LB/RB change the filter, and the filter tabs take clicks. Up and down
 ## choose an item. Enter or A starts its discard (Drop, Empty or Destroy), which asks before
 ## anything leaves the stash. Esc, B or right-click backs out one step.
 
 signal closed
+signal stash_changed
 
 const NOTHING := "-"  # the placeholder row when nothing matches the filter
 ## List order: potions and throwing items, then gear in slot order.
@@ -17,7 +20,6 @@ const SLOT_ORDER: PackedStringArray = ["consumable", "throwing", "weapon", "shie
 var db: GameData
 var art: CharacterArt
 var party: Party
-var banner := ""
 var filter := "all"
 
 var _tabs := {}  # filter id -> Button
@@ -25,7 +27,6 @@ var _rows: Array[Button] = []
 var _list := VBoxContainer.new()
 var _scroll := ScrollContainer.new()
 var _list_title := MenuStyle.label("", "Heading")
-var _stash := MenuStyle.label("", "Small")
 var _info := VBoxContainer.new()
 var _action := Button.new()  # Drop, Empty or Destroy for the item on show
 var _reason := MenuStyle.label("", "Small", MenuStyle.BAD)
@@ -34,20 +35,19 @@ var _confirm_text := MenuStyle.label("")
 var _confirm_buttons: Array[Button] = []  # one, all, cancel
 var _hints := MenuStyle.label("", "Small")
 var _item := ""  # the item on show
+var _shown_inventory: Dictionary[String, int] = {}
 
 
 ## Call before adding the screen to the tree.
-func setup(data: GameData, character_art: CharacterArt, p: Party, banner_text: String = "") -> ItemsScreen:
+func setup(data: GameData, character_art: CharacterArt, p: Party) -> ItemsScreen:
 	db = data
 	art = character_art
 	party = p
-	banner = banner_text
 	return self
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	theme = MenuStyle.make_theme()
 	_build()
 	show_filter(filter)
 
@@ -55,21 +55,11 @@ func _ready() -> void:
 # --- layout ----------------------------------------------------------------
 
 func _build() -> void:
-	var column := MenuStyle.page(self)
-	var header := HBoxContainer.new()
-	column.add_child(header)
-	header.add_child(MenuStyle.label("Items", "Title"))
-	var gap := Control.new()
-	gap.size_flags_horizontal = SIZE_EXPAND_FILL
-	header.add_child(gap)
-	header.add_child(_stash)
-	if banner != "":
-		header.add_child(MenuStyle.badge("%s · not story content" % banner.to_upper(), MenuStyle.DEV))
-
+	add_theme_constant_override("separation", 14)
 	var tabs := HFlowContainer.new()
 	tabs.add_theme_constant_override("h_separation", 8)
 	tabs.add_theme_constant_override("v_separation", 8)
-	column.add_child(tabs)
+	add_child(tabs)
 	for id: String in Items.FILTERS:
 		var b := Button.new()
 		b.focus_mode = FOCUS_NONE  # Q/E and clicks change the filter; arrows stay in the list
@@ -82,13 +72,16 @@ func _build() -> void:
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 16)
-	column.add_child(body)
+	add_child(body)
 	var left := MenuStyle.panel(body)
 	left.get_parent().size_flags_horizontal = SIZE_EXPAND_FILL
 	left.add_child(_list_title)
 	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true
+	# The filter bar can wrap while a tab is being shown. Restore focus after layout settles.
+	_scroll.resized.connect(_reveal_selection, CONNECT_DEFERRED)
+	_list.sort_children.connect(_reveal_selection, CONNECT_DEFERRED)
 	left.add_child(_scroll)
 	_list.size_flags_horizontal = SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 4)
@@ -130,7 +123,7 @@ func _build() -> void:
 		var b := _confirm_buttons[i]
 		b.focus_neighbor_top = ^"."
 		b.focus_neighbor_bottom = ^"."
-	column.add_child(_hints)
+	add_child(_hints)
 
 
 # --- what's on screen ------------------------------------------------------
@@ -166,25 +159,32 @@ func show_filter(filter_id: String) -> void:
 	_refresh(0)
 
 
+## Rebuilds the counts and list (gear may have moved in or out of the stash) and focuses the item on
+## show, or the one now in its place.
+func refresh() -> void:
+	var row := _row_of(_item)
+	if party.inventory == _shown_inventory:
+		_cancel_confirm(false)
+		var target := row if row != null else _rows[0]
+		target.grab_focus()
+		return
+	_refresh(maxi(0, _rows.find(row)), _item)
+
+
 ## Rebuilds the tabs, counts and list, keeping the selection near `index`.
-func _refresh(index: int) -> void:
+func _refresh(index: int, preferred: String = "") -> void:
+	_shown_inventory = party.inventory.duplicate()
 	_cancel_confirm(false)
 	for id: String in _tabs:
 		var b: Button = _tabs[id]
 		b.text = "%s  %d" % [Items.FILTERS[id][0], items_in(id).size()]
 		MenuStyle.mark(b, id == filter)
-	var gear := 0
-	var supplies := 0
-	for id in party.inventory:
-		if Items.can_equip(db.get_record("items", id)):
-			gear += party.owned(id)
-		else:
-			supplies += party.owned(id)
-	_stash.text = "Stash   ·   %d gear   ·   %d supplies" % [gear, supplies]
 	MenuStyle.clear(_list)
 	_scroll.scroll_vertical = 0
 	_rows.clear()
 	var ids := items_in(filter)
+	if preferred in ids:
+		index = ids.find(preferred)
 	for id in ids:
 		_add_row(_row_content(id), id)
 	if ids.is_empty():
@@ -193,9 +193,17 @@ func _refresh(index: int) -> void:
 		_add_row(empty, NOTHING)
 	MenuStyle.chain(_rows)
 	_list_title.text = "%s · %d" % [str(Items.FILTERS[filter][0]).to_upper(), ids.size()]
-	if is_inside_tree():
-		_rows[clampi(index, 0, _rows.size() - 1)].grab_focus()
-	_show_item(ids[clampi(index, 0, ids.size() - 1)] if not ids.is_empty() else "")
+	if ids.is_empty():
+		_show_item("")
+	_rows[clampi(index, 0, _rows.size() - 1)].grab_focus()
+
+
+func _reveal_selection() -> void:
+	if not is_visible_in_tree():
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused in _rows:
+		_scroll.ensure_control_visible(focused)
 
 
 func _row_content(id: String) -> HBoxContainer:
@@ -294,7 +302,7 @@ func use_lines(item: Dictionary) -> PackedStringArray:
 			var hit := "Hits as if wielded" if effect.is_empty() else "Casts %s" % effect.name
 			out.append("%s%s." % [hit, splash])
 	if Items.can_equip(item):
-		out.append("Equip in the %s slot from Party → Equip." % Items.slot_name(str(item.slot)))
+		out.append("Choose a unit under Units, then Equip → %s." % Items.slot_name(str(item.slot)))
 	if Items.discard_verb(item) == "":
 		out.append("The party keeps it: it can't be discarded or thrown.")
 	return out
@@ -306,7 +314,8 @@ func _refresh_hints() -> void:
 	if _confirm.visible:
 		_hints.text = "←→ Choose   ·   Enter / A  Confirm   ·   Esc / B  Cancel"
 	else:
-		_hints.text = "↑↓ Choose item   ·   Enter / A  %s   ·   Q/E  Filter   ·   Esc / B  Back" % (_action.text if not _action.disabled else "Discard")
+		var discard := "" if _action.disabled else "Enter / A  %s   ·   " % _action.text
+		_hints.text = "↑↓ Choose item   ·   %sQ/E or LB/RB  Filter   ·   Esc / B  Close" % discard
 
 
 # --- intents ---------------------------------------------------------------
@@ -345,6 +354,7 @@ func _discard(all: bool) -> void:
 	if not party.discard(db, _item, count):
 		return
 	_refresh(index)
+	stash_changed.emit()
 
 
 func _row_of(id: String) -> Button:
@@ -370,7 +380,7 @@ func step_filter(delta: int) -> void:
 	show_filter(ids[posmod(ids.find(filter) + delta, ids.size())])
 
 
-## Backs out one step: from the question to the list, from the list to the party screen.
+## Back cancels a question first, then exits the party menu.
 func back() -> void:
 	if _confirm.visible:
 		_cancel_confirm()

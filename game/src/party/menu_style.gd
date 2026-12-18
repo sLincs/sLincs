@@ -15,6 +15,7 @@ const BAD := Color(1.0, 0.52, 0.45)
 const GUEST := Color(0.5, 0.86, 0.86)
 const DEV := Color(1.0, 0.62, 0.32)
 const COMMON := Color(0.86, 0.86, 0.84)  # Common items have no accent
+const INK := Color(0.07, 0.09, 0.15)  # dark text on the lit tab
 const BAR_FILLS := {"HpBar": Color(0.4, 0.8, 0.45), "MpBar": Color(0.4, 0.62, 1.0), "JpBar": Color(0.9, 0.72, 0.3)}
 const MAX_WIDTH := 1720
 const MARGIN := 36
@@ -39,10 +40,33 @@ static func make_theme() -> Theme:
 	for bar: String in BAR_FILLS:
 		t.set_type_variation(bar, "ProgressBar")
 		t.set_stylebox("fill", bar, _box(BAR_FILLS[bar], 3, 0))
+	# The party menu's tabs: Units, Inventory, Chronicle, Options. The open one is lit.
+	t.set_type_variation("MenuTab", "Button")
+	var serif := SystemFont.new()
+	serif.font_names = PackedStringArray(["Georgia", "Liberation Serif", "DejaVu Serif", "Times New Roman"])
+	serif.font_weight = 600
+	t.set_font("font", "MenuTab", serif)
+	t.set_font_size("font_size", "MenuTab", 24)
+	_label_variation(t, "CardName", 31, Color("fff3dc"))
+	t.set_font("font", "CardName", serif)
+	t.set_stylebox("normal", "MenuTab", _box(Color(0.04, 0.06, 0.1, 0.90), 4, 8, Color(0.96, 0.81, 0.57, 0.35), 1))
+	t.set_stylebox("hover", "MenuTab", _box(Color(0.09, 0.12, 0.19, 0.92), 4, 8, Color(GOLD, 0.55), 1))
+	var open := _box(Color(0.97, 0.83, 0.56), 4, 8, Color(1, 0.95, 0.8), 1)
+	t.set_stylebox("pressed", "MenuTab", open)
+	t.set_stylebox("hover_pressed", "MenuTab", open)
+	t.set_stylebox("disabled", "MenuTab", _box(Color(0.04, 0.06, 0.1, 0.5), 4, 8, Color(1, 1, 1, 0.06), 1))
+	t.set_stylebox("focus", "MenuTab", StyleBoxEmpty.new())
+	for state in ["font_pressed_color", "font_hover_pressed_color"]:
+		t.set_color(state, "MenuTab", INK)
+	t.set_color("font_disabled_color", "MenuTab", Color(TEXT, 0.42))
+	# Units on the roster grid stand on the floor without a box; the pointer and their tile show focus.
+	t.set_type_variation("UnitTile", "Button")
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+		t.set_stylebox(state, "UnitTile", StyleBoxEmpty.new())
 	_label_variation(t, "Title", 32, TEXT)
 	_label_variation(t, "Name", 30, TEXT)
 	_label_variation(t, "Heading", 16, Color(GOLD, 0.75))
-	_label_variation(t, "Small", 16, MUTED)
+	_label_variation(t, "Small", 16, Color("bbc7da"))
 	t.set_constant("separation", "VBoxContainer", 6)
 	t.set_constant("separation", "HBoxContainer", 10)
 	return t
@@ -64,11 +88,9 @@ static func _box(bg: Color, radius: int, margin: int, border := Color.TRANSPAREN
 	return s
 
 
-## The page frame: a full-screen background and a centered column at most MAX_WIDTH wide.
+## The page frame: the backdrop and a centered column at most MAX_WIDTH wide.
 static func page(parent: Control) -> VBoxContainer:
-	var bg := ColorRect.new()
-	bg.color = BG
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := Backdrop.new()
 	parent.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
@@ -309,3 +331,167 @@ class Figure:
 		draw_rect(Rect2(feet + Vector2(-34, -150) * zoom, Vector2(68, 92) * zoom), shade)
 		draw_rect(Rect2(feet + Vector2(-26, -58) * zoom, Vector2(20, 58) * zoom), shade)
 		draw_rect(Rect2(feet + Vector2(6, -58) * zoom, Vector2(20, 58) * zoom), shade)
+
+
+## Keep the spacing of the inlaid map under the roster independent of the aspect ratio.
+class Backdrop:
+	extends ColorRect
+
+	func _init() -> void:
+		color = BG
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://src/party/party_backdrop.gdshader")
+		material = m
+		resized.connect(func() -> void: m.set_shader_parameter("rect_size", size))
+
+
+## The floating pointer: a steel gauntlet with a gold cuff, pointing right with its fingertip on
+## `target`. It glides to each new target and bobs while it waits. follow() picks the control to
+## point at; `offset` places the fingertip relative to that control's top left corner.
+class Pointer:
+	extends Control
+	const TIP := Vector2(63, 17)  # fingertip in drawing units
+	const BOB := 7.0  # pixels of back-and-forth
+	const OUTLINE := Color(0.06, 0.07, 0.11)
+	const STEEL := Color(0.78, 0.82, 0.9)
+	const LIGHT := Color(0.96, 0.97, 1.0)
+	const SHADE := Color(0.55, 0.6, 0.7)
+	const BRASS := Color(1.0, 0.8, 0.36)
+	const BRASS_DARK := Color(0.72, 0.5, 0.2)
+	var target_control: Control
+	var offset := Vector2.ZERO
+	var _time := 0.0
+	var _start := Vector2.ZERO
+	var _glide := 1.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2(70, 46)
+
+	## A layout change snaps to the new position. Player input glides from the current one.
+	func follow(control: Control, at: Vector2, snap: bool = false) -> void:
+		_start = global_position
+		_glide = 1.0 if snap or not is_instance_valid(target_control) else 0.0
+		target_control = control
+		offset = at
+		visible = control != null
+
+	func _process(delta: float) -> void:
+		if not is_instance_valid(target_control) or not is_visible_in_tree():
+			return
+		_time += delta
+		_glide = minf(1.0, _glide + delta / 0.16)
+		var end := target_control.global_position + offset - TIP
+		var bob := Vector2.LEFT * (0.5 - 0.5 * cos(_time * TAU / 0.9)) * BOB
+		global_position = _start.lerp(end + bob, ease(_glide, 0.3))
+
+	func _draw() -> void:
+		_shape(Vector2(2, 3), Color(0, 0, 0, 0.35), Color.TRANSPARENT)
+		_shape(Vector2.ZERO, STEEL, OUTLINE)
+
+	func _shape(at: Vector2, fill: Color, line: Color) -> void:
+		var shadow := line.a == 0.0
+		for finger: Rect2 in [Rect2(37.5, 31.5, 7.5, 6), Rect2(38, 26, 9, 6), Rect2(38, 20.5, 10, 6)]:
+			_part(_rounded(Rect2(finger.position + at, finger.size), 2.6), fill.darkened(0.1) if not shadow else fill, line)
+		_part(_points([[13, 13], [33, 11], [39, 13], [41, 17], [41, 33], [37, 38], [13, 36]], at), fill, line)
+		_part(_points([[37, 12], [48, 12], [48, 21], [37, 21]], at), fill, line)
+		_part(_points([[47, 12.5], [56, 13], [56, 20.5], [47, 20.5]], at), fill, line)
+		_part(_points([[55, 13.5], [60, 14], [63, 16.5], [63, 17.5], [60, 20], [55, 20.5]], at), fill, line)
+		_part(_points([[2, 8], [14, 12], [14, 36], [2, 40]], at), BRASS if not shadow else fill, line)
+		if shadow:
+			return
+		for x: float in [21.0, 29.0]:
+			draw_line(Vector2(x, 12.8) + at, Vector2(x, 36.2) + at, SHADE, 1.6, true)
+		draw_line(Vector2(15.5, 14.2) + at, Vector2(32.5, 12.6) + at, LIGHT, 2.0, true)
+		draw_line(Vector2(38.5, 13.6) + at, Vector2(61, 15.2) + at, LIGHT, 1.6, true)
+		draw_line(Vector2(8, 10.5) + at, Vector2(8, 37.5) + at, BRASS_DARK, 2.0, true)
+		draw_circle(Vector2(5, 14) + at, 1.4, BRASS_DARK)
+		draw_circle(Vector2(5, 34) + at, 1.4, BRASS_DARK)
+
+	func _part(points: PackedVector2Array, fill: Color, line: Color) -> void:
+		draw_colored_polygon(points, fill)
+		if line.a > 0.0:
+			var closed := points.duplicate()
+			closed.append(points[0])
+			draw_polyline(closed, line, 2.0, true)
+
+	static func _points(pairs: Array, at: Vector2) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		for p: Array in pairs:
+			out.append(Vector2(p[0], p[1]) + at)
+		return out
+
+	static func _rounded(r: Rect2, radius: float) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		var corners := [r.position + Vector2(r.size.x - radius, radius), r.end - Vector2(radius, radius), Vector2(r.position.x + radius, r.end.y - radius), r.position + Vector2(radius, radius)]
+		for i in 4:
+			for step in 4:
+				var angle := -PI * 0.5 + (i + step / 3.0) * PI * 0.5
+				out.append(corners[i] + Vector2(cos(angle), sin(angle)) * radius)
+		return out
+
+
+## A small five-pointed star: the special character mark on roster tiles.
+class Star:
+	extends Control
+	var color := Color.WHITE
+
+	func _init(c: Color, px: int = 16) -> void:
+		color = c
+		custom_minimum_size = Vector2(px, px)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_PASS
+
+	func _draw() -> void:
+		var points := PackedVector2Array()
+		var r := size.x * 0.5
+		for i in 10:
+			var angle := -PI * 0.5 + i * PI / 5.0
+			points.append(size * 0.5 + Vector2(cos(angle), sin(angle)) * (r if i % 2 == 0 else r * 0.45))
+		draw_colored_polygon(points, color)
+
+
+## Group the digits of a nonnegative balance, for example 1,234,567.
+static func thousands(n: int) -> String:
+	var digits := str(n)
+	var out := ""
+	while digits.length() > 3:
+		out = "," + digits.right(3) + out
+		digits = digits.left(digits.length() - 3)
+	return digits + out
+
+
+## The party's purse icons: a coin for GP and a quest pennant for QP.
+class Icon:
+	extends Control
+	const RIM := Color(0.6, 0.4, 0.12)
+	const COIN := Color(1.0, 0.8, 0.32)
+	const PENNANT := Color(0.86, 0.33, 0.36)
+	const POLE := Color(0.76, 0.62, 0.38)
+	var kind := ""
+
+	func _init(icon: String, px: int = 22) -> void:
+		kind = icon
+		custom_minimum_size = Vector2(px, px)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := size.x * 0.5
+		if kind == "gp":
+			draw_circle(c, r, RIM)
+			draw_circle(c, r * 0.82, COIN)
+			draw_arc(c, r * 0.6, 0, TAU, 24, RIM, 1.2, true)
+			_diamond(c, r * 0.3, RIM)
+			draw_arc(c, r * 0.7, PI * 1.08, PI * 1.5, 8, Color(1, 1, 1, 0.6), 1.4, true)
+			return
+		var s := size
+		draw_line(Vector2(s.x * 0.2, s.y * 0.06), Vector2(s.x * 0.2, s.y * 0.96), POLE, 2.0, true)
+		draw_colored_polygon(PackedVector2Array([Vector2(s.x * 0.24, s.y * 0.1), Vector2(s.x * 0.94, s.y * 0.1),
+				Vector2(s.x * 0.72, s.y * 0.33), Vector2(s.x * 0.94, s.y * 0.56), Vector2(s.x * 0.24, s.y * 0.56)]), PENNANT)
+		_diamond(Vector2(s.x * 0.47, s.y * 0.33), s.x * 0.11, COIN)
+
+	func _diamond(at: Vector2, radius: float, color: Color) -> void:
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -radius), at + Vector2(radius, 0), at + Vector2(0, radius), at + Vector2(-radius, 0)]), color)

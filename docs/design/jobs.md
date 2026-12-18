@@ -1,6 +1,6 @@
 # Jobs and Job Assignment
 
-Party members change jobs on the Job Assignment page: Party → **Change Job**. Open it straight away with `scripts/play.sh jobs`. Winning battles earns Job Points (JP) in the job a member fought as. JP raise that job's level, and job levels unlock new jobs.
+On the **Units** tab, open a member and choose **Change Job** to enter Job Assignment. Open it straight away with `scripts/play.sh jobs`. Winning battles earns Job Points (JP) in the job a member fought as. JP raise that job's level, and job levels unlock new jobs.
 
 ![Job Assignment](../screenshots/jobs.png)
 
@@ -49,7 +49,7 @@ Debug builds (the editor and debug exports) open in **dev view**: every job is l
 - Assigning takes effect at once. Gear the new job can't use goes back to the stash with the reason (a Glory piece needs a Squire; Squires can't wield shields). General gear stays on.
 - Abilities come from the current job's level in it. Switching back restores that job's level and skills.
 - Guests (Odran) are story-locked: their Change Job is greyed out.
-- Saves are version 4: each member stores `jobs: {"job_id": {"level", "jp"}}`. Versions 1 to 3 still load.
+- Since version 4, each member stores `jobs: {"job_id": {"level", "jp"}}`. Version 5 adds GP and Quest Points (QP) for the whole party. Versions 1 to 3 still load.
 
 ## Controls
 

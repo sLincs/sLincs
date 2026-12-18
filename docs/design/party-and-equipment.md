@@ -1,12 +1,12 @@
 # Party and equipment screens
 
-Between battles the player manages the roster and changes gear. Open both screens with `scripts/play.sh party`, or open `game/scenes/party.tscn` in the editor and press F6. They load the opening roster (the four Squires) and the opening battle's stash. Add `--sample` for the dev sample stash or `--no-stash` for an empty one.
+Between battles the player manages the roster and changes gear. Open both screens with `scripts/play.sh party`, or open `game/scenes/party.tscn` in the editor and press F6. They load the opening roster (the four Squires) and the opening battle's stash. Add `--sample` for the dev stash with 1,250 GP and 3 QP or `--no-stash` to clear the stash.
 
 ![Party screen](../screenshots/party.png)
 
 ![Equipment screen](../screenshots/equipment.png)
 
-Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_screen.gd`, `equip_screen.gd`, `items_screen.gd`, shared look in `menu_style.gd`), starting stash in `game/battles/opening_ambush.json`, sets in `game/data/equipment_sets.json`, sample stash in `game/dev/sample_party.json`. Tests: `game/tests/test_party.gd` (rules) and `game/tests/test_party_screen.gd` (screens, keys, preview). The Items screen has its own page: `docs/design/items.md`.
+Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_screen.gd`, `equip_screen.gd`, `job_screen.gd`, `items_screen.gd`, shared look in `menu_style.gd` and `party_backdrop.gdshader`), starting stash in `game/battles/opening_ambush.json`, sets in `game/data/equipment_sets.json`, sample stash in `game/dev/sample_party.json`. Tests: `game/tests/test_party.gd` (rules) and `game/tests/test_party_screen.gd` (screens, keys, preview). [Inventory](items.md) covers item filters, uses and discarding.
 
 ## Rules
 
@@ -21,13 +21,17 @@ Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_s
 - **Comparison.** Before anything is worn, the screen shows each stat before and after, with the change.
 - **Perishing.** A member who perishes leaves the roster for good. The gear they wore goes with them and doesn't return to the stash.
 - **Recovery.** HP and MP aren't kept between battles. Victory restores every survivor, so the roster always shows full HP and MP.
-- **Saving.** `Party.to_dict()` and `Party.from_dict()` round-trip through JSON (version 4, with a level and JP for each job). Versions 1 to 3 load their one job level. Versions 1 and 2 load Elixir Potions as Magic Potions of the same size and count. Version 1 uses character level for job level to preserve unlocks. Loading rejects unknown IDs, invalid levels, mismatched gear, bad counts and newer versions before changing the party. No save slots or files exist yet.
+- **GP and Quest Points (QP)** belong to the whole party. The opening battle defaults to zero for both. Start files can set `gp` and `qp` independently to nonnegative whole numbers. There are no rewards or purchases using them yet.
+- **Saving.** `Party.to_dict()` and `Party.from_dict()` round-trip through JSON. Version 5 stores `gp` and `qp` alongside the roster and stash. Versions 1 to 4 start both at zero. Version 4 introduced separate levels and JP per job. Versions 1 to 3 load their one job level. Versions 1 and 2 load Elixir Potions as Magic Potions of the same size and count. Version 1 uses character level for job level to preserve unlocks. Loading rejects unknown IDs, invalid levels, mismatched gear, bad counts and newer versions before changing the party. No save slots or files exist yet.
 
-## Party screen
+## Party menu
 
-- Roster: chat face, name, job, level, HP and MP bars with numbers, and SPECIAL or GUEST badges. Supplies below it lists each potion and throwing item and its count.
-- Detail: the full-body sprite for the worn gear, face, stats, the ten slots with rarity-colored names, and learned abilities only, passives included. The detail panel shows job level. Chemists list Item under Command at job level 3 and Throw Item at 6.
-- Actions: **Equip**, **Change Job** for Job Assignment (see `docs/design/jobs.md`), and **Items** for the whole stash (filters, uses, discarding; see `docs/design/items.md`). Equip and Change Job are greyed out for a guest. Focusing a greyed action shows why.
+The header keeps GP, QP and the unit and stash counts visible when switching tabs.
+
+- **Units** shows each member wearing their gear. A floating gauntlet and gold tile mark the selection. The card below shows the portrait, badges, character and job levels, JP, HP, MP and stats. Select a unit to inspect gear, stats and learned abilities, including passives. Chemists see Item under Command at job level 3 and Throw Item at 6. **Equip** and **Change Job** open equipment and [Job Assignment](jobs.md). Guests see both disabled with a reason.
+- **Inventory** opens the shared stash. Switching away cancels a pending discard. Coming back restores the filter and item, or the nearest row if the item has left the stash. `scripts/play.sh items` opens this tab directly.
+- **Chronicle** is disabled until story progression is available.
+- **Options** uses the battle pause menu’s settings editor. Apply saves preferences and Cancel discards edits. Changes stay in the draft while switching tabs. Open directly with `scripts/play.sh party --options`.
 
 ## Equipment screen
 
@@ -44,7 +48,9 @@ The preview, the party screen and the battle all draw through `CharacterArt.dres
 
 ## Controls
 
-Arrows, D-pad or left stick choose. Enter, Space or gamepad A selects. Esc, gamepad B or right-click backs out one step. Q/E, PageUp/PageDown or LB/RB switch members. Hovering with the mouse moves the selection, so mouse and keys always agree. The project Input Map adds A and B to `ui_accept` and `ui_cancel` and defines `menu_prev` and `menu_next`. The pause menu shares these defaults. In battle the player can choose an input device and remap actions in Settings.
+Click a tab or press Tab/Shift+Tab or RT/LT to cycle through available tabs. The Units tab remembers the selected member and whether their details were open. Equipment and Job Assignment take over the screen until you back out.
+
+Arrows, D-pad or left stick choose. Hover to select with the mouse. Enter, Space or gamepad A opens the selection. Esc, gamepad B or right-click backs out one step. Q/E, PageUp/PageDown or LB/RB switch members, inventory filters or settings pages. The Input Map defines `tab_prev`, `tab_next`, `menu_prev` and `menu_next`. Battle bindings can be changed independently in Options.
 
 Base layout 1600 × 900. It is checked at 1280 × 720, 1280 × 800 and 2560 × 1080. Wider screens keep a centered column at most 1720 wide.
 

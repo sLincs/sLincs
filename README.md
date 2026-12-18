@@ -8,7 +8,7 @@ An original tactical RPG in the style of classic isometric tactics games, with a
 
 - **Playable opening battle** (`game/`, Godot 4.8): four Lv 1 squires ambushed by goblins on a forest road, with dialogue, friendly fire, knockout countdowns and a Lv 50 White Knight ally. Move, act, rotate (Q/E), zoom, enemy AI, win and lose.
 - **[Pause](docs/screenshots/pause.png) and [Settings](docs/screenshots/settings.png)** let you check party HP, choose keyboard and mouse or a PC controller, rebind actions and adjust gameplay, display and sound.
-- **Party and equipment screens** (`scripts/play.sh party`): the roster with faces, levels, HP and MP, then gear with a before-and-after stat comparison and a live preview drawn from the gear being tried. Keyboard, mouse and gamepad. See `docs/design/party-and-equipment.md`.
+- **[Party menu](docs/design/party-and-equipment.md)** (`scripts/play.sh party`) shows a grid of units, the selected unit’s card and the party’s GP and Quest Points (QP). Open a unit to compare gear and preview the new look. Inventory and Options share the tab bar. Chronicle is reserved for story progress.
 - **[Job Assignment](docs/design/jobs.md)** (`scripts/play.sh jobs`): change jobs from the party screen. Squire, Chemist and Priest are open from the start. Job levels unlock the Wizard, Knight and White Knight, and a job one requirement away shows greyed out. Victories earn JP in the job fought as. Debug builds list every job.
 - **[Items](docs/design/items.md)** (`scripts/play.sh items`). Filter the stash and drop, empty or destroy items. Chemists learn Item at job level 3 and Throw Item at 6. Potions splash adjacent tiles and have fixed strengths. Healing and revival skills and items damage undead units, as do Rejuvenation potions. Units that perish leave loot gems. Battles can also award chests, hidden tiles and victory spoils.
 - **Tactics tab in the Godot editor**, built for this game:
@@ -43,7 +43,8 @@ scripts/test.sh                  # all checks (run before committing)
 scripts/play.sh                  # play the opening battle
 scripts/play.sh broken_causeway  # play a map as a plain skirmish
 scripts/play.sh party            # party and equipment screens (opening stash; --sample for the dev sample)
-scripts/play.sh items            # the Items screen
+scripts/play.sh items            # Inventory tab of the party menu
+scripts/play.sh party --options  # Options tab of the party menu
 scripts/play.sh jobs             # Job Assignment (debug builds: F2 player view, - / = job level)
 scripts/play.sh --battle=res://dev/chemist.json  # practice both commands and every potion size
 scripts/format-data.sh           # tidy JSON after hand edits
@@ -54,6 +55,7 @@ scripts/format-data.sh           # tidy JSON after hand edits
 - Press **P** or **Start**, or click **Pause**, even during dialogue, movement or an enemy turn. **Esc** backs out of an open battle choice first. Otherwise it pauses.
 - Keyboard and mouse are the default. Click a command or tile, or use the arrow keys and **Enter**. **Backspace** cancels a choice or skips the current dialogue sequence. **Q/E** rotate the camera. The wheel or **= / −** zoom.
 - Choose **Settings → Controls → Controller** for a connected PC gamepad. Use the D-pad or left stick, **A** to confirm, **B** to go back or skip dialogue, **LB/RB** to rotate and **Y/X** to zoom. Disconnecting the pad restores keyboard and mouse until it reconnects.
+- In the party menu, **Tab** and **Shift+Tab** or **RT/LT** switch tabs. Use the arrows or D-pad to select a unit, **Enter/A** to open their details and **Esc/B** to go back. **Q/E** or **LB/RB** cycle units, inventory filters or settings pages.
 - In Settings, **Q/E** or **LB/RB** switch tabs. Choose a binding and press its replacement. An occupied input swaps the two actions. **Esc** or right-click cancels capture. Pause menus keep their standard controls so you can always repair a binding.
 - **Apply settings** saves preferences under `user://settings.json` with a backup. **Cancel** discards edits. Restarting or quitting asks for confirmation and loses battle progress. Spectator mode (`--watch`) keeps its separate **Space** pause.
 
@@ -67,7 +69,7 @@ scripts/format-data.sh           # tidy JSON after hand edits
 - Battle rules and AI: `game/src/core/battle_state.gd`, `game/src/core/battle_ai.gd`.
 - Battle flow and visuals: `game/src/battle/battle.gd`.
 - Job tree, unlocks and JP: `game/data/jobs.json` (`assignable`, `requirements`) and `game/src/core/jobs.gd`.
-- Party roster, shared stash and equip rules: `game/src/core/party.gd`. Item uses and filters: `game/src/core/items.gd`. Loot rolls: `game/src/core/loot.gd`. Party, equipment and Items screens: `game/src/party/`.
+- Party roster, GP, QP, shared stash and equip rules: `game/src/core/party.gd`. Item uses and filters: `game/src/core/items.gd`. Loot rolls: `game/src/core/loot.gd`. Party tabs, equipment and Job Assignment: `game/src/party/`.
 
 The characters, jobs and maps included now are placeholders to replace.
 

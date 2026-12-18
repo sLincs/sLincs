@@ -1,6 +1,6 @@
 # Items
 
-The party shares one stash. Open it from **Party → Items** or with `scripts/play.sh items`. For a practice battle with a job level 6 Chemist and all four potion sizes, run `scripts/play.sh --battle=res://dev/chemist.json`. The opening battle keeps its original roster and supplies.
+The party shares one stash. Open the **Inventory** tab in the party menu or with `scripts/play.sh items`. For a practice battle with a job level 6 Chemist and all four potion sizes, run `scripts/play.sh --battle=res://dev/chemist.json`. The opening battle keeps its original roster and supplies.
 
 ![Magic Potion in the shared stash](../screenshots/items.png)
 
@@ -43,12 +43,12 @@ A job with `undead` set or the `undead` battle effect makes a unit undead.
 - A thrown weapon uses the thrower’s ATK with its own ATK in place of the worn weapon’s. Throw Item has a 5% miss chance. Dodge and block are each 10% from the front and lower from the side and back.
 - Each item’s `discard` sets the action for removing loose copies. Gear and throwing items use Drop, potions use Empty, and Fire Flask uses Destroy. Grandfather’s Sword is marked `keep`, which prevents discarding or throwing it.
 
-## Items screen
+## Inventory tab
 
 - Filter by All, Potions, Head, Necklace, Chest, Belt, Gloves, Ring, Legs, Boots, Weapons or Shields. Each tab counts distinct items.
 - Each row shows the name in its rarity color, available actions and quantity. Details include bonuses, potion strength and the commands used in battle.
 - Drop, Empty and Destroy ask whether to remove one copy or the entire stack. Cancel leaves the stash unchanged.
-- Q/E, PageUp/PageDown or LB/RB change filters. Up and down choose an item. Enter or A starts the discard. Esc, B or right-click backs out one step.
+- Tab and Shift+Tab or RT/LT switch party tabs. Returning to Inventory restores the filter and selected item. Q/E, PageUp/PageDown or LB/RB change filters. Up and down choose an item. Enter or A starts the discard. Esc, B or right-click backs out one step.
 
 ## Pickups and victory spoils
 

@@ -1,7 +1,9 @@
 {
   "label": "Dev sample stash",
-  "note": "Extra gear for testing comparisons, Squire restrictions and the Items screen.",
+  "note": "Sample gear, supplies, GP and Quest Points for testing the party menu.",
   "party": ["lincs", "imani", "pip", "lys"],
+  "gp": 1250,
+  "qp": 3,
   "inventory": {
     "iron_blade": 1,
     "oak_staff": 1,
