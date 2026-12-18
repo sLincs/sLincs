@@ -53,8 +53,13 @@ var base := {}  # stats before equipment, for refresh_stats()
 
 
 static func from_data(db: GameData, unit_id: String, instance_id: String = "") -> BattleUnit:
+	return from_record(db, db.get_record("units", unit_id), unit_id, instance_id)
+
+
+## A unit from a record shaped like data/units.json, such as a party member's current job, level
+## and gear (Party.unit_record). Stats grow with level, then gear adds flat bonuses.
+static func from_record(db: GameData, rec: Dictionary, unit_id: String, instance_id: String = "") -> BattleUnit:
 	var u := BattleUnit.new()
-	var rec := db.get_record("units", unit_id)
 	var job_rec := db.get_record("jobs", str(rec.get("job", "")))
 	u.data_id = unit_id
 	u.id = instance_id if instance_id != "" else unit_id

@@ -6,7 +6,7 @@ Each file under `frames/` is a Godot SpriteFrames resource for one character and
 
 - Direction sheets use 160 × 224 cells, anchored at (80, 220). Columns run S, SE, E, NE, N, NW, W, SW. S faces the viewer. The three western angles mirror the eastern ones, including asymmetric accessories.
 - `atlas/sprites.png` contains standing designs. `atlas/portraits.png` and `atlas/bubbles.png` contain neutral, joyful and worried dialogue faces, one row group each for the uniform and level 1 looks.
-- `party.json` indexes the art, frame resources and starter items. `CharacterArt` (`src/shared/character_art.gd`) reads it for the preview and for battles, which draw these walks and chat-bubble faces in place of the stand-in capsules. Art never changes gameplay data.
+- `party.json` indexes the art, frame resources and starter items. `CharacterArt` (`src/shared/character_art.gd`) reads it for the preview, for battles, which draw these walks and chat-bubble faces in place of the stand-in capsules, and for the party and equipment screens, which draw the standing frame and portrait faces for the gear being tried. Art never changes gameplay data.
 
 ## Equipment and identity
 

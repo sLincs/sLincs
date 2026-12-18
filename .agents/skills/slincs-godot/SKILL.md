@@ -9,6 +9,7 @@ Locate the checkout by `game/project.godot`, `scripts/GODOT_VERSION` and `game/a
 ## Choose the owner of the change
 
 - Pure grid rules, movement, charge time, combat and unit construction live in `game/src/core/`. Keep them deterministic, independent of scene nodes and covered by tests. Pass a seeded RandomNumberGenerator when randomness is part of the task.
+- The party and equipment screens in `game/src/party/` (code-built, styled by `MenuStyle`) read `Party` in `game/src/core/party.gd`, which owns the roster, shared stash, equip checks, derived stats and save data. `scripts/play.sh party` opens them with the dev sample stash from `game/dev/`.
 - The battle controller and HUD in `game/src/battle/` own input, presentation and turn flow. Terrain shared by the game and editor lives in `game/src/shared/map_builder.gd`; `character_art.gd` there picks each unit's walk and dialogue face from its gear.
 - Game Data reads gameplay tables in `game/data/`. Maps live in `game/maps/`. Story battles (party, scripted damage, dialogue) live in `game/battles/`. The Squires tab and battle sprites read a separate art manifest, `game/art/squires/party.json`. Check the requested screen before choosing a file.
 - The editor extension lives in `game/addons/tactics_tools/`. Use typed GDScript, tabs and the surrounding code-built UI patterns. Reserve `@tool` for code that runs in the editor.
@@ -16,7 +17,7 @@ Locate the checkout by `game/project.godot`, `scripts/GODOT_VERSION` and `game/a
 ## Load the matching skill
 
 - Turn order, movement, facing, height, damage, knockouts, battle events, AI → `slincs-battle-rules`
-- Jobs, abilities, items, units, new schema fields → `slincs-game-data`
+- Jobs, abilities, items, units, new schema fields, party roster and equip rules → `slincs-game-data`
 - Battle maps, terrain, spawns → `slincs-map-design`
 - Tactics editor tabs → `slincs-editor-tools`
 - Character looks, outfits, portraits → `slincs-character-art`

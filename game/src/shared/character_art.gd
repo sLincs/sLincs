@@ -15,6 +15,7 @@ const MANIFEST := ROOT + "party.json"
 
 var characters := {}  # unit_id -> manifest entry
 var outfits := {}  # outfit key -> Array of item ids
+var _accents := {}  # rarity name ("Rare") -> "#RRGGBB" from rarity_accents
 var _atlases := {}
 var _textures := {}  # atlas name -> Texture2D, loaded on first use
 
@@ -25,6 +26,7 @@ static func load_manifest(path: String = MANIFEST) -> CharacterArt:
 	if not data is Dictionary:
 		return art
 	art.outfits = data.get("outfits", {})
+	art._accents = data.get("rarity_accents", {})
 	art._atlases = data.get("atlases", {})
 	for c: Variant in data.get("characters", []):
 		if c is Dictionary and c.has("unit_id"):
@@ -51,6 +53,34 @@ func outfit_index(unit_id: String, worn: PackedStringArray) -> int:
 			best = i
 			best_size = items.size()
 	return best
+
+
+## An outfit's name for menus: "Level 1 Unarmed" for lincs-level-1-unarmed. Empty without art.
+func outfit_title(unit_id: String, outfit: int) -> String:
+	var keys: Array = characters.get(unit_id, {}).get("outfits", [])
+	if outfit < 0 or outfit >= keys.size():
+		return ""
+	return str(keys[outfit]).trim_prefix(unit_id + "-").replace("-", " ").capitalize()
+
+
+## Worn items the drawn outfit leaves out, because nobody has drawn that gear combination yet.
+## Every worn item for a unit without art.
+func undrawn(unit_id: String, worn: PackedStringArray) -> PackedStringArray:
+	var drawn: Array = []
+	var outfit := outfit_index(unit_id, worn)
+	if outfit >= 0:
+		drawn = outfits.get(str(characters[unit_id].outfits[outfit]), [])
+	var out := PackedStringArray()
+	for item_id in worn:
+		if not item_id in drawn:
+			out.append(item_id)
+	return out
+
+
+## The shared accent for an item rarity ("rare" or "Rare") from the manifest's rarity_accents:
+## trim in the art, names and pips in menus. Common is transparent (no accent).
+func rarity_accent(rarity: String) -> Color:
+	return Color.from_string(str(_accents.get(rarity.capitalize(), "")), Color.TRANSPARENT)
 
 
 ## The walk for an outfit: clips "S", "SE" ... "SW", boots at (80, 220) of each 160 x 224 cell.

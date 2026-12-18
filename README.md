@@ -7,6 +7,7 @@ An original tactical RPG in the style of classic isometric tactics games, with a
 ## What's in the box
 
 - **Playable opening battle** (`game/`, Godot 4.8): four Lv 1 squires ambushed by goblins on a forest road, with dialogue, friendly fire, knockout countdowns and a Lv 50 White Knight ally. Move, act, rotate (Q/E), zoom, enemy AI, win and lose.
+- **Party and equipment screens** (`scripts/play.sh party`): the roster with faces, levels, HP and MP, then gear with a before-and-after stat comparison and a live preview drawn from the gear being tried. Keyboard, mouse and gamepad. See `docs/design/party-and-equipment.md`.
 - **Tactics tab in the Godot editor**, built for this game:
   - **Map Editor:** paint heights, terrain and spawns on a grid, with a live 3D preview, undo, validation and one-click **Playtest**.
   - **Game Data:** forms for jobs, abilities, items, units and terrain, with dropdowns for references and validation across all data and maps.
@@ -38,6 +39,7 @@ Useful options:
 scripts/test.sh                  # all checks (run before committing)
 scripts/play.sh                  # play the opening battle
 scripts/play.sh broken_causeway  # play a map as a plain skirmish
+scripts/play.sh party            # party and equipment screens (dev sample stash)
 scripts/format-data.sh           # tidy JSON after hand edits
 ```
 
@@ -50,13 +52,14 @@ scripts/format-data.sh           # tidy JSON after hand edits
 - Turn order: `game/src/core/turn_queue.gd`.
 - Battle rules and AI: `game/src/core/battle_state.gd`, `game/src/core/battle_ai.gd`.
 - Battle flow and visuals: `game/src/battle/battle.gd`.
+- Party roster, shared stash and equip rules: `game/src/core/party.gd`. Party and equipment screens: `game/src/party/`.
 
 The characters, jobs and maps included now are placeholders to replace.
 
 ## Suggested next steps
 
 1. Character sprites (billboarded, 4 directions) to replace the capsules.
-2. Job progression and equipment screens.
+2. Job progression (the equipment screen exists; Change Job waits for it).
 3. Story scenes outside battle (battle dialogue already lives in `game/battles/`).
-4. World map, party management, save and load.
+4. World map, save and load (the party already round-trips through JSON), and battles that field the party.
 5. Status effects and area abilities (hit chance and critical hits exist in battle rules).

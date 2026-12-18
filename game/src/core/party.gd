@@ -1,0 +1,415 @@
+@tool
+class_name Party
+extends RefCounted
+## The player's roster and shared stash between battles, with the equip rules. Plain data with no
+## nodes: the party and equipment screens read it and send intents (equip, unequip). to_dict() and
+## from_dict() keep it ready for a save system.
+##
+## Members join from data/units.json with their starting job, level and gear, then keep their own.
+## Stats come from BattleUnit.from_record, so the screens show the numbers a battle uses. Guests
+## (AI-controlled allies such as Odran) join with story-locked gear. A member who perishes leaves
+## for good with the gear they wore. HP and MP aren't kept between battles: victory restores
+## every survivor.
+##
+## Start files (such as res://dev/sample_party.json) use the battle-file keys: "party" (unit ids in
+## roster order) and "inventory" ({"item_id": count}), plus an optional "label" and "note".
+
+const VERSION := 1  # bump when to_dict() changes in a way older code can't read
+const MAX_LEVEL := 99
+## Gear slots in screen order. Consumables live only in the stash.
+const GEAR_SLOTS: PackedStringArray = ["weapon", "shield", "head", "armor", "hands", "feet", "accessory"]
+## Derived numbers, in screen order. Gear changes only BattleUnit.STATS (atk to spd).
+const STATS: PackedStringArray = ["hp", "mp", "atk", "def", "mag", "res", "spd", "move", "jump"]
+
+
+## One member's state between battles.
+class Member:
+	extends RefCounted
+	var unit_id := ""  # key in data/units.json: name, team, special and ai_controlled come from there
+	var job := ""
+	var level := 1
+	var gear: Dictionary[String, String] = {}  # slot -> item id; empty slots are absent
+	var gear_locked := false  # story-locked: the player can't change this member's gear
+
+	## Worn item ids in slot order, the way battles and CharacterArt read them.
+	func equipment() -> PackedStringArray:
+		return Party.ordered(gear)
+
+
+var members: Array[Member] = []
+var inventory: Dictionary[String, int] = {}  # the shared stash: item id -> count
+
+
+## A new party: units join in roster order with their starting gear; `stash` ({"item_id": count})
+## fills the shared inventory.
+static func create(db: GameData, roster: PackedStringArray, stash: Dictionary = {}) -> Party:
+	var p := Party.new()
+	for unit_id in roster:
+		p.join(db, unit_id)
+	for item_id: Variant in stash:
+		p.add_item(str(item_id), int(stash[item_id]))
+	return p
+
+
+## A party from a start file (see the header). Null if it is missing or invalid.
+static func load_start(db: GameData, path: String) -> Party:
+	var def: Variant = JsonUtil.load_file(path)
+	var errors := validate_start(db, def)
+	for e in errors:
+		push_error("%s: %s" % [path, e])
+	if not errors.is_empty():
+		return null
+	return create(db, PackedStringArray(def.get("party", [])), def.get("inventory", {}))
+
+
+static func validate_start(db: GameData, def: Variant) -> PackedStringArray:
+	if not def is Dictionary:
+		return PackedStringArray(["expected an object with party and inventory"])
+	var errors := PackedStringArray()
+	var roster: Variant = def.get("party")
+	if not roster is Array or roster.is_empty():
+		errors.append("party: expected a list of unit ids")
+	else:
+		var seen := {}
+		for unit_id: Variant in roster:
+			var rec := db.get_record("units", str(unit_id))
+			if rec.is_empty():
+				errors.append("party: unknown unit '%s'" % unit_id)
+				continue
+			if seen.has(str(unit_id)):
+				errors.append("party: %s is listed twice" % unit_id)
+			seen[str(unit_id)] = true
+			for problem in loadout_problems(db, rec.get("equipment", []), int(rec.get("level", 1))):
+				errors.append("party: %s starts with %s" % [unit_id, problem])
+	errors.append_array(_inventory_problems(db, def.get("inventory", {})))
+	return errors
+
+
+## A unit from data/units.json joins with its starting job, level and gear. AI-controlled allies
+## join as guests with story-locked gear. Someone already in the party isn't added twice.
+func join(db: GameData, unit_id: String) -> Member:
+	if member(unit_id) != null:
+		return member(unit_id)
+	var rec := db.get_record("units", unit_id)
+	var m := Member.new()
+	m.unit_id = unit_id
+	m.job = str(rec.get("job", ""))
+	m.level = clampi(int(rec.get("level", 1)), 1, MAX_LEVEL)
+	for item_id: Variant in rec.get("equipment", []):
+		var slot := slot_of(db, str(item_id))
+		if slot in GEAR_SLOTS and not m.gear.has(slot):
+			m.gear[slot] = str(item_id)
+	m.gear_locked = is_guest(db, unit_id)
+	members.append(m)
+	return m
+
+
+func member(unit_id: String) -> Member:
+	for m in members:
+		if m.unit_id == unit_id:
+			return m
+	return null
+
+
+## A member perished: gone for good, and the gear they wore goes with them instead of back to the
+## stash. Returns the lost item ids.
+func perish(unit_id: String) -> PackedStringArray:
+	var m := member(unit_id)
+	if m == null:
+		return PackedStringArray()
+	members.erase(m)
+	return m.equipment()
+
+
+static func display_name(db: GameData, m: Member) -> String:
+	return str(db.get_record("units", m.unit_id).get("name", m.unit_id))
+
+
+## An AI-controlled ally: always played by the AI, shown in the roster as a guest.
+static func is_guest(db: GameData, unit_id: String) -> bool:
+	return bool(db.get_record("units", unit_id).get("ai_controlled", false))
+
+
+# --- stash -----------------------------------------------------------------
+
+func owned(item_id: String) -> int:
+	return inventory.get(item_id, 0)
+
+
+func add_item(item_id: String, count: int = 1) -> void:
+	if count > 0:
+		inventory[item_id] = owned(item_id) + count
+
+
+## Takes copies out of the stash. False, and nothing taken, when there aren't enough.
+func take_item(item_id: String, count: int = 1) -> bool:
+	if count < 1 or owned(item_id) < count:
+		return false
+	if owned(item_id) == count:
+		inventory.erase(item_id)
+	else:
+		inventory[item_id] -= count
+	return true
+
+
+# --- equipment -------------------------------------------------------------
+
+static func slot_of(db: GameData, item_id: String) -> String:
+	return str(db.get_record("items", item_id).get("slot", ""))
+
+
+## Worn item ids in slot order.
+static func ordered(gear: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for slot in GEAR_SLOTS:
+		if gear.has(slot):
+			out.append(str(gear[slot]))
+	return out
+
+
+## Why m can't put item_id in slot, or "" when it can. Only items in the stash count.
+func equip_problem(db: GameData, m: Member, slot: String, item_id: String) -> String:
+	var item := db.get_record("items", item_id)
+	if m.gear_locked:
+		return "%s's gear is story-locked." % display_name(db, m)
+	if item.is_empty() or not slot in GEAR_SLOTS:
+		return "Unknown item or slot."
+	if str(item.get("slot", "")) == "consumable":
+		return "Consumables can't be worn."
+	if str(item.get("slot", "")) != slot:
+		return "Goes in the %s slot." % item.get("slot", "")
+	if owned(item_id) < 1:
+		return "Not in the stash."
+	if int(item.get("level", 1)) > m.level:
+		return "Requires Lv %d." % int(item.get("level", 1))
+	return ""
+
+
+## Puts an owned item in slot. Whatever the slot held goes back to the stash. False when
+## equip_problem() has a reason.
+func equip(db: GameData, m: Member, slot: String, item_id: String) -> bool:
+	if equip_problem(db, m, slot, item_id) != "":
+		return false
+	take_item(item_id)
+	if m.gear.has(slot):
+		add_item(m.gear[slot])
+	m.gear[slot] = item_id
+	return true
+
+
+## Takes off what slot holds and returns it to the stash. False for an empty or story-locked slot.
+func unequip(m: Member, slot: String) -> bool:
+	if m.gear_locked or not m.gear.has(slot):
+		return false
+	add_item(m.gear[slot])
+	m.gear.erase(slot)
+	return true
+
+
+## Owned items that fit slot, best first: [{"id", "count", "enabled", "reason"}]. Menus list only
+## what the party owns. Items m can't wear yet stay listed, disabled, with the reason.
+func slot_options(db: GameData, m: Member, slot: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for item_id in inventory:
+		if slot_of(db, item_id) == slot and owned(item_id) > 0:
+			var reason := equip_problem(db, m, slot, item_id)
+			out.append({"id": item_id, "count": owned(item_id), "enabled": reason == "", "reason": reason})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _lists_before(db, a, b))
+	return out
+
+
+## Wearable first, then higher level, rarer, and by name.
+static func _lists_before(db: GameData, a: Dictionary, b: Dictionary) -> bool:
+	if a.enabled != b.enabled:
+		return a.enabled
+	var ia := db.get_record("items", a.id)
+	var ib := db.get_record("items", b.id)
+	if int(ia.get("level", 1)) != int(ib.get("level", 1)):
+		return int(ia.get("level", 1)) > int(ib.get("level", 1))
+	if rarity_rank(ia) != rarity_rank(ib):
+		return rarity_rank(ia) > rarity_rank(ib)
+	if str(ia.get("name", "")) != str(ib.get("name", "")):
+		return str(ia.get("name", "")) < str(ib.get("name", ""))
+	return str(a.id) < str(b.id)
+
+
+## 0 for Common up to 4 for Legendary.
+static func rarity_rank(item: Dictionary) -> int:
+	return maxi(0, Array(GameData.ENUMS.items.rarity).find(str(item.get("rarity", "common"))))
+
+
+## Problems with worn items at a level: unknown or unwearable items, two items in one slot, or an
+## item above the level. Empty means the loadout is valid.
+static func loadout_problems(db: GameData, equipment: Array, level: int) -> PackedStringArray:
+	var problems := PackedStringArray()
+	var taken := {}
+	for value: Variant in equipment:
+		var item_id := str(value)
+		var item := db.get_record("items", item_id)
+		var slot := str(item.get("slot", ""))
+		if item.is_empty():
+			problems.append("unknown item '%s'" % item_id)
+		elif not slot in GEAR_SLOTS:
+			problems.append("%s, which can't be worn" % item_id)
+		elif taken.has(slot):
+			problems.append("%s and %s in one %s slot" % [taken[slot], item_id, slot])
+		elif int(item.get("level", 1)) > level:
+			problems.append("%s, which needs Lv %d" % [item_id, int(item.get("level", 1))])
+		else:
+			taken[slot] = item_id
+	return problems
+
+
+# --- derived numbers -------------------------------------------------------
+
+## The record a battle would build m from: data/units.json with m's job, level and gear.
+## `equipment` (an Array or PackedStringArray of item ids) replaces the worn gear for a what-if.
+func unit_record(db: GameData, m: Member, equipment: Variant = null) -> Dictionary:
+	var rec := db.get_record("units", m.unit_id).duplicate(true)
+	rec["job"] = m.job
+	rec["level"] = m.level
+	rec["equipment"] = Array(m.equipment() if equipment == null else equipment)
+	return rec
+
+
+## m as a battle would field it, at full HP and MP: stats, learned skills and gear.
+func battle_unit(db: GameData, m: Member, equipment: Variant = null) -> BattleUnit:
+	return BattleUnit.from_record(db, unit_record(db, m, equipment), m.unit_id)
+
+
+## {stat: value} over STATS. HP and MP are the maximums.
+func stats(db: GameData, m: Member, equipment: Variant = null) -> Dictionary:
+	var u := battle_unit(db, m, equipment)
+	var out := {"hp": u.max_hp, "mp": u.max_mp}
+	for s in BattleUnit.STATS:
+		out[s] = int(u.get(s))
+	out["move"] = u.move
+	out["jump"] = u.jump
+	return out
+
+
+## The worn items if slot held item_id instead ("" leaves the slot empty).
+func equipment_with(m: Member, slot: String, item_id: String) -> PackedStringArray:
+	var gear := m.gear.duplicate()
+	if item_id == "":
+		gear.erase(slot)
+	else:
+		gear[slot] = item_id
+	return ordered(gear)
+
+
+## What putting item_id in slot ("" takes it off) would do, for the screen to show before the
+## player commits: {"before": stats, "after": stats, "change": {stat: after - before}}.
+func compare(db: GameData, m: Member, slot: String, item_id: String) -> Dictionary:
+	var before := stats(db, m)
+	var after := stats(db, m, equipment_with(m, slot, item_id))
+	var change := {}
+	for s in STATS:
+		change[s] = int(after[s]) - int(before[s])
+	return {"before": before, "after": after, "change": change}
+
+
+# --- saving ----------------------------------------------------------------
+
+func to_dict() -> Dictionary:
+	var list := []
+	for m in members:
+		var gear := {}
+		for slot in GEAR_SLOTS:
+			if m.gear.has(slot):
+				gear[slot] = m.gear[slot]
+		list.append({"unit": m.unit_id, "job": m.job, "level": m.level, "gear": gear, "gear_locked": m.gear_locked})
+	var stash := {}
+	for item_id in inventory:
+		stash[item_id] = inventory[item_id]
+	return {"version": VERSION, "members": list, "inventory": stash}
+
+
+## A party from to_dict() output, often parsed back from JSON. Null when validate_dict() finds
+## problems, so a bad save never half-loads.
+static func from_dict(db: GameData, data: Variant) -> Party:
+	if not validate_dict(db, data).is_empty():
+		return null
+	var p := Party.new()
+	for e: Dictionary in data.members:
+		var m := Member.new()
+		m.unit_id = str(e.unit)
+		m.job = str(e.job)
+		m.level = int(e.level)
+		for slot in GEAR_SLOTS:
+			if e.gear.has(slot):
+				m.gear[slot] = str(e.gear[slot])
+		m.gear_locked = e.gear_locked
+		p.members.append(m)
+	for item_id: Variant in data.inventory:
+		p.inventory[str(item_id)] = int(data.inventory[item_id])
+	return p
+
+
+## Why data can't load as a party: types, known ids, levels 1 to MAX_LEVEL, gear in the right slot
+## and level, and a version this game can read. Empty means from_dict() accepts it.
+static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
+	if not data is Dictionary:
+		return PackedStringArray(["party data must be an object"])
+	var errors := PackedStringArray()
+	var version: Variant = data.get("version")
+	if not _is_whole(version) or int(version) < 1:
+		errors.append("version: expected a whole number")
+	elif int(version) > VERSION:
+		errors.append("version %d is newer than this game reads (%d)" % [int(version), VERSION])
+	var list: Variant = data.get("members")
+	if not list is Array:
+		errors.append("members: expected a list")
+		list = []
+	var seen := {}
+	for i in list.size():
+		var e: Variant = list[i]
+		var where := "members[%d]" % i
+		if not e is Dictionary:
+			errors.append(where + ": expected an object")
+			continue
+		var unit_id := str(e.get("unit", ""))
+		if db.get_record("units", unit_id).is_empty():
+			errors.append("%s.unit: unknown unit '%s'" % [where, unit_id])
+		elif seen.has(unit_id):
+			errors.append("%s.unit: %s is listed twice" % [where, unit_id])
+		seen[unit_id] = true
+		if db.get_record("jobs", str(e.get("job", ""))).is_empty():
+			errors.append("%s.job: unknown job '%s'" % [where, e.get("job", "")])
+		var level: Variant = e.get("level")
+		var level_ok := _is_whole(level) and int(level) >= 1 and int(level) <= MAX_LEVEL
+		if not level_ok:
+			errors.append("%s.level: expected a whole number from 1 to %d" % [where, MAX_LEVEL])
+		if not e.get("gear_locked") is bool:
+			errors.append("%s.gear_locked: expected true or false" % where)
+		var gear: Variant = e.get("gear")
+		if not gear is Dictionary:
+			errors.append("%s.gear: expected an object" % where)
+			continue
+		for slot: Variant in gear:
+			var item_id := str(gear[slot])
+			if not str(slot) in GEAR_SLOTS:
+				errors.append("%s.gear: unknown slot '%s'" % [where, slot])
+			elif slot_of(db, item_id) != str(slot):
+				errors.append("%s.gear.%s: '%s' doesn't go in this slot" % [where, slot, item_id])
+			elif level_ok and int(db.get_record("items", item_id).get("level", 1)) > int(level):
+				errors.append("%s.gear.%s: %s needs a higher level" % [where, slot, item_id])
+	errors.append_array(_inventory_problems(db, data.get("inventory")))
+	return errors
+
+
+static func _inventory_problems(db: GameData, inv: Variant) -> PackedStringArray:
+	if not inv is Dictionary:
+		return PackedStringArray(["inventory: expected an object of item counts"])
+	var errors := PackedStringArray()
+	for item_id: Variant in inv:
+		if db.get_record("items", str(item_id)).is_empty():
+			errors.append("inventory: unknown item '%s'" % item_id)
+		elif not _is_whole(inv[item_id]) or int(inv[item_id]) < 1:
+			errors.append("inventory.%s: expected a count of 1 or more" % item_id)
+	return errors
+
+
+## JSON numbers load as floats, so 3.0 counts as whole.
+static func _is_whole(v: Variant) -> bool:
+	return v is int or (v is float and is_finite(v) and v == floorf(v))
