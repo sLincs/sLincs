@@ -417,3 +417,23 @@ func test_opening_stash_is_inaccessible_to_squires() -> void:
 		check_eq(db.get_record("items", o.id).slot, "consumable")
 		check(o.label.ends_with("×99"), o.label)
 	check_eq(st.inventory.glory_helm, 1)
+
+
+func test_victory_gives_party_members_on_the_field_jp_in_their_job() -> void:
+	var st := make_state(["00000"])
+	place(st, "lincs", Vector2i(0, 0))
+	var imani := place(st, "imani", Vector2i(1, 0))
+	var pip := place(st, "pip", Vector2i(2, 0))
+	place(st, "odran", Vector2i(3, 0))
+	place(st, "goblin", Vector2i(4, 0)).knock_out()
+	imani.knock_out()
+	pip.state = BattleUnit.State.PERISHED
+	var summary := st.end_battle("victory")
+	check_eq(summary.jp.map(func(e: Dictionary) -> Array: return [e.unit, e.name, e.job, e.jp]),
+		[["lincs", "Lincs", "squire", Jobs.JP_PER_VICTORY], ["imani", "Imani", "squire", Jobs.JP_PER_VICTORY]],
+		"the fallen get back up and share it; the perished and AI guests don't")
+	var battle: GDScript = load("res://src/battle/battle.gd")
+	check_eq(battle.jp_line(st.db, summary.jp), "JP +100 · Squire: Lincs, Imani")
+	summary.jp[1].job = "chemist"
+	check_eq(battle.jp_line(st.db, summary.jp), "JP +100 · Squire: Lincs · Chemist: Imani")
+	check(st.end_battle("defeat").jp.is_empty(), "no JP for a defeat")

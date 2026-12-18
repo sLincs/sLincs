@@ -21,6 +21,8 @@ const SCHEMA := {
 		"move": 4, "jump": 2, "move_pattern": "free", "attack": "strike", "abilities": [],
 		"weapons": [], "shields": true,  # weapon classes the job wields (empty: any); shield use
 		"undead": false,  # healing and revival hurt this job (see Combat.effect_kind)
+		"assignable": false,  # in the job tree: party members can take it in Job Assignment
+		"requirements": {},  # {"job_id": job_level} it takes to unlock; none: a starting job (see Jobs)
 	},
 	"abilities": {
 		"name": "", "description": "", "kind": "physical", "target": "enemy", "menu": "skill",
@@ -228,6 +230,7 @@ func validate() -> PackedStringArray:
 					if not table(target).has(str(ref)):
 						errors.append("%s.%s: unknown %s id '%s'" % [where, field, target, ref])
 	_validate_sets(errors)
+	errors.append_array(Jobs.problems(self))
 	return errors
 
 

@@ -558,6 +558,8 @@ func _finish(result: String) -> void:
 		lines.append("Full HP and MP restored · Battle effects cleared")
 	if not summary.recovered.is_empty():
 		lines.append("Back on their feet: %s" % ", ".join(summary.recovered))
+	if not summary.jp.is_empty():
+		lines.append(jp_line(db, summary.jp))
 	if not summary.perished.is_empty():
 		lines.append("Lost for good: %s" % ", ".join(summary.perished))
 	if result == "defeat":
@@ -586,6 +588,19 @@ func _finish(result: String) -> void:
 
 
 # --- player turn -----------------------------------------------------------
+
+## "JP +100 · Squire: Lincs, Imani · Chemist: Pip" from BattleState.end_battle's "jp" entries.
+static func jp_line(data: GameData, entries: Array) -> String:
+	var by_job := {}
+	for e: Dictionary in entries:
+		var job := Jobs.job_name(data, str(e.job))
+		var names: Array = by_job.get_or_add(job, [])
+		names.append(str(e.name))
+	var parts := PackedStringArray(["JP +%d" % int(entries[0].jp)])
+	for job: String in by_job:
+		parts.append("%s: %s" % [job, ", ".join(PackedStringArray(by_job[job]))])
+	return " · ".join(parts)
+
 
 ## "Healing Potion ×2, Javelin" in the order first found.
 func _item_list(ids: PackedStringArray) -> String:

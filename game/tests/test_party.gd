@@ -165,11 +165,23 @@ func test_job_levels_survive_saves_and_legacy_members_keep_their_unlocks() -> vo
 	var loaded := Party.from_dict(db, JSON.parse_string(JSON.stringify(saved)))
 	var chemist := loaded.battle_unit(db, loaded.member("practice_chemist"))
 	check_eq([chemist.level, chemist.job_level, Array(chemist.skills)], [30, 3, ["item"]])
-	saved.members[0].erase("job_level")
-	check(Party.from_dict(db, saved) == null, "current saves require the job level")
-	saved.members[1].erase("job_level")
-	saved.version = 1
-	loaded = Party.from_dict(db, JSON.parse_string(JSON.stringify(saved)))
+	saved.members[0].erase("jobs")
+	check(Party.from_dict(db, saved) == null, "current saves require job progress")
+	var v2: Dictionary = saved.duplicate(true)
+	v2.members[0].job_level = 3
+	v2.members[1].job_level = 50
+	v2.members[1].erase("jobs")
+	for version in [3, 2]:
+		v2.version = version
+		loaded = Party.from_dict(db, JSON.parse_string(JSON.stringify(v2)))
+		check(loaded != null, "v%d loads" % version)
+		if loaded != null:
+			check_eq([loaded.member("practice_chemist").job_level, loaded.member("odran").job_level], [3, 50], "v%d kept one job level" % version)
+			check_eq(loaded.member("practice_chemist").job_levels, {"chemist": 3} as Dictionary[String, int])
+	v2.members[1].erase("job_level")
+	check(Party.from_dict(db, v2) == null, "v2 saves require the job level")
+	v2.version = 1
+	loaded = Party.from_dict(db, JSON.parse_string(JSON.stringify(v2)))
 	var knight := loaded.battle_unit(db, loaded.member("odran"))
 	check(knight.job_level == 50 and "verdict" in knight.skills, "v1 members learned skills at character level")
 
@@ -180,6 +192,9 @@ func test_legacy_elixirs_load_as_magic_potions_of_the_same_size() -> void:
 		"elixir_potion": 8, "large_elixir_potion": 4, "super_elixir_potion": 2, "huge_elixir_potion": 1,
 	}).to_dict()
 	check(Party.from_dict(db, saved) == null, "new saves require current item IDs")
+	for m: Dictionary in saved.members:
+		m.job_level = m.jobs[m.job].level
+		m.erase("jobs")
 	for version in [2, 1]:
 		saved.version = version
 		if version == 1:
@@ -209,7 +224,10 @@ func test_bad_saves_are_refused_with_reasons() -> void:
 		"listed twice": func(d: Dictionary) -> void: d.members[1].unit = "lincs",
 		"unknown job": func(d: Dictionary) -> void: d.members[0].job = "jester",
 		"from 1 to 99": func(d: Dictionary) -> void: d.members[0].level = 100,
-		"job_level": func(d: Dictionary) -> void: d.members[0].job_level = 2.5,
+		"jobs.squire.level": func(d: Dictionary) -> void: d.members[0].jobs.squire.level = 2.5,
+		"jobs.squire.jp": func(d: Dictionary) -> void: d.members[0].jobs.squire.jp = -1,
+		"jobs.jester: unknown job": func(d: Dictionary) -> void: d.members[0].jobs.jester = {"level": 2, "jp": 0},
+		"members[0].jobs: expected an object": func(d: Dictionary) -> void: d.members[0].jobs = [],
 		"doesn't go in this slot": func(d: Dictionary) -> void: d.members[0].gear.weapon = "cloth_tunic",
 		"unknown slot": func(d: Dictionary) -> void: d.members[0].gear.cape = "cloth_tunic",
 		"Requires Lv 46.": func(d: Dictionary) -> void: d.members[0].gear.head = "dawnsworn_helm",
@@ -363,3 +381,88 @@ func test_job_weapon_rules_come_from_the_job_table() -> void:
 	check("jobs.squire.weapons: 'sling'" in "\n".join(db.validate()))
 	db.get_record("abilities", "strike").weapon_class = "bow"
 	check("only a passive can grant a weapon class" in "\n".join(db.validate()))
+
+
+func test_change_job_follows_the_tree_and_keeps_every_job_level() -> void:
+	var db := GameData.load_all()
+	var p := Party.create(db, ["lincs", "odran"])
+	var lincs := p.member("lincs")
+	check_eq(Party.job_problem(db, lincs, "knight"), "Requires Squire Job Lv 5, Chemist Job Lv 5.")
+	check(not p.change_job(db, lincs, "knight"))
+	check_eq(Party.job_problem(db, lincs, "squire"), "Lincs is already a Squire.")
+	check_eq(Party.job_problem(db, lincs, "goblin"), "Unknown job.")
+	check_eq(Party.job_problem(db, p.member("odran"), "squire"), "Odran's job is story-locked.")
+	lincs.job_level = 5
+	check(p.change_job(db, lincs, "chemist"))
+	check_eq([lincs.job, lincs.job_level, lincs.level_in("squire")], ["chemist", 1, 5], "a new job starts at Job Lv 1")
+	check(p.battle_unit(db, lincs).skills.is_empty(), "a Lv 1 Chemist knows nothing yet")
+	lincs.job_level = 5
+	check(p.change_job(db, lincs, "knight"), "Squire 5 and Chemist 5 unlock the Knight")
+	check(p.change_job(db, lincs, "squire"))
+	check_eq(lincs.job_level, 5, "back to Squire at Lv 5")
+	check("two_handed" in p.battle_unit(db, lincs).skills)
+	check_eq(Party.job_problem(db, lincs, "white_knight", true), "", "developers skip the requirements")
+	check(p.change_job(db, lincs, "white_knight", true))
+	check_eq(Party.job_problem(db, p.member("odran"), "squire", true), "Odran's job is story-locked.", "but not story locks")
+
+
+func test_changing_jobs_returns_gear_the_new_job_cant_use() -> void:
+	var db := GameData.load_all()
+	var p := Party.load_start(db, "res://battles/opening_ambush.json")
+	var lys := p.member("lys")
+	check(p.equip(db, lys, "head", "glory_helm"))
+	var trial := Party.as_job(db, lys, "chemist")
+	check_eq(Party.gear_off_for(db, lys, "chemist"), [{"slot": "head", "item": "glory_helm", "reason": "Requires Squire."}] as Array[Dictionary])
+	check(lys.job == "squire" and lys.gear.head == "glory_helm", "a preview changes nothing")
+	check(p.change_job(db, lys, "chemist"))
+	check(not lys.gear.has("head") and p.owned("glory_helm") == 1, "the Squire set's helm went back to the stash")
+	check_eq(lys.gear.weapon, "practice_sword", "general gear stays on")
+	check_eq(p.stats(db, lys), p.stats(db, trial), "the preview matched")
+	check(p.equip(db, lys, "shield", "bronze_square_shield"), "Chemists carry shields")
+	check_eq(Party.gear_off_for(db, lys, "squire")[0].reason, "Squires can't wield shields.")
+	check(p.change_job(db, lys, "squire"))
+	check_eq(p.owned("bronze_square_shield"), 1)
+	check(Party.from_dict(db, p.to_dict()) != null, "the party still loads")
+
+
+func test_victories_earn_jp_in_the_job_fought_as() -> void:
+	var db := GameData.load_all()
+	var p := Party.create(db, ["lincs", "imani"])
+	var lincs := p.member("lincs")
+	check_eq(Party.earn_jp(lincs, "squire", 99), 0)
+	check_eq([lincs.job_level, lincs.jp_in("squire")], [1, 99])
+	check_eq(Party.earn_jp(lincs, "squire", 1), 1, "100 JP reach Job Lv 2")
+	check_eq([lincs.job_level, lincs.jp_in("squire")], [2, 0])
+	check_eq(Party.earn_jp(lincs, "squire", 700), 2, "200 and 300 more reach Lv 4, 200 banked")
+	check_eq([lincs.job_level, lincs.jp_in("squire")], [4, 200])
+	var won := p.award_jp([{"unit": "lincs", "job": "squire", "jp": 100}, {"unit": "imani", "job": "squire", "jp": 100},
+		{"unit": "odran", "job": "white_knight", "jp": 100}])
+	check_eq(won.map(func(w: Dictionary) -> Array: return [w.unit, w.job_level, w.gained]), [["lincs", 4, 0], ["imani", 2, 1]], "members only")
+	check_eq(lincs.jp_in("squire"), 300)
+	Party.earn_jp(lincs, "chemist", 300)
+	check_eq([lincs.level_in("chemist"), lincs.job, lincs.job_level], [3, "squire", 4], "JP goes to the job fought as")
+	lincs.set_job_level("squire", Party.MAX_LEVEL)
+	check_eq(Party.earn_jp(lincs, "squire", 10000), 0)
+	check_eq(lincs.jp_in("squire"), 0, "nothing to bank at the top level")
+
+
+func test_job_progress_round_trips_through_json() -> void:
+	var db := GameData.load_all()
+	var p := Party.create(db, ["lincs", "pip"])
+	var lincs := p.member("lincs")
+	lincs.job_level = 5
+	Party.earn_jp(lincs, "squire", 120)
+	check(p.change_job(db, lincs, "chemist"))
+	Party.earn_jp(lincs, "chemist", 50)
+	var saved := p.to_dict()
+	check_eq(saved.version, 4)
+	check_eq(saved.members[0].jobs, {"chemist": {"level": 1, "jp": 50}, "squire": {"level": 5, "jp": 120}})
+	check_eq(saved.members[1].jobs, {"squire": {"level": 1, "jp": 0}})
+	var text := JSON.stringify(saved)
+	var loaded := Party.from_dict(db, JSON.parse_string(text))
+	check(loaded != null, ", ".join(Party.validate_dict(db, JSON.parse_string(text))))
+	if loaded == null:
+		return
+	check_eq(JSON.stringify(loaded.to_dict()), text, "same data after a trip through JSON")
+	var back := loaded.member("lincs")
+	check_eq([back.job, back.job_level, back.level_in("squire"), back.jp_in("squire")], ["chemist", 1, 5, 120])

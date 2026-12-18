@@ -15,7 +15,7 @@ const BAD := Color(1.0, 0.52, 0.45)
 const GUEST := Color(0.5, 0.86, 0.86)
 const DEV := Color(1.0, 0.62, 0.32)
 const COMMON := Color(0.86, 0.86, 0.84)  # Common items have no accent
-const BAR_FILLS := {"HpBar": Color(0.4, 0.8, 0.45), "MpBar": Color(0.4, 0.62, 1.0)}
+const BAR_FILLS := {"HpBar": Color(0.4, 0.8, 0.45), "MpBar": Color(0.4, 0.62, 1.0), "JpBar": Color(0.9, 0.72, 0.3)}
 const MAX_WIDTH := 1720
 const MARGIN := 36
 
@@ -128,7 +128,7 @@ static func badge(text: String, color: Color) -> PanelContainer:
 	return p
 
 
-## "HP" with a bar and numbers. `variation`: "HpBar" or "MpBar".
+## "HP" with a bar and numbers. `variation`: "HpBar", "MpBar" or "JpBar".
 static func bar(caption: String, value: int, max_value: int, variation: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var cap := label(caption, "Small")

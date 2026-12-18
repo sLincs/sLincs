@@ -6,15 +6,16 @@ extends RefCounted
 ## from_dict() keep it ready for a save system.
 ##
 ## Members join from data/units.json with their starting job, level and gear, then keep their own.
-## Stats come from BattleUnit.from_record, so the screens show the numbers a battle uses. Guests
-## explicitly added to a roster have story-locked gear. A member who perishes leaves
-## for good with the gear they wore. HP and MP aren't kept between battles: victory restores
-## every survivor.
+## Each member keeps a level and JP for every job they have taken. Jobs (the job tree) decides
+## which jobs they can change to. Stats come from BattleUnit.from_record, so the screens show the
+## numbers a battle uses. Guests explicitly added to a roster have story-locked gear and jobs. A
+## member who perishes leaves for good with the gear they wore. HP and MP aren't kept between
+## battles: victory restores every survivor.
 ##
 ## Start files use the battle-file keys: "party" (unit ids in
 ## roster order) and "inventory" ({"item_id": count}), plus an optional "label" and "note".
 
-const VERSION := 3  # v2 added job level, v3 renamed the MP potions
+const VERSION := 4  # v2 added job level, v3 renamed the MP potions, v4 keeps a level and JP per job
 const LEGACY_POTIONS := {
 	"elixir_potion": "magic_potion",
 	"large_elixir_potion": "large_magic_potion",
@@ -35,13 +36,42 @@ class Member:
 	var unit_id := ""  # key in data/units.json: name, team, special and ai_controlled come from there
 	var job := ""
 	var level := 1
-	var job_level := 1
+	var job_levels: Dictionary[String, int] = {}  # job id -> job level; a job never taken is Lv 1
+	var jp: Dictionary[String, int] = {}  # job id -> JP banked toward that job's next level
 	var gear: Dictionary[String, String] = {}  # slot -> item id; empty slots are absent
-	var gear_locked := false  # story-locked: the player can't change this member's gear
+	var gear_locked := false  # story-locked: the player can't change this member's gear or job
+	## The current job's level, which unlocks that job's abilities.
+	var job_level: int:
+		get:
+			return level_in(job)
+		set(value):
+			job_levels[job] = value
+
+	func level_in(job_id: String) -> int:
+		return job_levels.get(job_id, 1)
+
+	func jp_in(job_id: String) -> int:
+		return jp.get(job_id, 0)
+
+	## Sets a job's level (1 to MAX_LEVEL) and clears its banked JP. For dev tools and story grants.
+	func set_job_level(job_id: String, value: int) -> void:
+		job_levels[job_id] = clampi(value, 1, Party.MAX_LEVEL)
+		jp.erase(job_id)
 
 	## Worn item ids in slot order, the way battles and CharacterArt read them.
 	func equipment() -> PackedStringArray:
 		return Party.ordered(gear)
+
+	func copy() -> Member:
+		var c := Member.new()
+		c.unit_id = unit_id
+		c.job = job
+		c.level = level
+		c.job_levels = job_levels.duplicate()
+		c.jp = jp.duplicate()
+		c.gear = gear.duplicate()
+		c.gear_locked = gear_locked
+		return c
 
 
 var members: Array[Member] = []
@@ -393,6 +423,85 @@ func compare(db: GameData, m: Member, slot: String, item_id: String) -> Dictiona
 	return {"before": before, "after": after, "change": change}
 
 
+# --- jobs ------------------------------------------------------------------
+
+## Why m can't become job_id, or "" when they can. `any_job` skips the job tree's requirements,
+## for developers; story locks still apply.
+static func job_problem(db: GameData, m: Member, job_id: String, any_job: bool = false) -> String:
+	if m.gear_locked:
+		return "%s's job is story-locked." % display_name(db, m)
+	if not Jobs.is_assignable(db, job_id):
+		return "Unknown job."
+	if job_id == m.job:
+		return "%s is already a %s." % [display_name(db, m), Jobs.job_name(db, job_id)]
+	var missing := Jobs.missing_text(db, job_id, m.job_levels)
+	if not any_job and missing != "":
+		return "Requires %s." % missing
+	return ""
+
+
+## Worn gear job_id can't use, which goes back to the stash on the change: [{"slot", "item",
+## "reason"}] in slot order. The usual wear rules apply at m's level in that job.
+static func gear_off_for(db: GameData, m: Member, job_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for slot in GEAR_SLOTS:
+		if m.gear.has(slot):
+			var reason := _wear_problem(db, m.gear[slot], job_id, m.level, m.level_in(job_id))
+			if reason != "":
+				out.append({"slot": slot, "item": m.gear[slot], "reason": reason})
+	return out
+
+
+## A copy of m as job_id would leave them, without the gear that job can't use. For previews.
+static func as_job(db: GameData, m: Member, job_id: String) -> Member:
+	var trial := m.copy()
+	for off in gear_off_for(db, m, job_id):
+		trial.gear.erase(off.slot)
+	trial.job = job_id
+	return trial
+
+
+## Makes job_id m's job, keeping every job's level and JP. Gear the new job can't use goes back to
+## the stash. False, and nothing changes, when job_problem() has a reason.
+func change_job(db: GameData, m: Member, job_id: String, any_job: bool = false) -> bool:
+	if job_problem(db, m, job_id, any_job) != "":
+		return false
+	for off in gear_off_for(db, m, job_id):
+		unequip(m, off.slot)
+	m.job = job_id
+	m.job_level = m.level_in(job_id)
+	return true
+
+
+## Banks JP in one of m's jobs and raises its level at each Jobs.jp_to_next threshold. Returns the
+## job levels gained.
+static func earn_jp(m: Member, job_id: String, amount: int) -> int:
+	var level := m.level_in(job_id)
+	var banked := m.jp_in(job_id) + maxi(0, amount)
+	var gained := 0
+	while level < MAX_LEVEL and banked >= Jobs.jp_to_next(level):
+		banked -= Jobs.jp_to_next(level)
+		level += 1
+		gained += 1
+	m.job_levels[job_id] = level
+	m.jp[job_id] = banked if level < MAX_LEVEL else 0
+	return gained
+
+
+## A won battle's JP (BattleState.end_battle "jp": [{"unit", "job", "jp"}]): each member still in
+## the party earns it in the job they fought as. Returns [{"unit", "job", "jp", "job_level",
+## "gained"}] for the members who earned it.
+func award_jp(entries: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e: Dictionary in entries:
+		var m := member(str(e.unit))
+		if m == null:
+			continue
+		var gained := earn_jp(m, str(e.job), int(e.jp))
+		out.append({"unit": m.unit_id, "job": str(e.job), "jp": int(e.jp), "job_level": m.level_in(str(e.job)), "gained": gained})
+	return out
+
+
 # --- saving ----------------------------------------------------------------
 
 func to_dict() -> Dictionary:
@@ -402,7 +511,12 @@ func to_dict() -> Dictionary:
 		for slot in GEAR_SLOTS:
 			if m.gear.has(slot):
 				gear[slot] = m.gear[slot]
-		list.append({"unit": m.unit_id, "job": m.job, "level": m.level, "job_level": m.job_level,
+		var jobs := {m.job: {}}
+		for job_id in m.job_levels:
+			jobs[job_id] = {}
+		for job_id: String in jobs:
+			jobs[job_id] = {"level": m.level_in(job_id), "jp": m.jp_in(job_id)}
+		list.append({"unit": m.unit_id, "job": m.job, "level": m.level, "jobs": jobs,
 			"gear": gear, "gear_locked": m.gear_locked})
 	var stash := {}
 	for item_id in inventory:
@@ -426,7 +540,13 @@ static func from_dict(db: GameData, data: Variant) -> Party:
 		m.unit_id = str(e.unit)
 		m.job = str(e.job)
 		m.level = int(e.level)
-		m.job_level = int(e.get("job_level", m.level))
+		if int(data.version) >= 4:
+			m.job_level = 1
+			for job_id: Variant in e.jobs:
+				m.job_levels[str(job_id)] = int(e.jobs[job_id].level)
+				m.jp[str(job_id)] = int(e.jobs[job_id].jp)
+		else:
+			m.job_level = int(e.get("job_level", m.level))
 		for slot in GEAR_SLOTS:
 			if e.gear.has(slot):
 				m.gear[slot] = str(e.gear[slot])
@@ -468,13 +588,21 @@ static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 		if db.get_record("jobs", str(e.get("job", ""))).is_empty():
 			errors.append("%s.job: unknown job '%s'" % [where, e.get("job", "")])
 		var level: Variant = e.get("level")
-		var level_ok := _is_whole(level) and int(level) >= 1 and int(level) <= MAX_LEVEL
+		var level_ok := _is_level(level)
 		if not level_ok:
 			errors.append("%s.level: expected a whole number from 1 to %d" % [where, MAX_LEVEL])
-		var job_level: Variant = e.get("job_level", level if version == 1 else null)
-		var job_level_ok := _is_whole(job_level) and int(job_level) >= 1 and int(job_level) <= MAX_LEVEL
-		if not job_level_ok:
-			errors.append("%s.job_level: expected a whole number from 1 to %d" % [where, MAX_LEVEL])
+		var job_level: Variant = 1
+		var job_level_ok := true
+		if version >= 4:
+			var jobs: Variant = e.get("jobs")
+			job_level_ok = _check_jobs(db, jobs, where, errors)
+			if job_level_ok:
+				job_level = jobs.get(str(e.get("job", "")), {"level": 1}).level
+		else:
+			job_level = e.get("job_level", level if version == 1 else null)
+			job_level_ok = _is_level(job_level)
+			if not job_level_ok:
+				errors.append("%s.job_level: expected a whole number from 1 to %d" % [where, MAX_LEVEL])
 		if not e.get("gear_locked") is bool:
 			errors.append("%s.gear_locked: expected true or false" % where)
 		var gear: Variant = e.get("gear")
@@ -493,6 +621,32 @@ static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 					errors.append("%s.gear.%s: %s: %s" % [where, slot, item_id, reason])
 	errors.append_array(_inventory_problems(db, data.get("inventory"), version))
 	return errors
+
+
+## Checks a v4 member's "jobs" ({"job_id": {"level", "jp"}}) and adds any problems to errors.
+## True when the levels are usable.
+static func _check_jobs(db: GameData, jobs: Variant, where: String, errors: PackedStringArray) -> bool:
+	if not jobs is Dictionary:
+		errors.append("%s.jobs: expected an object of job levels and JP" % where)
+		return false
+	var ok := true
+	for job_id: Variant in jobs:
+		var entry: Variant = jobs[job_id]
+		var at := "%s.jobs.%s" % [where, job_id]
+		if db.get_record("jobs", str(job_id)).is_empty():
+			errors.append("%s: unknown job '%s'" % [at, job_id])
+			ok = false
+		elif not entry is Dictionary or not _is_level(entry.get("level")):
+			errors.append("%s.level: expected a whole number from 1 to %d" % [at, MAX_LEVEL])
+			ok = false
+		elif not _is_whole(entry.get("jp")) or entry.jp < 0:
+			errors.append("%s.jp: expected a whole number from 0 up" % at)
+			ok = false
+	return ok
+
+
+static func _is_level(v: Variant) -> bool:
+	return _is_whole(v) and int(v) >= 1 and int(v) <= MAX_LEVEL
 
 
 static func _inventory_problems(db: GameData, inv: Variant, version: int = VERSION) -> PackedStringArray:

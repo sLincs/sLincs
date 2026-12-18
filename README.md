@@ -9,6 +9,7 @@ An original tactical RPG in the style of classic isometric tactics games, with a
 - **Playable opening battle** (`game/`, Godot 4.8): four Lv 1 squires ambushed by goblins on a forest road, with dialogue, friendly fire, knockout countdowns and a Lv 50 White Knight ally. Move, act, rotate (Q/E), zoom, enemy AI, win and lose.
 - **[Pause](docs/screenshots/pause.png) and [Settings](docs/screenshots/settings.png)** let you check party HP, choose keyboard and mouse or a PC controller, rebind actions and adjust gameplay, display and sound.
 - **Party and equipment screens** (`scripts/play.sh party`): the roster with faces, levels, HP and MP, then gear with a before-and-after stat comparison and a live preview drawn from the gear being tried. Keyboard, mouse and gamepad. See `docs/design/party-and-equipment.md`.
+- **[Job Assignment](docs/design/jobs.md)** (`scripts/play.sh jobs`): change jobs from the party screen. Squire, Chemist and Priest are open from the start. Job levels unlock the Wizard, Knight and White Knight, and a job one requirement away shows greyed out. Victories earn JP in the job fought as. Debug builds list every job.
 - **[Items](docs/design/items.md)** (`scripts/play.sh items`). Filter the stash and drop, empty or destroy items. Chemists learn Item at job level 3 and Throw Item at 6. Potions splash adjacent tiles and have fixed strengths. Healing and revival skills and items damage undead units, as do Rejuvenation potions. Units that perish leave loot gems. Battles can also award chests, hidden tiles and victory spoils.
 - **Tactics tab in the Godot editor**, built for this game:
   - **Map Editor:** paint heights, terrain and spawns on a grid, with a live 3D preview, undo, validation and one-click **Playtest**.
@@ -43,6 +44,7 @@ scripts/play.sh                  # play the opening battle
 scripts/play.sh broken_causeway  # play a map as a plain skirmish
 scripts/play.sh party            # party and equipment screens (opening stash; --sample for the dev sample)
 scripts/play.sh items            # the Items screen
+scripts/play.sh jobs             # Job Assignment (debug builds: F2 player view, - / = job level)
 scripts/play.sh --battle=res://dev/chemist.json  # practice both commands and every potion size
 scripts/format-data.sh           # tidy JSON after hand edits
 ```
@@ -64,6 +66,7 @@ scripts/format-data.sh           # tidy JSON after hand edits
 - Turn order: `game/src/core/turn_queue.gd`.
 - Battle rules and AI: `game/src/core/battle_state.gd`, `game/src/core/battle_ai.gd`.
 - Battle flow and visuals: `game/src/battle/battle.gd`.
+- Job tree, unlocks and JP: `game/data/jobs.json` (`assignable`, `requirements`) and `game/src/core/jobs.gd`.
 - Party roster, shared stash and equip rules: `game/src/core/party.gd`. Item uses and filters: `game/src/core/items.gd`. Loot rolls: `game/src/core/loot.gd`. Party, equipment and Items screens: `game/src/party/`.
 
 The characters, jobs and maps included now are placeholders to replace.
@@ -71,7 +74,7 @@ The characters, jobs and maps included now are placeholders to replace.
 ## Suggested next steps
 
 1. Character sprites (billboarded, 4 directions) to replace the capsules.
-2. Job progression (the equipment screen exists; Change Job waits for it).
+2. High-level jobs for the job tree, and job art for the Knight, Priest and Wizard.
 3. Story scenes outside battle (battle dialogue already lives in `game/battles/`).
 4. World map, save and load (the party already round-trips through JSON), and battles that field the party.
 5. Status effects and area abilities (hit chance and critical hits exist in battle rules).

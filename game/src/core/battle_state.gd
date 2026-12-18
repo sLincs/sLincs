@@ -709,10 +709,13 @@ func missing_objectives() -> PackedStringArray:
 
 
 ## Resolve the battle before the closing dialogue. Recovery never uses a turn or a skill. A
-## victory rolls each reward table once ("spoils"). "found" lists what the party picked up.
+## victory rolls each reward table once ("spoils") and gives every party member still on the field
+## JP in the job they fought as ("jp": [{"unit", "name", "job", "jp"}], for Party.award_jp). Guests
+## under AI control earn none. "found" lists what the party picked up.
 func end_battle(result: String) -> Dictionary:
 	var recovered := PackedStringArray()
 	var spoils := PackedStringArray()
+	var jp: Array[Dictionary] = []
 	if result == "victory":
 		for u in units:
 			if u.team != "player":
@@ -720,6 +723,8 @@ func end_battle(result: String) -> Dictionary:
 			if u.is_down():
 				recovered.append(u.display_name)
 			u.restore_after_victory(db)
+			if u.on_field() and not u.ai_controlled:
+				jp.append({"unit": u.data_id, "name": u.display_name, "job": u.job, "jp": Jobs.JP_PER_VICTORY})
 		for table_id in rewards:
 			var item := Loot.roll(db, table_id, loot_rng)
 			if item != "":
@@ -731,7 +736,7 @@ func end_battle(result: String) -> Dictionary:
 	return {
 		"result": result, "recovered": recovered, "perished": gone,
 		"lost_items": lost_items, "stolen": stolen, "flags": PackedStringArray(flags.keys()),
-		"found": found, "spoils": spoils,
+		"found": found, "spoils": spoils, "jp": jp,
 	}
 
 

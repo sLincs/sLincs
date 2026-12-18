@@ -10,7 +10,7 @@ Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_s
 
 ## Rules
 
-- **Roster.** Members join from `data/units.json` with their starting job, character level, job level and gear. Both levels run from 1 to 99. Character level governs stat growth and equipment requirements. Job level unlocks the current job’s abilities. Nobody joins twice.
+- **Roster.** Members join from `data/units.json` with their starting job, character level, job level and gear. Both levels run from 1 to 99. Character level governs stat growth and equipment requirements. Job level unlocks the current job’s abilities. Each member keeps a level and JP for every job they take (see `docs/design/jobs.md`). Nobody joins twice.
 - **Shared stash.** One inventory for the whole party: item id and count. Equipping takes the item out of the stash. Whatever the slot held goes back in.
 - **Equip checks.** Ten gear slots: Weapon, Shield, Head, Chest, Gloves, Legs, Boots, Necklace, Ring and Belt (ids `weapon`, `shield`, `head`, `armor`, `hands`, `legs`, `feet`, `amulet`, `ring`, `belt`). Greaves go on the Legs, boots on the feet. An item must be in the stash, go in that slot, have a level no higher than the wearer's and suit the wearer's job. Potions and throwing items can't be worn. A refusal changes nothing and gives the reason the screen shows.
 - **Job rules.** An item's `jobs` limits who can wear it; empty means general gear for every job. A job's `weapons` lists the weapon classes it wields (empty: any) and `shields` allows shields. A learned passive with a `weapon_class` adds a class. Squires wield daggers and long swords, never shields, and two-handed swords once they learn Two Handed! (job Lv 5).
@@ -21,13 +21,13 @@ Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_s
 - **Comparison.** Before anything is worn, the screen shows each stat before and after, with the change.
 - **Perishing.** A member who perishes leaves the roster for good. The gear they wore goes with them and doesn't return to the stash.
 - **Recovery.** HP and MP aren't kept between battles. Victory restores every survivor, so the roster always shows full HP and MP.
-- **Saving.** `Party.to_dict()` and `Party.from_dict()` round-trip through JSON (version 3). Versions 1 and 2 load Elixir Potions as Magic Potions of the same size and count. Version 1 uses character level for job level to preserve unlocks. Loading rejects unknown IDs, invalid levels, mismatched gear, bad counts and newer versions before changing the party. No save slots or files exist yet.
+- **Saving.** `Party.to_dict()` and `Party.from_dict()` round-trip through JSON (version 4, with a level and JP for each job). Versions 1 to 3 load their one job level. Versions 1 and 2 load Elixir Potions as Magic Potions of the same size and count. Version 1 uses character level for job level to preserve unlocks. Loading rejects unknown IDs, invalid levels, mismatched gear, bad counts and newer versions before changing the party. No save slots or files exist yet.
 
 ## Party screen
 
 - Roster: chat face, name, job, level, HP and MP bars with numbers, and SPECIAL or GUEST badges. Supplies below it lists each potion and throwing item and its count.
 - Detail: the full-body sprite for the worn gear, face, stats, the ten slots with rarity-colored names, and learned abilities only, passives included. The detail panel shows job level. Chemists list Item under Command at job level 3 and Throw Item at 6.
-- Actions: **Equip**, **Change Job** greyed out with "Job changes will require the right stats.", and **Items** for the whole stash (filters, uses, discarding; see `docs/design/items.md`). Job changes are a separate system. Equip is greyed out for a guest. Focusing a greyed action shows why.
+- Actions: **Equip**, **Change Job** for Job Assignment (see `docs/design/jobs.md`), and **Items** for the whole stash (filters, uses, discarding; see `docs/design/items.md`). Equip and Change Job are greyed out for a guest. Focusing a greyed action shows why.
 
 ## Equipment screen
 
@@ -50,7 +50,7 @@ Base layout 1600 × 900. It is checked at 1280 × 720, 1280 × 800 and 2560 × 1
 
 ## Owner decisions (December 2026)
 
-Odran stays out of the roster. General gear crosses jobs, and the owner sets per-item job limits while designing unique items. Level-locked items stay listed and greyed out. Grandfather's Sword can change hands. Gear art is layered: generic job pieces, plus unique art for complete Legendary sets. The reacting face is gone. Change Job stays greyed out until its own system exists.
+Odran stays out of the roster. General gear crosses jobs, and the owner sets per-item job limits while designing unique items. Level-locked items stay listed and greyed out. Grandfather's Sword can change hands. Gear art is layered: generic job pieces, plus unique art for complete Legendary sets. The reacting face is gone. Change Job opens Job Assignment (December 18).
 
 Still open:
 
@@ -60,4 +60,4 @@ Still open:
 
 ## Not built yet
 
-Battles still build units from `data/units.json`, so gear changed here doesn't carry into a battle yet, and losses, found items and spoils in battle don't carry back. Fielding the party from `Party` is the next step (`Party.unit_record` is the bridge). Also not built: save slots and files, EXP and level-ups, Change Job, Master White Knight, and status effects.
+Battles still build units from `data/units.json`, so gear changed here doesn't carry into a battle yet, and losses, found items, spoils and JP in battle don't carry back. Fielding the party from `Party` is the next step (`Party.unit_record` is the bridge). Also not built: save slots and files, EXP and character level-ups, Master White Knight, and status effects.

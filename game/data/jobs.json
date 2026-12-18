@@ -16,7 +16,9 @@
     "abilities": ["shield_bash"],
     "weapons": [],
     "shields": true,
-    "undead": false
+    "undead": false,
+    "assignable": false,
+    "requirements": {}
   },
   "ranger": {
     "name": "Ranger",
@@ -35,7 +37,9 @@
     "abilities": ["aimed_shot"],
     "weapons": [],
     "shields": true,
-    "undead": false
+    "undead": false,
+    "assignable": false,
+    "requirements": {}
   },
   "arcanist": {
     "name": "Arcanist",
@@ -54,7 +58,9 @@
     "abilities": ["ember", "frost_lance"],
     "weapons": [],
     "shields": true,
-    "undead": false
+    "undead": false,
+    "assignable": false,
+    "requirements": {}
   },
   "mender": {
     "name": "Mender",
@@ -73,7 +79,9 @@
     "abilities": ["mend"],
     "weapons": [],
     "shields": true,
-    "undead": false
+    "undead": false,
+    "assignable": false,
+    "requirements": {}
   },
   "skirmisher": {
     "name": "Skirmisher",
@@ -92,7 +100,9 @@
     "abilities": ["twin_cut"],
     "weapons": [],
     "shields": true,
-    "undead": false
+    "undead": false,
+    "assignable": false,
+    "requirements": {}
   },
   "beast": {
     "name": "Beast",
@@ -111,7 +121,9 @@
     "abilities": [],
     "weapons": [],
     "shields": true,
-    "undead": false
+    "undead": false,
+    "assignable": false,
+    "requirements": {}
   },
   "squire": {
     "name": "Squire",
@@ -130,7 +142,9 @@
     "abilities": ["two_handed"],
     "weapons": ["dagger", "long_sword"],
     "shields": false,
-    "undead": false
+    "undead": false,
+    "assignable": true,
+    "requirements": {}
   },
   "white_knight": {
     "name": "White Knight",
@@ -158,7 +172,9 @@
     ],
     "weapons": [],
     "shields": true,
-    "undead": false
+    "undead": false,
+    "assignable": true,
+    "requirements": {"priest": 6, "knight": 6, "chemist": 5, "squire": 5}
   },
   "goblin": {
     "name": "Goblin",
@@ -177,7 +193,9 @@
     "abilities": [],
     "weapons": [],
     "shields": true,
-    "undead": false
+    "undead": false,
+    "assignable": false,
+    "requirements": {}
   },
   "chemist": {
     "name": "Chemist",
@@ -196,6 +214,71 @@
     "abilities": ["item", "throw"],
     "weapons": [],
     "shields": true,
-    "undead": false
+    "undead": false,
+    "assignable": true,
+    "requirements": {}
+  },
+  "priest": {
+    "name": "Priest",
+    "description": "Heals allies with prayer. Frail up close.",
+    "hp": 32,
+    "mp": 28,
+    "atk": 4,
+    "def": 3,
+    "mag": 8,
+    "res": 8,
+    "spd": 7,
+    "move": 4,
+    "jump": 2,
+    "move_pattern": "free",
+    "attack": "strike",
+    "abilities": ["mend"],
+    "weapons": [],
+    "shields": true,
+    "undead": false,
+    "assignable": true,
+    "requirements": {}
+  },
+  "wizard": {
+    "name": "Wizard",
+    "description": "Hurls fire and ice from afar. Fragile.",
+    "hp": 30,
+    "mp": 30,
+    "atk": 3,
+    "def": 3,
+    "mag": 10,
+    "res": 7,
+    "spd": 6,
+    "move": 3,
+    "jump": 2,
+    "move_pattern": "free",
+    "attack": "strike",
+    "abilities": ["ember", "frost_lance"],
+    "weapons": [],
+    "shields": true,
+    "undead": false,
+    "assignable": true,
+    "requirements": {"squire": 3, "chemist": 3}
+  },
+  "knight": {
+    "name": "Knight",
+    "description": "Sword and shield on the front line. Guards allies and holds the line.",
+    "hp": 46,
+    "mp": 10,
+    "atk": 8,
+    "def": 8,
+    "mag": 3,
+    "res": 5,
+    "spd": 6,
+    "move": 4,
+    "jump": 2,
+    "move_pattern": "free",
+    "attack": "strike",
+    "abilities": ["shield_bash", "bulwark"],
+    "weapons": [],
+    "shields": true,
+    "undead": false,
+    "assignable": true,
+    "requirements": {"squire": 5, "chemist": 5}
   }
 }

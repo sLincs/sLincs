@@ -1,16 +1,18 @@
 class_name PartyScreen
 extends Control
 ## Party management between battles: the roster (face, name, job, level, HP and MP, special or
-## guest badge), a detail panel (stats, gear, learned abilities) and the way into Equip and Items.
-## Built in code like the battle HUD. It reads a Party and sends intents; Party holds the rules.
+## guest badge), a detail panel (stats, gear, learned abilities) and the way into Equip, Change Job
+## (Job Assignment) and Items. Built in code like the battle HUD. It reads a Party and sends
+## intents; Party holds the rules.
 ##
 ## Run alone with `scripts/play.sh party`, or open scenes/party.tscn and press F6: it loads the
 ## opening roster and shared inventory. --sample and --no-stash are for testing. --items (or
-## `scripts/play.sh items`) opens straight onto the Items screen.
+## `scripts/play.sh items`) opens straight onto the Items screen, --jobs (or `scripts/play.sh
+## jobs`) onto Job Assignment for the first member.
 ##
 ## Arrows, D-pad or left stick choose. Enter or A selects. Esc, B or right-click backs out one
-## step. Q/E, PageUp/PageDown or LB/RB change member. Actions the story hasn't unlocked, such as
-## Change Job, stay greyed out with the reason.
+## step. Q/E, PageUp/PageDown or LB/RB change member. Actions a member can't use, such as a
+## guest's Equip and Change Job, stay greyed out with the reason.
 
 signal closed
 
@@ -19,9 +21,9 @@ const SAMPLE := "res://dev/sample_party.json"
 const ACTIONS := {"equip": "Equip", "change_job": "Change Job", "items": "Items"}
 const ACTION_NOTES := {
 	"equip": "Change gear. Stats and looks update as you browse.",
+	"change_job": "Job Assignment: the jobs this member can take, what the others require, and their JP.",
 	"items": "The whole party's stash: filter it, see what each item does, and discard what you don't need.",
 }
-const JOB_LOCKED := "Job changes will require the right stats."
 const SPECIAL_NOTE := "Can't be swapped out. If a special character perishes, the game is over."
 const GUEST_NOTE := "Fights alongside the party under AI control. Gear is story-locked."
 
@@ -55,6 +57,7 @@ var _supplies := GridContainer.new()
 var _supplies_title := MenuStyle.heading("Supplies")
 var _equip: EquipScreen
 var _items: ItemsScreen
+var _jobs: JobScreen
 
 
 ## Call before adding the screen to the tree. Without it the screen loads the opening party.
@@ -80,6 +83,8 @@ func _ready() -> void:
 		_entries[0].grab_focus()
 	if standalone and "--items" in OS.get_cmdline_user_args():
 		open_items()
+	elif standalone and "--jobs" in OS.get_cmdline_user_args() and not party.members.is_empty():
+		open_jobs(0)
 
 
 func _load_start() -> void:
@@ -414,9 +419,9 @@ func _add_ability_row(menu: String, ability_id: String) -> void:
 func _action_problem(id: String, m: Party.Member) -> String:
 	if id == "equip":
 		return "%s's gear is story-locked." % Party.display_name(db, m) if m.gear_locked else ""
-	if id == "items":
-		return ""
-	return JOB_LOCKED
+	if id == "change_job":
+		return "%s's job is story-locked." % Party.display_name(db, m) if m.gear_locked else ""
+	return ""
 
 
 func _on_action_focus(focused: Variant) -> void:
@@ -454,6 +459,8 @@ func _focus_actions() -> void:
 func _act(id: String) -> void:
 	if id == "equip" and not party.members[_index].gear_locked:
 		open_equip(_index)
+	elif id == "change_job" and not party.members[_index].gear_locked:
+		open_jobs(_index)
 	elif id == "items":
 		open_items()
 
@@ -464,6 +471,14 @@ func open_equip(i: int) -> EquipScreen:
 	_home.visible = false
 	add_child(_equip)
 	return _equip
+
+
+func open_jobs(i: int) -> JobScreen:
+	_jobs = JobScreen.new().setup(db, art, party, i, banner)
+	_jobs.closed.connect(_on_jobs_closed)
+	_home.visible = false
+	add_child(_jobs)
+	return _jobs
 
 
 func open_items() -> ItemsScreen:
@@ -481,6 +496,16 @@ func _on_items_closed() -> void:
 	_home.visible = true
 	_refresh()
 	_actions[ACTIONS.keys().find("items")].grab_focus()
+
+
+func _on_jobs_closed(i: int) -> void:
+	_jobs.visible = false  # it is still handling the key that closed it; freed after this frame
+	_jobs.queue_free()
+	_jobs = null
+	_home.visible = true
+	_index = i
+	_refresh()
+	_actions[ACTIONS.keys().find("change_job")].grab_focus()
 
 
 func _on_equip_closed(i: int) -> void:
@@ -511,7 +536,7 @@ func _step(delta: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _equip != null or _items != null or not is_visible_in_tree():
+	if _equip != null or _items != null or _jobs != null or not is_visible_in_tree():
 		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -523,7 +548,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Right-click backs out from anywhere on the page, even over a button.
 func _input(event: InputEvent) -> void:
-	if _equip == null and _items == null and is_visible_in_tree() and event is InputEventMouseButton \
-			and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+	if _equip == null and _items == null and _jobs == null and is_visible_in_tree() \
+			and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		get_viewport().set_input_as_handled()
 		back()

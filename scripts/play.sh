@@ -5,6 +5,7 @@
 #   a battle name plays battles/<name>.json; otherwise maps/<name>.json as a plain skirmish
 #   party: the party and equipment screens with the opening roster and stash (--sample: dev sample, --no-stash: empty)
 #   items: the same, opened on the Items screen
+#   jobs: the same, opened on Job Assignment for the first member
 set -euo pipefail
 # shellcheck source=godot-env.sh
 . "$(dirname "$0")/godot-env.sh"
@@ -13,6 +14,9 @@ if [ "${1:-}" = party ]; then
 fi
 if [ "${1:-}" = items ]; then
   exec "$GODOT" --path . res://scenes/party.tscn -- --items "${@:2}"
+fi
+if [ "${1:-}" = jobs ]; then
+  exec "$GODOT" --path . res://scenes/party.tscn -- --jobs "${@:2}"
 fi
 if [ $# -gt 0 ] && [[ "$1" != --* ]]; then
   if [ -f "battles/$1.json" ]; then

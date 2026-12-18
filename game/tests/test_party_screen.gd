@@ -143,14 +143,16 @@ func test_unavailable_actions_are_greyed_with_the_reason() -> void:
 	var equip := screen._actions[0]
 	var change_job := screen._actions[1]
 	check(not equip.disabled, "Lincs can change gear")
-	check(change_job.disabled and change_job.get_meta("reason") == PartyScreen.JOB_LOCKED, "Change Job stays separate")
+	check(not change_job.disabled, "Lincs can change jobs")
 	screen._select(1)
 	check(equip.disabled, "a guest's gear is story-locked")
 	check_eq(equip.get_meta("reason"), "Odran's gear is story-locked.")
+	check(change_job.disabled, "so is a guest's job")
 	change_job.grab_focus()
-	check_eq(screen._reason.text, PartyScreen.JOB_LOCKED, "focusing a greyed action says why")
+	check_eq(screen._reason.text, "Odran's job is story-locked.", "focusing a greyed action says why")
 	screen._act("equip")
-	check(screen._equip == null, "no way into a guest's gear")
+	screen._act("change_job")
+	check(screen._equip == null and screen._jobs == null, "no way into a guest's gear or job")
 	screen.free()
 
 
