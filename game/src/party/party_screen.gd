@@ -5,8 +5,7 @@ extends Control
 ## code like the battle HUD. It reads a Party and sends intents; Party holds the rules.
 ##
 ## Run alone with `scripts/play.sh party`, or open scenes/party.tscn and press F6: it loads the
-## story roster with the dev sample stash (res://dev/sample_party.json). `-- --no-stash` shows the
-## story's empty stash instead.
+## opening roster and shared inventory. --sample and --no-stash are for testing.
 ##
 ## Arrows, D-pad or left stick choose. Enter or A selects. Esc, B or right-click backs out one
 ## step. Q/E, PageUp/PageDown or LB/RB change member. Actions the story hasn't unlocked, such as
@@ -14,10 +13,11 @@ extends Control
 
 signal closed
 
+const START := "res://battles/opening_ambush.json"
 const SAMPLE := "res://dev/sample_party.json"
 const ACTIONS := {"equip": "Equip", "change_job": "Change Job"}
 const ACTION_NOTES := {"equip": "Change gear. Stats and looks update as you browse."}
-const STORY_LOCKED := "Unlocks later in the story."
+const JOB_LOCKED := "Job changes will require the right stats."
 const SPECIAL_NOTE := "Can't be swapped out. If a special character perishes, the game is over."
 const GUEST_NOTE := "Fights alongside the party under AI control. Gear is story-locked."
 
@@ -34,7 +34,6 @@ var _entries: Array[Button] = []
 var _index := 0
 var _figure := MenuStyle.Figure.new()
 var _look := MenuStyle.label("", "Small")
-var _undrawn := MenuStyle.label("", "Small", MenuStyle.DEV)
 var _portrait := MenuStyle.Face.new(132)
 var _name := MenuStyle.label("", "Name")
 var _badges := HBoxContainer.new()
@@ -48,10 +47,12 @@ var _actions: Array[Button] = []
 var _reason := MenuStyle.label("", "Small")
 var _hints := MenuStyle.label("", "Small")
 var _stash := MenuStyle.label("", "Small")
+var _supplies := GridContainer.new()
+var _supplies_title := MenuStyle.heading("Supplies")
 var _equip: EquipScreen
 
 
-## Call before adding the screen to the tree. Without it the screen loads the dev sample.
+## Call before adding the screen to the tree. Without it the screen loads the opening party.
 func setup(data: GameData, character_art: CharacterArt, p: Party, banner_text: String = "", note: String = "") -> PartyScreen:
 	db = data
 	art = character_art
@@ -63,7 +64,7 @@ func setup(data: GameData, character_art: CharacterArt, p: Party, banner_text: S
 
 func _ready() -> void:
 	if party == null:
-		_load_sample()
+		_load_start()
 		closed.connect(get_tree().quit)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	theme = MenuStyle.make_theme()
@@ -73,19 +74,21 @@ func _ready() -> void:
 		_entries[0].grab_focus()
 
 
-func _load_sample() -> void:
+func _load_start() -> void:
 	db = GameData.load_all()
 	art = CharacterArt.load_manifest()
-	party = Party.load_start(db, SAMPLE)
+	var sample := "--sample" in OS.get_cmdline_user_args()
+	party = Party.load_start(db, SAMPLE if sample else START)
 	if party == null:
 		party = Party.new()
 		return
 	if "--no-stash" in OS.get_cmdline_user_args():
 		party.inventory.clear()
 		return
-	var def: Dictionary = JsonUtil.load_file(SAMPLE)
-	banner = str(def.get("label", "Dev sample"))
-	banner_note = str(def.get("note", ""))
+	if sample:
+		var def: Dictionary = JsonUtil.load_file(SAMPLE)
+		banner = str(def.get("label", "Dev sample"))
+		banner_note = str(def.get("note", ""))
 
 
 # --- layout ----------------------------------------------------------------
@@ -122,6 +125,11 @@ func _build() -> void:
 	_roster.size_flags_horizontal = SIZE_EXPAND_FILL
 	_roster.add_theme_constant_override("separation", 8)
 	scroll.add_child(_roster)
+	left.add_child(_supplies_title)
+	_supplies.columns = 4
+	_supplies.add_theme_constant_override("h_separation", 12)
+	_supplies.add_theme_constant_override("v_separation", 7)
+	left.add_child(_supplies)
 
 	var detail := MenuStyle.panel(body)
 	detail.get_parent().size_flags_horizontal = SIZE_EXPAND_FILL
@@ -138,10 +146,6 @@ func _build() -> void:
 	_look.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_look.custom_minimum_size.x = 270
 	stage.add_child(_look)
-	_undrawn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_undrawn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_undrawn.custom_minimum_size.x = 270
-	stage.add_child(_undrawn)
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -237,10 +241,7 @@ func _refresh() -> void:
 		b.focus_neighbor_left = ^"."
 		b.focus_neighbor_right = b.get_path_to(_actions[0])
 	_roster_title.text = "ROSTER · %d" % party.members.size()
-	var count := 0
-	for item_id in party.inventory:
-		count += party.inventory[item_id]
-	_stash.text = "Stash: %d item%s" % [count, "" if count == 1 else "s"]
+	_refresh_stash()
 	if party.members.is_empty():
 		_roster.add_child(MenuStyle.label("Nobody left in the party.", "", MenuStyle.MUTED))
 		for b in _actions:
@@ -249,12 +250,34 @@ func _refresh() -> void:
 	_select(clampi(_index, 0, party.members.size() - 1))
 
 
+func _refresh_stash() -> void:
+	MenuStyle.clear(_supplies)
+	var gear := 0
+	var supplies := 0
+	for id in party.inventory:
+		var item := db.get_record("items", id)
+		var count := party.owned(id)
+		if item.slot != "consumable":
+			gear += count
+			continue
+		supplies += count
+		var caption := MenuStyle.label(str(item.name).trim_suffix(" Potion"), "Small", MenuStyle.TEXT)
+		caption.size_flags_horizontal = SIZE_EXPAND_FILL
+		caption.tooltip_text = item.name
+		caption.mouse_filter = MOUSE_FILTER_PASS
+		_supplies.add_child(caption)
+		_supplies.add_child(MenuStyle.label("×%d" % count, "Small", MenuStyle.GOLD))
+	_supplies_title.visible = supplies > 0
+	_supplies.visible = supplies > 0
+	_stash.text = "Stash   ·   %d gear   ·   %d supplies" % [gear, supplies]
+
+
 func _entry(m: Party.Member) -> Button:
 	var u := party.battle_unit(db, m)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	var face := MenuStyle.Face.new(76)
-	face.show_face(_face_of(m), u.display_name)
+	face.show_face(art.dressed_face(art.dressed(db, m.unit_id, m.job, m.equipment()), "neutral", "portraits"), u.display_name)
 	row.add_child(face)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -289,10 +312,6 @@ func _tags(u: BattleUnit) -> Array[Control]:
 	return out
 
 
-func _face_of(m: Party.Member) -> Texture2D:
-	return art.face(m.unit_id, art.outfit_index(m.unit_id, m.equipment()), "neutral", "portraits")
-
-
 func _job_name(m: Party.Member) -> String:
 	return str(db.get_record("jobs", m.job).get("name", m.job))
 
@@ -311,13 +330,10 @@ func _select(i: int) -> void:
 func _show(m: Party.Member) -> void:
 	var u := party.battle_unit(db, m)
 	var worn := m.equipment()
-	var outfit := art.outfit_index(m.unit_id, worn)
-	_figure.show_frames(art.walk(m.unit_id, outfit), art.scale_of(m.unit_id))
-	var look := MenuStyle.look_lines(db, art, m.unit_id, worn)
-	_look.text = look[0]
-	_undrawn.text = look[1]
-	_undrawn.visible = look[1] != ""
-	_portrait.show_face(_face_of(m), u.display_name)
+	var look := art.dressed(db, m.unit_id, m.job, worn)
+	_figure.show_frames(look.frames, art.scale_of(m.unit_id))
+	_look.text = look.title
+	_portrait.show_face(art.dressed_face(look, "neutral", "portraits"), Party.display_name(db, m))
 	_name.text = u.display_name
 	MenuStyle.clear(_badges)
 	for tag in _tags(u):
@@ -346,7 +362,7 @@ func _show(m: Party.Member) -> void:
 
 	MenuStyle.clear(_abilities)
 	_add_ability_row("Attack", u.attack)
-	for menu in ["skill", "shield"]:
+	for menu in ["skill", "shield", "passive"]:
 		var learned := u.menu_abilities(db, menu)
 		for j in learned.size():
 			_add_ability_row(menu.capitalize() if j == 0 else "", learned[j])
@@ -378,7 +394,7 @@ func _add_ability_row(menu: String, ability_id: String) -> void:
 func _action_problem(id: String, m: Party.Member) -> String:
 	if id == "equip":
 		return "%s's gear is story-locked." % Party.display_name(db, m) if m.gear_locked else ""
-	return STORY_LOCKED
+	return JOB_LOCKED
 
 
 func _on_action_focus(focused: Variant) -> void:

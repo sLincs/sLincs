@@ -8,7 +8,7 @@ Original tactical RPG (working title). Godot 4.8 + GDScript. 3D height-grid batt
 
 ```
 game/                      Godot project. Open this folder in Godot.
-  data/*.json              Content tables: terrain, jobs, abilities, items, units
+  data/*.json              Content tables: terrain, jobs, abilities, items, equipment_sets, units
   maps/*.json              Battle maps. Edit with the Map Editor.
   battles/*.json           Story battles: map, party, scripted damage, dialogue events
   dev/*.json               Dev samples, never story content (the sample stash for the party screens)
@@ -33,7 +33,7 @@ omarchy/                   Workstation installer + Tactics Studio launcher
 - `scripts/test.sh` runs everything: import, tests, an AI-vs-AI battle on every map and battle file. It must pass before every commit.
 - `scripts/test.sh --only=pathfinder` runs just the matching tests.
 - `scripts/format-data.sh` reformats JSON after hand edits. Tests fail on unformatted data.
-- `scripts/play.sh [name]` runs `battles/<name>.json`, else `maps/<name>.json`. No name: the opening battle. `scripts/play.sh party` opens the party and equipment screens with the dev sample stash.
+- `scripts/play.sh [name]` runs `battles/<name>.json`, else `maps/<name>.json`. No name: the opening battle. `scripts/play.sh party` opens the party and equipment screens with the opening roster and stash (`--sample`: the dev sample stash).
 - No Godot on this machine (cloud sandbox)? Run `scripts/get-godot.sh` once. The other scripts find it.
 
 ## Rules

@@ -26,7 +26,8 @@
 				"uniform",
 				"level-1",
 				"level-1"
-			]
+			],
+			"gear": "atlas/lincs-gear.png"
 		},
 		{
 			"id": "sq02",
@@ -50,7 +51,8 @@
 			"faces": [
 				"uniform",
 				"level-1"
-			]
+			],
+			"gear": "atlas/imani-gear.png"
 		},
 		{
 			"id": "sq03",
@@ -74,7 +76,8 @@
 			"faces": [
 				"uniform",
 				"level-1"
-			]
+			],
+			"gear": "atlas/pip-gear.png"
 		},
 		{
 			"id": "sq04",
@@ -98,7 +101,8 @@
 			"faces": [
 				"uniform",
 				"level-1"
-			]
+			],
+			"gear": "atlas/lys-gear.png"
 		},
 		{
 			"id": "odran",
@@ -331,5 +335,9 @@
 		"Rare": "#347AE3",
 		"Epic": "#AC4CE5",
 		"Legendary": "#FF982F"
+	},
+	"gear_layers": {
+		"file": "layers.json",
+		"faces": "atlas/gear-faces.png"
 	}
 }

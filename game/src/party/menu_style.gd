@@ -217,18 +217,6 @@ static func chain(buttons: Array) -> void:
 		b.focus_neighbor_bottom = b.get_path_to(buttons[posmod(i + 1, buttons.size())])
 
 
-## The look under a figure: [the outfit the art draws for these items, a dev note naming worn
-## items it leaves out because nobody has drawn that gear combination yet ("" when all are drawn)].
-static func look_lines(db: GameData, art: CharacterArt, unit_id: String, worn: PackedStringArray) -> PackedStringArray:
-	if not art.has_art(unit_id):
-		return PackedStringArray(["No character art yet", ""])
-	var names := PackedStringArray()
-	for item_id in art.undrawn(unit_id, worn):
-		names.append(str(db.get_record("items", item_id).get("name", item_id)))
-	var look := "Look: " + art.outfit_title(unit_id, art.outfit_index(unit_id, worn))
-	return PackedStringArray([look, "Not drawn yet: " + ", ".join(names) if not names.is_empty() else ""])
-
-
 static func clear(node: Node) -> void:
 	for child in node.get_children():
 		node.remove_child(child)

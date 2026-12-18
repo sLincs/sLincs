@@ -17,6 +17,13 @@ var characters := {}  # unit_id -> manifest entry
 var outfits := {}  # outfit key -> Array of item ids
 var _accents := {}  # rarity name ("Rare") -> "#RRGGBB" from rarity_accents
 var _atlases := {}
+var _looks := {}
+var _strips := {}
+var _face_layers: Array = []
+var _face_path := ""
+var _face_sheet: Image
+var _strip_path := ""
+var _strip_sheet: Image
 var _textures := {}  # atlas name -> Texture2D, loaded on first use
 
 
@@ -28,6 +35,11 @@ static func load_manifest(path: String = MANIFEST) -> CharacterArt:
 	art.outfits = data.get("outfits", {})
 	art._accents = data.get("rarity_accents", {})
 	art._atlases = data.get("atlases", {})
+	if data.has("gear_layers"):
+		var layout: Dictionary = JsonUtil.load_file(ROOT + str(data.gear_layers.file))
+		art._strips = layout.walk
+		art._face_layers = layout.faces
+		art._face_path = data.gear_layers.faces
 	for c: Variant in data.get("characters", []):
 		if c is Dictionary and c.has("unit_id"):
 			art.characters[str(c.unit_id)] = c
@@ -63,18 +75,136 @@ func outfit_title(unit_id: String, outfit: int) -> String:
 	return str(keys[outfit]).trim_prefix(unit_id + "-").replace("-", " ").capitalize()
 
 
-## Worn items the drawn outfit leaves out, because nobody has drawn that gear combination yet.
-## Every worn item for a unit without art.
-func undrawn(unit_id: String, worn: PackedStringArray) -> PackedStringArray:
-	var drawn: Array = []
-	var outfit := outfit_index(unit_id, worn)
-	if outfit >= 0:
-		drawn = outfits.get(str(characters[unit_id].outfits[outfit]), [])
-	var out := PackedStringArray()
-	for item_id in worn:
-		if not item_id in drawn:
-			out.append(item_id)
-	return out
+## Worn art shared by menus and battle. Keep one result per character so repeated redraws
+## reuse the walk and browsing many different combinations doesn't retain every texture.
+class Look:
+	extends RefCounted
+	var unit_id: String
+	var outfit: int
+	var face_outfit: int  # the outfit whose faces sit under the face layers
+	var layers := PackedStringArray()
+	var title: String
+	var frames: SpriteFrames
+
+
+func dressed(db: GameData, unit_id: String, job: String, worn: PackedStringArray) -> Look:
+	var look := Look.new()
+	look.unit_id = unit_id
+	look.outfit = outfit_index(unit_id, worn)
+	look.face_outfit = look.outfit
+	if look.outfit < 0:
+		look.title = "No character art yet"
+		return look
+	var character: Dictionary = characters[unit_id]
+	look.title = outfit_title(unit_id, look.outfit)
+	if character.has("gear") and character.job == job:
+		var set_id := Party.completed_set(db, job, worn)
+		if _strips.has(set_id):
+			look.outfit = 0
+			look.face_outfit = 0
+			look.layers.append(set_id)
+			look.title = db.get_record("equipment_sets", set_id).name
+		else:
+			look.layers = _gear_layers(db, worn, outfits[character.outfits[look.outfit]])
+			look.face_outfit = _face_outfit(db, unit_id, worn, look.outfit)
+			if not look.layers.is_empty():
+				look.title = "%s gear" % db.get_record("jobs", job).name
+			elif worn.is_empty():
+				look.title = "No Armor"
+	var previous: Look = _looks.get(unit_id)
+	if previous != null and previous.outfit == look.outfit and previous.layers == look.layers:
+		return previous
+	look.frames = walk(unit_id, look.outfit)
+	if not look.layers.is_empty():
+		look.frames = _layered_walk(look.frames, character.gear, look.layers)
+	_looks[unit_id] = look
+	return look
+
+
+## Keep the original gear where there is an exact strip. All other items, even Legendary
+## ones, use the job's generic piece. The sheathed weapon sits over the tunic and belt.
+func _gear_layers(db: GameData, worn: PackedStringArray, baked: Array) -> PackedStringArray:
+	var layers := PackedStringArray()
+	var weapon := ""
+	for id in worn:
+		if id in baked:
+			continue
+		var item := db.get_record("items", id)
+		var slot := str(item.get("slot", ""))
+		var key := str(item.weapon_class) if slot == "weapon" else slot
+		if _strips.has(id) and db.equipment_set_for(id).is_empty():
+			key = id
+		if not _strips.has(key):
+			continue
+		if slot == "weapon":
+			weapon = key
+		else:
+			layers.append(key)
+	if weapon != "":
+		layers.append(weapon)
+	return layers
+
+
+## Original headgear drawn as a walk layer keeps the faces drawn with it: a Squire who swaps
+## only the tunic still wears the leather cap in the portrait.
+func _face_outfit(db: GameData, unit_id: String, worn: PackedStringArray, outfit: int) -> int:
+	var keys: Array = characters[unit_id].outfits
+	for id in worn:
+		if db.get_record("items", id).get("slot") != "head" or id in outfits.get(str(keys[outfit]), []):
+			continue
+		for i in keys.size():
+			if id in outfits.get(str(keys[i]), []):
+				return i
+	return outfit
+
+
+## Strips store [atlas top, offset inside the walk cell, strip height]. Each contains the
+## passing pose and two contacts for all eight directions. Never edit a shared resource.
+func _layered_walk(base: SpriteFrames, path: String, layers: PackedStringArray) -> SpriteFrames:
+	var frame := base.get_frame_texture(&"S", 0) as AtlasTexture
+	var sheet := frame.atlas.get_image()
+	sheet.clear_mipmaps()
+	if path != _strip_path:
+		_strip_sheet = (load(ROOT + path) as Texture2D).get_image()
+		_strip_path = path
+	for key in layers:
+		var strip: Array = _strips[key]
+		var height := int(strip[2])
+		for row in 3:
+			var src := Rect2i(0, int(strip[0]) + row * height, sheet.get_width(), height)
+			sheet.blend_rect(_strip_sheet, src, Vector2i(0, row * int(frame.region.size.y) + int(strip[1])))
+	sheet.generate_mipmaps()
+	var texture := ImageTexture.create_from_image(sheet)
+	var frames := base.duplicate(true) as SpriteFrames
+	for direction in frames.get_animation_names():
+		for i in frames.get_frame_count(direction):
+			var cell := frames.get_frame_texture(direction, i) as AtlasTexture
+			cell.atlas = texture
+	return frames
+
+
+## The portrait crop only shows headgear and shoulders. The face beneath supplies the mood.
+func dressed_face(look: Look, mood: String = "neutral", atlas: String = "bubbles") -> Texture2D:
+	var original := face(look.unit_id, look.face_outfit, mood, atlas)
+	if original == null:
+		return null
+	var composite: Image
+	for key in look.layers:
+		var row := _face_layers.find(key)
+		if row < 0:
+			continue
+		if composite == null:
+			composite = original.get_image()
+		if _face_sheet == null:
+			_face_sheet = (load(ROOT + _face_path) as Texture2D).get_image()
+		var col := int(characters[look.unit_id].column)
+		var patch := _face_sheet.get_region(Rect2i(col * 160, row * 160, 160, 160))
+		var pos := Vector2i.ZERO
+		if atlas == "bubbles":
+			patch.resize(138, 138, Image.INTERPOLATE_LANCZOS)
+			pos = Vector2i(11, 11)
+		composite.blend_rect(patch, Rect2i(Vector2i.ZERO, patch.get_size()), pos)
+	return original if composite == null else ImageTexture.create_from_image(composite)
 
 
 ## The shared accent for an item rarity ("rare" or "Rare") from the manifest's rarity_accents:

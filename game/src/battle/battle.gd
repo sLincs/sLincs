@@ -263,7 +263,7 @@ func _add_unit_node(u: BattleUnit) -> void:
 	var body := Node3D.new()
 	body.name = "Body"
 	root.add_child(body)
-	var frames := art.walk(u.data_id, art.outfit_index(u.data_id, u.equipment))
+	var frames := art.dressed(db, u.data_id, u.job, u.equipment).frames
 	if frames != null:
 		_add_sprite(body, u, frames)
 	else:
@@ -337,7 +337,7 @@ func _refresh_unit(u: BattleUnit) -> void:
 	node.visible = u.on_field()
 	var sprite := _sprite_of(u)
 	if sprite != null:
-		var frames := art.walk(u.data_id, art.outfit_index(u.data_id, u.equipment))
+		var frames := art.dressed(db, u.data_id, u.job, u.equipment).frames
 		if frames != null and frames != sprite.sprite_frames:  # gear changed, e.g. a stolen sword
 			var clip := sprite.animation
 			sprite.sprite_frames = frames
@@ -841,7 +841,8 @@ func _play_command(cmd: Dictionary, ctx: Dictionary) -> void:
 		# The speaker's chat-bubble face for the mood, drawn in the gear they wear right now.
 		var face_id := u.data_id if u != null else who
 		var worn := u.equipment if u != null else PackedStringArray(db.get_record("units", who).get("equipment", []))
-		var face := art.face(face_id, art.outfit_index(face_id, worn), str(cmd.get("mood", "neutral")))
+		var job := u.job if u != null else str(db.get_record("units", who).get("job", ""))
+		var face := art.dressed_face(art.dressed(db, face_id, job, worn), str(cmd.get("mood", "neutral")))
 		await _say(speaker, str(cmd.get("text", "")), TEAM_COLORS.get(team, Color.WHITE).lightened(0.35), face)
 		return
 	if cmd.has("wait"):

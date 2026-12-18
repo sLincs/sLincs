@@ -358,3 +358,18 @@ func test_last_hero_still_gets_the_whole_countdown() -> void:
 		check_eq(st.outcome(), "", "still revivable at %d" % lincs.ko_turns)
 		st.tick_knockout(lincs)
 	check_eq(st.outcome(), "defeat")
+
+
+func test_opening_item_menu_has_only_the_eight_stacks() -> void:
+	var db := GameData.load_all()
+	var st := BattleState.from_battle(db, BattleState.load_battle("res://battles/opening_ambush.json"))
+	var pip := st.resolve_unit("pip")
+	var options := st.options_for(pip, "item")
+	check_eq(options.size(), 8)
+	for o in options:
+		check_eq(db.get_record("items", o.id).slot, "consumable")
+		check(o.label.ends_with("×99"), o.label)
+	pip.hp = 1
+	check(st.perform(pip, pip, "mend", "healing_potion").change > 0)
+	check_eq(st.inventory.healing_potion, 98)
+	check_eq(st.inventory.glory_helm, 1)

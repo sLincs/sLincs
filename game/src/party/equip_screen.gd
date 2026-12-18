@@ -1,6 +1,6 @@
 class_name EquipScreen
 extends Control
-## Equipment for one party member: the seven gear slots, the owned items that fit the chosen slot
+## Equipment for one party member: the gear slots, the owned items that fit the chosen slot
 ## (rarity-colored, greyed out with the reason when the member can't wear them yet), a before and
 ## after stat comparison, and a live preview that CharacterArt draws for the gear being tried.
 ## PartyScreen opens it. It reads the Party and sends equip and unequip intents.
@@ -23,6 +23,7 @@ var _slot_buttons: Array[Button] = []
 var _slot := "weapon"
 var _rows: Array[Button] = []  # item list for _slot: "Remove" first when the slot holds something
 var _items := VBoxContainer.new()
+var _scroll := ScrollContainer.new()
 var _list_title := MenuStyle.label("", "Heading")
 var _candidate := {}  # {"slot", "item", "reason"} while an item row has focus; item "" takes it off
 var _portrait := MenuStyle.Face.new(112)
@@ -30,7 +31,6 @@ var _figure := MenuStyle.Figure.new()
 var _name := MenuStyle.label("", "Name")
 var _job := MenuStyle.label("", "Small")
 var _look := MenuStyle.label("", "Small")
-var _undrawn := MenuStyle.label("", "Small", MenuStyle.DEV)
 var _vitals := MenuStyle.label("", "Small")
 var _switcher := MenuStyle.label("", "Small")
 var _stats_title := MenuStyle.label("", "Heading")
@@ -93,16 +93,17 @@ func _build() -> void:
 	_figure.custom_minimum_size = Vector2(300, 280)
 	_figure.size_flags_vertical = SIZE_EXPAND_FILL
 	who.add_child(_figure)
-	for l in [_look, _undrawn, _vitals]:
+	for l in [_look, _vitals]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 300
 		who.add_child(l)
 
 	var gear := MenuStyle.panel(body, 500)
+	gear.add_theme_constant_override("separation", 7)
 	gear.add_child(MenuStyle.heading("Gear"))
 	for slot in Party.GEAR_SLOTS:
-		var b := MenuStyle.row_button(HBoxContainer.new(), 50)
+		var b := MenuStyle.row_button(HBoxContainer.new(), 44)
 		b.focus_entered.connect(_show_slot.bind(slot))
 		b.pressed.connect(_enter_items)
 		b.gui_input.connect(_on_slot_input.bind(b))
@@ -134,16 +135,16 @@ func _build() -> void:
 	var items := MenuStyle.panel(body)
 	items.get_parent().size_flags_horizontal = SIZE_EXPAND_FILL
 	items.add_child(_list_title)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
-	items.add_child(scroll)
+	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	items.add_child(_scroll)
 	_items.size_flags_horizontal = SIZE_EXPAND_FILL
-	_items.add_theme_constant_override("separation", 6)
-	scroll.add_child(_items)
+	_items.add_theme_constant_override("separation", 4)
+	_scroll.add_child(_items)
+	_items.sort_children.connect(_keep_selection_visible)
 	items.add_child(HSeparator.new())
-	_info.custom_minimum_size.y = 176
+	_info.custom_minimum_size.y = 188
 	_info.add_theme_constant_override("separation", 6)
 	items.add_child(_info)
 	column.add_child(_hints)
@@ -192,6 +193,7 @@ func _show_slot(slot: String) -> void:
 
 func _fill_items() -> void:
 	MenuStyle.clear(_items)
+	_scroll.scroll_vertical = 0
 	_rows.clear()
 	var m := member()
 	var worn: String = m.gear.get(_slot, "")
@@ -209,15 +211,26 @@ func _fill_items() -> void:
 	_list_title.text = "%s · %d owned" % [_slot.to_upper(), options.size()]
 
 
+## Focus can move onto a newly opened list before the rows have their final positions.
+func _keep_selection_visible() -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused in _rows:
+		_scroll.ensure_control_visible(focused)
+
+
 func _item_row(o: Dictionary) -> HBoxContainer:
 	var item := db.get_record("items", o.id)
 	var row := HBoxContainer.new()
 	var item_name := MenuStyle.item_name(art, item)
+	if not o.enabled:
+		item_name.get_child(0).add_theme_color_override("font_color", MenuStyle.COMMON)
 	item_name.size_flags_horizontal = SIZE_EXPAND_FILL
 	row.add_child(item_name)
 	if int(o.count) > 1:
 		row.add_child(MenuStyle.label("×%d" % o.count, "Small"))
 	var too_high := int(item.get("level", 1)) > member().level
+	if not o.enabled and not too_high:
+		row.add_child(MenuStyle.label("Locked", "Small", MenuStyle.BAD))
 	var level := MenuStyle.label("Lv %d" % int(item.get("level", 1)), "Small", MenuStyle.BAD if too_high else Color.TRANSPARENT)
 	level.custom_minimum_size.x = 56
 	level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -227,7 +240,7 @@ func _item_row(o: Dictionary) -> HBoxContainer:
 
 ## One row in the item list. item_id "" is Remove; NOTHING is the empty-stash placeholder.
 func _add_row(content: Control, item_id: String, reason: String) -> void:
-	var b := MenuStyle.row_button(content, 46)
+	var b := MenuStyle.row_button(content, 40)
 	b.disabled = reason != ""
 	if b.disabled:
 		content.modulate.a = 0.6
@@ -243,7 +256,7 @@ func _add_row(content: Control, item_id: String, reason: String) -> void:
 
 ## The gear being looked at: the focused item in its slot, else what the member wears.
 func worn_preview() -> PackedStringArray:
-	if _candidate.is_empty():
+	if _candidate.is_empty() or _candidate.reason != "":
 		return member().equipment()
 	return party.equipment_with(member(), _candidate.slot, _candidate.item)
 
@@ -252,39 +265,25 @@ func _try(item_id: String, reason: String) -> void:
 	_candidate = {} if item_id == NOTHING else {"slot": _slot, "item": item_id, "reason": reason}
 	_refresh_try()
 	if item_id == NOTHING:
-		_show_info({}, reason)
+		_show_info("", reason)
 
 
 func _refresh_try() -> void:
 	var m := member()
-	var cmp := {} if _candidate.is_empty() else party.compare(db, m, _candidate.slot, _candidate.item)
+	var cmp := {} if _candidate.is_empty() or _candidate.reason != "" else party.compare(db, m, _candidate.slot, _candidate.item)
 	var worn := worn_preview()
-	var outfit := art.outfit_index(m.unit_id, worn)
-	_figure.show_frames(art.walk(m.unit_id, outfit), art.scale_of(m.unit_id))
-	_portrait.show_face(art.face(m.unit_id, outfit, _mood(cmp), "portraits"), Party.display_name(db, m))
-	var look := MenuStyle.look_lines(db, art, m.unit_id, worn)
-	_look.text = look[0]
-	_undrawn.text = look[1]
-	_undrawn.visible = look[1] != ""
+	var look := art.dressed(db, m.unit_id, m.job, worn)
+	_figure.show_frames(look.frames, art.scale_of(m.unit_id))
+	_look.text = look.title
+	_portrait.show_face(art.dressed_face(look, "neutral", "portraits"), Party.display_name(db, m))
 	_refresh_stats(cmp)
 	if _candidate.is_empty():
-		_show_info(db.get_record("items", m.gear.get(_slot, "")), "", "Empty slot.")
+		_show_info(m.gear.get(_slot, ""), "", "Empty slot.")
 	elif _candidate.item == "":
-		var worn_item := db.get_record("items", m.gear.get(_slot, ""))
-		_show_info(worn_item, "", "", "Take this off and put it back in the stash.")
+		_show_info(m.gear.get(_slot, ""), "", "", "Take this off and put it back in the stash.")
 	else:
-		_show_info(db.get_record("items", _candidate.item), _candidate.reason)
+		_show_info(_candidate.item, _candidate.reason)
 	_refresh_hints()
-
-
-## The face reacts to what's being tried: joy when the numbers rise overall, worry when they fall.
-func _mood(cmp: Dictionary) -> String:
-	if cmp.is_empty():
-		return "neutral"
-	var total := 0
-	for stat in BattleUnit.STATS:
-		total += int(cmp.change[stat])
-	return "joy" if total > 0 else ("worry" if total < 0 else "neutral")
 
 
 func _refresh_stats(cmp: Dictionary) -> void:
@@ -312,8 +311,9 @@ func _refresh_stats(cmp: Dictionary) -> void:
 
 ## The item under consideration: name and rarity, slot and level, text, bonuses, and why it can't be
 ## worn yet. `fallback` shows instead when there is no item; `note` adds a line.
-func _show_info(item: Dictionary, reason: String, fallback: String = "", note: String = "") -> void:
+func _show_info(item_id: String, reason: String, fallback: String = "", note: String = "") -> void:
 	MenuStyle.clear(_info)
+	var item := db.get_record("items", item_id)
 	if item.is_empty():
 		_info.add_child(MenuStyle.label(fallback if fallback != "" else reason, "", MenuStyle.MUTED))
 		return
@@ -322,6 +322,22 @@ func _show_info(item: Dictionary, reason: String, fallback: String = "", note: S
 	_info.add_child(title)
 	var rarity := str(item.get("rarity", "common")).capitalize()
 	_info.add_child(MenuStyle.label("%s %s · Lv %d" % [rarity, item.get("slot", ""), int(item.get("level", 1))], "Small"))
+	var gear_set := db.equipment_set_for(item_id)
+	if not gear_set.is_empty():
+		var count := 0
+		var preview_count := 0
+		var worn := member().equipment()
+		var preview := worn_preview()
+		for id in gear_set.pieces:
+			if id in worn:
+				count += 1
+			if id in preview:
+				preview_count += 1
+		var job_name := str(db.get_record("jobs", gear_set.job).name)
+		var line := "%s  ·  %s  ·  %d/%d worn" % [gear_set.name, job_name, count, gear_set.pieces.size()]
+		if preview_count != count:
+			line += " → %d/%d" % [preview_count, gear_set.pieces.size()]
+		_info.add_child(MenuStyle.label(line, "Small", MenuStyle.GOLD))
 	var text := MenuStyle.label(str(item.get("description", "")))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_info.add_child(text)

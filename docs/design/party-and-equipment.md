@@ -1,19 +1,22 @@
 # Party and equipment screens
 
-Between battles the player manages the roster and changes gear. Open both screens with `scripts/play.sh party`, or open `game/scenes/party.tscn` in the editor and press F6. They load the story roster with a dev sample stash. Add `--no-stash` to see the story's real, empty stash.
+Between battles the player manages the roster and changes gear. Open both screens with `scripts/play.sh party`, or open `game/scenes/party.tscn` in the editor and press F6. They load the opening roster (the four Squires) and the opening battle's stash. Add `--sample` for the dev sample stash or `--no-stash` for an empty one.
 
 ![Party screen](../screenshots/party.png)
 
 ![Equipment screen](../screenshots/equipment.png)
 
-Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_screen.gd`, `equip_screen.gd`, shared look in `menu_style.gd`), sample stash in `game/dev/sample_party.json`. Tests: `game/tests/test_party.gd` (rules) and `game/tests/test_party_screen.gd` (screens, keys, preview).
+Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_screen.gd`, `equip_screen.gd`, shared look in `menu_style.gd`), starting stash in `game/battles/opening_ambush.json`, sets in `game/data/equipment_sets.json`, sample stash in `game/dev/sample_party.json`. Tests: `game/tests/test_party.gd` (rules) and `game/tests/test_party_screen.gd` (screens, keys, preview).
 
 ## Rules
 
 - **Roster.** Members join from `data/units.json` with their starting job, level and gear, then keep their own state. Levels run 1 to 99. Nobody joins twice.
 - **Shared stash.** One inventory for the whole party: item id and count. Equipping takes the item out of the stash. Whatever the slot held goes back in.
-- **Equip checks.** Seven gear slots: weapon, shield, head, armor, hands, feet, accessory. An item must be in the stash, go in that slot and have a level no higher than the wearer's. Consumables can't be worn. A refusal changes nothing and gives the reason the screen shows.
-- **Guests.** An AI-controlled ally (Odran) joins as a guest with story-locked gear. The roster shows him, and his gear can't be changed or taken off.
+- **Equip checks.** Nine gear slots: weapon, shield, head, armor, hands, feet, amulet, ring, belt. An item must be in the stash, go in that slot, have a level no higher than the wearer's and suit the wearer's job. Consumables can't be worn. A refusal changes nothing and gives the reason the screen shows.
+- **Job rules.** An item's `jobs` limits who can wear it; empty means general gear for every job. A job's `weapons` lists the weapon classes it wields (empty: any) and `shields` allows shields. A learned passive with a `weapon_class` adds a class. Squires wield daggers and long swords, never shields, and two-handed swords once they learn Two Handed! (Lv 5).
+- **Equipment sets.** A set names one job and its pieces. Every piece is Legendary, belongs to one set and needs the set's job. Lincs' Un-obtainable Glory is the Squire set: eight Lv 1 pieces.
+- **Special weapons change hands.** Grandfather's Sword can be taken off and handed to another Squire.
+- **Guests.** Odran fights under AI control but isn't in the roster. A guest added to a roster explicitly keeps story-locked gear.
 - **Stats.** Job base stats grow with level, then gear adds flat bonuses. The screens get every number from the same code a battle uses (`BattleUnit.from_record`), so the menu and the battle always agree.
 - **Comparison.** Before anything is worn, the screen shows each stat before and after, with the change.
 - **Perishing.** A member who perishes leaves the roster for good. The gear they wore goes with them and doesn't return to the stash.
@@ -22,23 +25,22 @@ Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_s
 
 ## Party screen
 
-- Roster: chat face, name, job, level, HP and MP bars with numbers, and SPECIAL (Lincs, Odran) or GUEST (Odran) badges.
-- Detail: the full-body sprite for the worn gear, face, stats, the seven slots with rarity-colored names, and learned abilities only. Odran's Lv 60 Sanctuary stays hidden at Lv 50.
-- Actions: **Equip**, and **Change Job** greyed out with "Unlocks later in the story." Equip is greyed out for a guest. Focusing a greyed action shows why.
+- Roster: chat face, name, job, level, HP and MP bars with numbers, and SPECIAL or GUEST badges. Supplies below it lists each consumable and its count.
+- Detail: the full-body sprite for the worn gear, face, stats, the nine slots with rarity-colored names, and learned abilities only, passives included.
+- Actions: **Equip**, and **Change Job** greyed out with "Job changes will require the right stats." Job changes are a separate system. Equip is greyed out for a guest. Focusing a greyed action shows why.
 
 ## Equipment screen
 
 - Left: face, the sprite for the gear being looked at, the look's name, then HP, MP, Move and Jump.
-- Middle: the seven slots, then ATK, DEF, MAG, RES and SPD. While an item is focused they show before → after and the change (+3 in green, -1 in red).
-- Right: owned items that fit the slot. Wearable items come first, then higher level, rarer, and by name. Items above the wearer's level stay listed, greyed out, with the level in red and "Requires Lv 50." Remove (when the slot holds something) puts the item back in the stash. Below the list: rarity, slot, level, description, bonuses and any reason it can't be worn.
-- The face reacts to what's being tried: joy when the five combat stats rise in total, worry when they fall.
-- Q/E (LB/RB) moves to the previous or next member whose gear can change, skipping Odran.
+- Middle: the nine slots, then ATK, DEF, MAG, RES and SPD. While an item is focused they show before → after and the change (+3 in green, -1 in red).
+- Right: owned items that fit the slot. Wearable items come first, then higher level, rarer, and by name. Items above the wearer's level stay listed, greyed out, with the level in red and "Requires Lv 50." Items the job can't use stay listed too, greyed out and marked Locked, with the reason ("Squires can't wield shields."). A set piece names its set, its job and the pieces worn ("7/8 worn → 8/8"). Remove (when the slot holds something) puts the item back in the stash. Below the list: rarity, slot, level, description, bonuses and any reason it can't be worn.
+- Q/E (LB/RB) moves to the previous or next member whose gear can change, skipping guests.
 
 Rarity uses the art manifest's `rarity_accents`: Uncommon green, Rare blue, Epic purple, Legendary orange, Common plain. Names lift the accent slightly for contrast on the dark panels. One diamond pip per tier above Common, in the exact accent, means rarity never depends on color alone.
 
-## Look and art fallback
+## Gear art
 
-The preview, the party screen and the battle all pick the art with `CharacterArt.outfit_index`. This draws the biggest baked outfit whose items the member is all wearing, so the art never shows gear the member lacks. Removing Lincs' Grandfather's Sword previews his unarmed sheet. A gear combination without its own outfit falls back to the closest drawn look. An orange dev note under the sprite names the worn items it leaves out ("Not drawn yet: Iron Blade"). A member without any art gets a plain silhouette and an initial instead of a face.
+The preview, the party screen and the battle all draw through `CharacterArt.dressed`. The starting loadouts keep their baked outfits, and Lincs without his sword keeps his unarmed sheet. Any other combination starts from the job's uniform (no armor) and adds a generic Squire piece for each worn item, whatever its tier or rarity: helm, armor, gauntlets, greaves, amulet, ring, belt, dagger, long sword or two-handed sword. The original cap, tunic, gloves, boots and Grandfather's Sword keep their own art. Wearing every Legendary piece of a set for the wearer's job swaps in the set's unique art. Portraits show the same headgear and shoulders. The face stays neutral while browsing. A member without any art gets a plain silhouette and an initial instead of a face.
 
 ## Controls
 
@@ -46,17 +48,16 @@ Arrows, D-pad or left stick choose. Enter, Space or gamepad A selects. Esc, game
 
 Base layout 1600 × 900. It is checked at 1280 × 720, 1280 × 800 and 2560 × 1080. Wider screens keep a centered column at most 1720 wide.
 
-## Decisions to confirm (owner)
+## Owner decisions (December 2026)
 
-1. **Odran in the roster** as a guest with story-locked gear (the default you suggested). Other options: let the player manage his gear, or leave him out of the roster.
-2. **No job restrictions on gear.** Any job can wear any item once its level is reached, so a Lv 46 squire could wear the Dawnsworn Helm.
-3. **Level-locked items stay listed**, greyed out with the reason. They are owned, so the menu rule allows showing them. The alternative is hiding them.
-4. **Grandfather's Sword can be taken off** and handed to another squire. Should personal items be bound to their owner? The opening battle's "never misses" rule only applies to Lincs.
-5. **Baked outfits vs. layered gear art.** Gear combinations without a baked outfit fall back to a smaller look. For example, Imani in a Chain Coat draws her plain uniform: no cap, gloves, boots or sword. Making every combination accurate needs either a gear layer per item on the walk sheets or a baked outfit per combination.
-6. **The reacting face** (joy or worry while comparing). Keep, tune or drop it.
-7. **Change Job is greyed out**, like Swap in battle. The alternative is hiding it until it unlocks.
-8. **Dev sample stash** uses existing items only: a few Common weapons and armor, an Uncommon Chain Coat and Swift Boots, a level-locked Rare helm and Epic blade, and three Healing Tonics. No low-level shield, accessory or Legendary item exists yet. The real starting stash is yours to pick.
+Odran stays out of the roster. General gear crosses jobs, and the owner sets per-item job limits while designing unique items. Level-locked items stay listed and greyed out. Grandfather's Sword can change hands. Gear art is layered: generic job pieces, plus unique art for complete Legendary sets. The reacting face is gone. Change Job stays greyed out until its own system exists.
+
+Still open:
+
+1. **Two Handed!** unlocks at Lv 5, a placeholder.
+2. **First-draft numbers** for Bronze (Lv 1), Iron (Lv 3), Steel (Lv 5), the Glory set (Lv 1) and the accessories. All prices are 0.
+3. **Six potions have no battle effect yet.** Elixir, Rejuvenation, Anti-Poison, Wake-Up, Charm-Reversal and Remove-Slow are greyed in the Item menu until MP restoring and those statuses exist.
 
 ## Not built yet
 
-Battles still build units from `data/units.json`, so gear changed here doesn't carry into a battle yet, and losses in battle don't carry back. Fielding the party from `Party` is the next step (`Party.unit_record` is the bridge). Also not built: save slots and files, EXP and level-ups, Change Job, Master White Knight, and a Legendary item.
+Battles still build units from `data/units.json`, so gear changed here doesn't carry into a battle yet, and losses in battle don't carry back. Fielding the party from `Party` is the next step (`Party.unit_record` is the bridge). Also not built: save slots and files, EXP and level-ups, Change Job, Master White Knight, and status effects.

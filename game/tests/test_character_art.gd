@@ -36,3 +36,16 @@ func test_every_battle_unit_with_art_has_a_walk_and_faces() -> void:
 			check_eq(bubble.region.size, Vector2(160, 180))
 	check(art.face("pip", 0, "joy").region != art.face("pip", 1, "joy").region, "the uniform has its own faces")
 	check_eq(art.face("pip", 1, "sulk").region, art.face("pip", 1, "neutral").region, "unknown moods look neutral")
+
+
+func test_a_kept_leather_cap_stays_in_the_portrait() -> void:
+	var art := CharacterArt.load_manifest()
+	var db := GameData.load_all()
+	var worn := PackedStringArray(["practice_sword", "leather_cap", "bronze_armor", "leather_gloves", "leather_boots"])
+	var look := art.dressed(db, "imani", "squire", worn)
+	check_eq(look.outfit, 0, "without the tunic the walk starts from the uniform")
+	check(look.layers.has("leather_cap") and look.layers.has("armor"), str(look.layers))
+	check_eq(look.face_outfit, 1, "the portrait keeps the cap")
+	worn[1] = "bronze_helm"
+	check_eq(art.dressed(db, "imani", "squire", worn).face_outfit, 0, "a generic helm goes over the uncapped face")
+	check_eq(art.dressed(db, "imani", "squire", PackedStringArray(GEAR)).face_outfit, 1, "the original outfit is unchanged")

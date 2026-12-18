@@ -13,7 +13,9 @@
     "jump": 2,
     "move_pattern": "free",
     "attack": "strike",
-    "abilities": ["shield_bash"]
+    "abilities": ["shield_bash"],
+    "weapons": [],
+    "shields": true
   },
   "ranger": {
     "name": "Ranger",
@@ -29,7 +31,9 @@
     "jump": 3,
     "move_pattern": "free",
     "attack": "quick_shot",
-    "abilities": ["aimed_shot"]
+    "abilities": ["aimed_shot"],
+    "weapons": [],
+    "shields": true
   },
   "arcanist": {
     "name": "Arcanist",
@@ -45,7 +49,9 @@
     "jump": 2,
     "move_pattern": "free",
     "attack": "strike",
-    "abilities": ["ember", "frost_lance"]
+    "abilities": ["ember", "frost_lance"],
+    "weapons": [],
+    "shields": true
   },
   "mender": {
     "name": "Mender",
@@ -61,7 +67,9 @@
     "jump": 2,
     "move_pattern": "free",
     "attack": "strike",
-    "abilities": ["mend"]
+    "abilities": ["mend"],
+    "weapons": [],
+    "shields": true
   },
   "skirmisher": {
     "name": "Skirmisher",
@@ -77,7 +85,9 @@
     "jump": 3,
     "move_pattern": "free",
     "attack": "strike",
-    "abilities": ["twin_cut"]
+    "abilities": ["twin_cut"],
+    "weapons": [],
+    "shields": true
   },
   "beast": {
     "name": "Beast",
@@ -93,7 +103,9 @@
     "jump": 3,
     "move_pattern": "free",
     "attack": "bite",
-    "abilities": []
+    "abilities": [],
+    "weapons": [],
+    "shields": true
   },
   "squire": {
     "name": "Squire",
@@ -109,7 +121,9 @@
     "jump": 1,
     "move_pattern": "line",
     "attack": "strike",
-    "abilities": []
+    "abilities": ["two_handed"],
+    "weapons": ["dagger", "long_sword"],
+    "shields": false
   },
   "white_knight": {
     "name": "White Knight",
@@ -134,7 +148,9 @@
       "sanctuary",
       "bulwark",
       "shield_bash"
-    ]
+    ],
+    "weapons": [],
+    "shields": true
   },
   "goblin": {
     "name": "Goblin",
@@ -150,6 +166,8 @@
     "jump": 2,
     "move_pattern": "line",
     "attack": "strike",
-    "abilities": []
+    "abilities": [],
+    "weapons": [],
+    "shields": true
   }
 }

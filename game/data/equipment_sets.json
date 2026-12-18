@@ -1,0 +1,16 @@
+{
+  "lincs_glory": {
+    "name": "Lincs' Un-obtainable Glory",
+    "job": "squire",
+    "pieces": [
+      "glory_long_sword",
+      "glory_helm",
+      "glory_armor",
+      "glory_gauntlets",
+      "glory_greaves",
+      "glory_amulet",
+      "glory_ring",
+      "glory_belt"
+    ]
+  }
+}

@@ -3,7 +3,7 @@
 # Runs a battle.  scripts/play.sh [name] [--watch=1,3]
 #   no name: the opening battle (battles/opening_ambush.json)
 #   a battle name plays battles/<name>.json; otherwise maps/<name>.json as a plain skirmish
-#   party: the party and equipment screens with the dev sample stash (--no-stash: the story's empty one)
+#   party: the party and equipment screens with the opening roster and stash (--sample: dev sample, --no-stash: empty)
 set -euo pipefail
 # shellcheck source=godot-env.sh
 . "$(dirname "$0")/godot-env.sh"

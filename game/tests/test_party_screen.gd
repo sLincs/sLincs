@@ -1,7 +1,7 @@
 extends TestCase
 ## The party and equipment screens: what they list and grey out, keys, and the live preview.
 
-const SAMPLE := "res://dev/sample_party.json"
+const SAMPLE := PartyScreen.SAMPLE
 
 
 func _mount(stash: bool = true, roster: PackedStringArray = []) -> PartyScreen:
@@ -66,7 +66,7 @@ static func _frames(figure: MenuStyle.Figure) -> String:
 
 
 func test_roster_shows_faces_levels_vitals_and_badges() -> void:
-	var screen := _mount()
+	var screen := _mount(true, ["lincs", "imani", "pip", "lys", "odran"])
 	var db := screen.db
 	check_eq(screen._entries.size(), 5)
 	var odran := BattleUnit.from_data(db, "odran")
@@ -82,12 +82,12 @@ func test_roster_shows_faces_levels_vitals_and_badges() -> void:
 		check(faces.size() == 1 and faces[0].texture != null, "every member shows a chat face")
 	var header := _texts(screen._home)
 	check("DEV SAMPLE STASH · not story content" in header, "the sample is marked")
-	check("Stash: 13 items" in header)
+	check("1 gear" in header)
 	screen.free()
 
 
 func test_detail_lists_stats_gear_and_only_learned_abilities() -> void:
-	var screen := _mount()
+	var screen := _mount(true, ["lincs", "imani", "pip", "lys", "odran"])
 	screen._select(4)
 	var abilities := _texts(screen._abilities)
 	check("Verdict · 14 MP" in abilities, "Lv 40 skill learned")
@@ -103,8 +103,8 @@ func test_detail_lists_stats_gear_and_only_learned_abilities() -> void:
 	screen._select(2)
 	check("None learned yet" in _texts(screen._abilities) and "Strike" in _texts(screen._abilities), "a Lv 1 squire knows only the attack")
 	check(screen._move_note.visible, "squires move in straight lines")
-	check_eq(screen._look.text, "Look: Level 1")
-	check(not screen._undrawn.visible, "every worn item is drawn")
+	check_eq(screen._look.text, "Level 1")
+	check(not "Two Handed!" in _texts(screen._abilities))
 	screen.free()
 
 
@@ -121,16 +121,16 @@ func test_rarity_colors_come_from_the_art_manifest() -> void:
 
 
 func test_unavailable_actions_are_greyed_with_the_reason() -> void:
-	var screen := _mount()
+	var screen := _mount(true, ["lincs", "odran"])
 	var equip := screen._actions[0]
 	var change_job := screen._actions[1]
 	check(not equip.disabled, "Lincs can change gear")
-	check(change_job.disabled and change_job.get_meta("reason") == PartyScreen.STORY_LOCKED, "Change Job waits for the story")
-	screen._select(4)
+	check(change_job.disabled and change_job.get_meta("reason") == PartyScreen.JOB_LOCKED, "Change Job stays separate")
+	screen._select(1)
 	check(equip.disabled, "a guest's gear is story-locked")
 	check_eq(equip.get_meta("reason"), "Odran's gear is story-locked.")
 	change_job.grab_focus()
-	check_eq(screen._reason.text, PartyScreen.STORY_LOCKED, "focusing a greyed action says why")
+	check_eq(screen._reason.text, PartyScreen.JOB_LOCKED, "focusing a greyed action says why")
 	screen._act("equip")
 	check(screen._equip == null, "no way into a guest's gear")
 	screen.free()
@@ -143,13 +143,13 @@ func test_keys_move_through_roster_and_actions_and_back_out() -> void:
 	check(_focus() == screen._entries[1] and screen._name.text == "Imani", "down shows the next member")
 	_press("ui_up")
 	_press("ui_up")
-	check(_focus() == screen._entries[4] and screen._index == 4, "up wraps to the last member")
+	check(_focus() == screen._entries[3] and screen._index == 3, "up wraps to the last member")
 	_press("ui_accept")
-	check(_focus() == screen._actions[0], "Enter goes to the actions; all greyed, the first still explains itself")
+	check(_focus() == screen._actions[0], "Enter goes to the actions")
 	_press("ui_right")
 	check(_focus() == screen._actions[1])
 	_press("ui_cancel")
-	check(_focus() == screen._entries[4], "Esc backs out one step")
+	check(_focus() == screen._entries[3], "Esc backs out one step")
 	_press("menu_next")
 	check(_focus() == screen._entries[0] and screen._index == 0, "next member wraps")
 	_press("ui_accept")
@@ -184,12 +184,12 @@ func test_equip_lists_owned_items_with_rarity_and_level_locks() -> void:
 	var screen := _mount()
 	var equip := screen.open_equip(1)  # Imani
 	check(not screen._home.visible, "Equip replaces the party page")
-	check_eq(equip._slot_buttons.size(), 7)
+	check_eq(equip._slot_buttons.size(), 9)
 	check("Practice Sword" in _texts(equip._slot_buttons[0]) and "— empty" in _texts(equip._slot_buttons[1]))
-	check_eq(_rows(equip), ["", "ash_bow", "iron_blade", "oak_staff", "practice_sword", "dawnsworn_blade"], "Remove, then owned weapons, wearable first")
+	check_eq(_rows(equip), ["", "iron_blade", "practice_sword", "dawnsworn_blade", "ash_bow", "oak_staff"], "Remove, then owned weapons, wearable first")
 	var epic := _row(equip, "dawnsworn_blade")
 	check(epic.disabled, "a Lv 50 blade is greyed out for a Lv 1 squire")
-	check_eq(_label(epic, "Dawnsworn Blade").get_theme_color("font_color"), MenuStyle.rarity_color(screen.art, "epic"), "rarity-colored name")
+	check_eq(_label(epic, "Dawnsworn Blade").get_theme_color("font_color"), MenuStyle.COMMON, "grey name for a disabled item")
 	check(_label(epic, "Lv 50") != null)
 	epic.grab_focus()
 	check("Requires Lv 50." in _texts(equip._info) and "Epic weapon · Lv 50" in _texts(equip._info), "the reason, rarity and level")
@@ -214,8 +214,8 @@ func test_trying_an_item_shows_the_diff_then_wearing_commits() -> void:
 	check_eq(equip._stat_cells["atk"][3].text, "", "unchanged")
 	check_eq(equip._stats_title.text, "STATS WITH CHAIN COAT")
 	check_eq(imani.gear.armor, "cloth_tunic", "trying changes nothing")
-	var outfit := screen.art.outfit_index("imani", equip.worn_preview())
-	check_eq(equip._portrait.texture.region, screen.art.face("imani", outfit, "joy", "portraits").region, "the face lights up at a better total")
+	var look := screen.art.dressed(screen.db, imani.unit_id, imani.job, equip.worn_preview())
+	check_eq(equip._portrait.texture.get_image().get_data(), screen.art.dressed_face(look, "neutral", "portraits").get_image().get_data(), "no stat-based reaction")
 	_press("ui_accept")
 	check_eq(imani.gear.armor, "chain_coat")
 	check_eq(screen.party.owned("cloth_tunic"), 1, "the tunic went back to the stash")
@@ -232,24 +232,24 @@ func test_preview_draws_the_gear_being_tried_through_character_art() -> void:
 	var screen := _mount()
 	var equip := screen.open_equip(0)  # Lincs
 	check_eq(_frames(equip._figure), "01-lincs-level-1.tres")
-	check_eq(equip._look.text, "Look: Level 1")
+	check_eq(equip._look.text, "Level 1")
 	_press("ui_accept")
 	_row(equip, "").grab_focus()
 	check_eq(_frames(equip._figure), "01-lincs-level-1-unarmed.tres", "Remove previews the unarmed look before committing")
-	check_eq(equip._look.text, "Look: Level 1 Unarmed")
+	check_eq(equip._look.text, "Level 1 Unarmed")
 	check_eq(equip._stats_title.text, "STATS WITHOUT GRANDFATHER'S SWORD")
 	_press("ui_cancel")
 	check_eq(_frames(equip._figure), "01-lincs-level-1.tres", "backing out restores the worn look")
 	_press("ui_accept")
 	_row(equip, "iron_blade").grab_focus()
-	check_eq(_frames(equip._figure), "01-lincs-level-1-unarmed.tres", "no art for this blade yet: the closest drawn look")
-	check(equip._undrawn.visible and equip._undrawn.text == "Not drawn yet: Iron Blade", equip._undrawn.text)
+	check_eq(equip._look.text, "Squire gear")
+	var preview := equip._figure.frames
+	check(preview != null and preview != screen.art.walk("lincs", 2), "the generic sword is visible")
 	_press("ui_accept")
 	check_eq(screen.party.member("lincs").gear.weapon, "iron_blade")
 	check_eq(screen.party.owned("grandfathers_sword"), 1)
 	_press("ui_cancel")
-	check_eq(_frames(screen._figure), "01-lincs-level-1-unarmed.tres", "the party screen draws the same look")
-	check(screen._undrawn.visible)
+	check(screen._figure.frames == preview, "the party screen draws the same look")
 	screen.free()
 
 
@@ -267,13 +267,13 @@ func test_members_without_art_fall_back_cleanly() -> void:
 	screen.free()
 
 
-func test_member_keys_skip_story_locked_guests() -> void:
+func test_member_keys_wrap_through_the_four_squires() -> void:
 	var screen := _mount()
 	var equip := screen.open_equip(3)  # Lys
 	check_eq(equip._switcher.text, "Q ◀   4 / 4   ▶ E", "four members whose gear can change")
 	equip._slot_buttons[2].grab_focus()
 	_press("menu_next")
-	check_eq([equip.index, equip._name.text], [0, "Lincs"], "past Odran's story-locked gear, back to Lincs")
+	check_eq([equip.index, equip._name.text], [0, "Lincs"], "back to Lincs")
 	check(_focus() == equip._slot_buttons[2], "stays on the same slot")
 	_press("menu_prev")
 	check_eq(equip.index, 3)
@@ -283,10 +283,10 @@ func test_member_keys_skip_story_locked_guests() -> void:
 	screen.free()
 
 
-func test_the_story_stash_starts_empty() -> void:
+func test_empty_stash() -> void:
 	var screen := _mount(false)
 	check(not "DEV SAMPLE" in _texts(screen._home), "no sample banner")
-	check("Stash: 0 items" in _texts(screen._home))
+	check("0 gear   ·   0 supplies" in _texts(screen._home))
 	var equip := screen.open_equip(1)
 	check_eq(_rows(equip), [""], "only Remove for the weapon slot")
 	_press("ui_accept")
@@ -294,4 +294,40 @@ func test_the_story_stash_starts_empty() -> void:
 	equip._slot_buttons[6].grab_focus()
 	check_eq(_rows(equip), [EquipScreen.NOTHING])
 	check("Nothing in the stash fits this slot." in _texts(equip._items))
+	screen.free()
+
+
+func test_default_screen_uses_opening_party_and_its_stash() -> void:
+	var screen := PartyScreen.new()
+	_root().add_child(screen)
+	var original := screen.party.to_dict()
+	check_eq(screen._entries.size(), 4)
+	check(not "Odran" in _texts(screen._home) and not "DEV SAMPLE" in _texts(screen._home))
+	check_eq(screen._supplies.get_child_count(), 16)
+	check("Charm-Reversal" in _texts(screen._supplies) and "×99" in _texts(screen._supplies))
+	check("56 gear" in screen._stash.text and "792 supplies" in screen._stash.text)
+	var equip := screen.open_equip(0)
+	check_eq(_frames(equip._figure), "01-lincs-level-1.tres")
+	check_eq(_rows(equip).size(), 11, "10 spare weapons plus Remove")
+	_row(equip, "glory_long_sword").grab_focus()
+	check("Lincs' Un-obtainable Glory" in _texts(equip._info) and "0/8 worn" in _texts(equip._info))
+	check_eq(equip._look.text, "Squire gear")
+	for id in ["bronze_two_handed_sword", "iron_long_sword", "steel_dagger"]:
+		var button := _row(equip, id)
+		button.grab_focus()
+		check(button.disabled and "Requires" in _texts(equip._info))
+		check_eq(equip.worn_preview(), equip.member().equipment())
+		_press("ui_accept")
+	equip._slot_buttons[1].grab_focus()
+	check_eq(_rows(equip).size(), 3)
+	for button in equip._rows:
+		check(button.disabled)
+	_row(equip, "bronze_square_shield").grab_focus()
+	check("Squires can't wield shields." in _texts(equip._info))
+	equip._slot_buttons[7].grab_focus()
+	check_eq(_rows(equip).size(), 17, "16 general rings and one set piece")
+	_press("ui_right")
+	_press("ui_up")
+	check(_focus() == equip._rows[-1], "the long list wraps")
+	check_eq(screen.party.to_dict(), original, "browsing never commits equipment")
 	screen.free()

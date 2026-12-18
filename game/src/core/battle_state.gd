@@ -299,6 +299,8 @@ func options_for(u: BattleUnit, menu: String) -> Array[Dictionary]:
 			if count <= 0:
 				continue
 			var item := db.get_record("items", item_id)
+			if item.get("slot") != "consumable":
+				continue
 			var ability_id := str(item.get("ability", ""))
 			out.append({
 				"id": item_id, "label": "%s ×%d" % [item.get("name", item_id), count],
@@ -406,7 +408,8 @@ func perform(u: BattleUnit, target: BattleUnit, ability_id: String, item_id: Str
 	if ab.is_empty() or not can_target(u, target, ab):
 		return invalid
 	if item_id != "":
-		if int(inventory.get(item_id, 0)) < 1 or db.get_record("items", item_id).get("ability", "") != ability_id:
+		var item := db.get_record("items", item_id)
+		if int(inventory.get(item_id, 0)) < 1 or item.get("slot") != "consumable" or item.get("ability", "") != ability_id:
 			return invalid
 		ab["mp_cost"] = 0
 		var left := int(inventory.get(item_id, 0)) - 1

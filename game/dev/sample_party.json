@@ -1,7 +1,7 @@
 {
   "label": "Dev sample stash",
-  "note": "For trying the party and equipment screens. Not story content: the opening battle's stash is empty until the owner picks items.",
-  "party": ["lincs", "imani", "pip", "lys", "odran"],
+  "note": "Extra gear for testing comparisons and Squire restrictions.",
+  "party": ["lincs", "imani", "pip", "lys"],
   "inventory": {
     "iron_blade": 1,
     "oak_staff": 1,

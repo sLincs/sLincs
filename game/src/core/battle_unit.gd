@@ -29,8 +29,8 @@ var move := 3
 var jump := 1
 var move_pattern := "free"  # "free": any path; "line": straight north, south, east or west
 var attack := "strike"  # ability behind the Attack command
-var skills := PackedStringArray()  # job abilities learned at this level (Skill and Shield menus)
-var abilities := PackedStringArray()  # attack + skills: everything this unit can use
+var skills := PackedStringArray()  # learned job abilities, including passives
+var abilities := PackedStringArray()  # attack + active skills the unit can use in combat
 var equipment := PackedStringArray()
 var special := false  # can't be swapped out; perishing ends the game
 var ai_controlled := false  # a player-side unit the AI plays
@@ -79,19 +79,25 @@ static func from_record(db: GameData, rec: Dictionary, unit_id: String, instance
 	u.jump = int(job_rec.get("jump", 1))
 	u.move_pattern = str(job_rec.get("move_pattern", "free"))
 	u.attack = str(job_rec.get("attack", "strike"))
-	for ability_id in job_rec.get("abilities", []):
-		var ability := db.get_record("abilities", str(ability_id))
-		if int(ability.get("unlock_level", 1)) <= u.level and not u.skills.has(str(ability_id)):
-			u.skills.append(str(ability_id))
+	u.skills = learned_skills(db, u.job, u.level)
 	u.abilities = PackedStringArray([u.attack])
 	for s in u.skills:
-		if not u.abilities.has(s):
+		if not u.abilities.has(s) and db.get_record("abilities", s).get("kind") != "passive":
 			u.abilities.append(s)
 	u.equipment = PackedStringArray(rec.get("equipment", []))
 	u.refresh_stats(db)
 	u.hp = u.max_hp
 	u.mp = u.max_mp
 	return u
+
+
+static func learned_skills(db: GameData, job_id: String, at_level: int) -> PackedStringArray:
+	var learned := PackedStringArray()
+	for id in db.get_record("jobs", job_id).get("abilities", []):
+		var ability := db.get_record("abilities", str(id))
+		if not ability.is_empty() and int(ability.get("unlock_level", 1)) <= at_level and not id in learned:
+			learned.append(str(id))
+	return learned
 
 
 ## Base stats plus every equipped item. Call after equipment changes.
@@ -104,7 +110,7 @@ func refresh_stats(db: GameData) -> void:
 	spd = maxi(1, spd)
 
 
-## Abilities this unit has learned for one command menu ("skill" or "shield").
+## Abilities learned for a command menu or the roster's passive list.
 func menu_abilities(db: GameData, menu: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	for ability_id in skills:

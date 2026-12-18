@@ -1,18 +1,18 @@
 extends TestCase
 ## The roster and shared stash between battles: equip rules, derived stats and saving.
 
-const STORY: PackedStringArray = ["lincs", "imani", "pip", "lys", "odran"]
+const WITH_GUEST: PackedStringArray = ["lincs", "imani", "pip", "lys", "odran"]
 const SAMPLE := "res://dev/sample_party.json"
 
 
 func _party(stash: Dictionary = {}) -> Party:
-	return Party.create(GameData.load_all(), STORY, stash)
+	return Party.create(GameData.load_all(), WITH_GUEST, stash)
 
 
-func test_story_party_joins_with_starting_gear_and_a_locked_guest() -> void:
+func test_explicit_guest_joins_with_locked_gear() -> void:
 	var db := GameData.load_all()
 	var p := _party()
-	check_eq(p.members.map(func(m: Party.Member) -> String: return m.unit_id), Array(STORY))
+	check_eq(p.members.map(func(m: Party.Member) -> String: return m.unit_id), Array(WITH_GUEST))
 	var lincs := p.member("lincs")
 	check_eq(lincs.gear, {"weapon": "grandfathers_sword", "head": "leather_cap", "armor": "cloth_tunic", "hands": "leather_gloves", "feet": "leather_boots"})
 	check_eq(lincs.equipment(), PackedStringArray(["grandfathers_sword", "leather_cap", "cloth_tunic", "leather_gloves", "leather_boots"]), "slot order")
@@ -22,7 +22,7 @@ func test_story_party_joins_with_starting_gear_and_a_locked_guest() -> void:
 	check(Party.is_guest(db, "odran") and not Party.is_guest(db, "lincs"))
 	p.join(db, "pip")
 	check_eq(p.members.size(), 5, "nobody joins twice")
-	check(p.inventory.is_empty(), "the story stash starts empty")
+	check(p.inventory.is_empty(), "no explicit stash")
 
 
 func test_stats_and_skills_match_the_battle() -> void:
@@ -60,12 +60,12 @@ func test_equip_checks_slot_level_stash_and_story_lock() -> void:
 	var imani := p.member("imani")
 	var before := p.to_dict()
 	check_eq(p.equip_problem(db, imani, "weapon", "leather_vest"), "Goes in the armor slot.")
-	check_eq(p.equip_problem(db, imani, "accessory", "healing_tonic"), "Consumables can't be worn.")
+	check_eq(p.equip_problem(db, imani, "ring", "healing_tonic"), "Consumables can't be worn.")
 	check_eq(p.equip_problem(db, imani, "weapon", "iron_blade"), "Not in the stash.")
 	check_eq(p.equip_problem(db, imani, "head", "dawnsworn_helm"), "Requires Lv 46.")
 	check_eq(p.equip_problem(db, imani, "head", "no_such_item"), "Unknown item or slot.")
 	check_eq(p.equip_problem(db, p.member("odran"), "armor", "leather_vest"), "Odran's gear is story-locked.")
-	for args in [["weapon", "leather_vest"], ["accessory", "healing_tonic"], ["head", "dawnsworn_helm"]]:
+	for args in [["weapon", "leather_vest"], ["ring", "healing_tonic"], ["head", "dawnsworn_helm"]]:
 		check(not p.equip(db, imani, args[0], args[1]), "refused: %s" % args[1])
 	check(not p.unequip(p.member("odran"), "weapon"), "guest gear stays on")
 	check_eq(p.to_dict(), before, "refusals change nothing")
@@ -96,11 +96,11 @@ func test_slot_lists_show_only_owned_items_best_first() -> void:
 	var p := _party({"oak_staff": 1, "dawnsworn_blade": 1, "iron_blade": 2, "leather_vest": 1, "healing_tonic": 3})
 	var imani := p.member("imani")
 	var weapons := p.slot_options(db, imani, "weapon")
-	check_eq(ids(weapons), ["iron_blade", "oak_staff", "dawnsworn_blade"], "wearable first, then by name; owned only")
+	check_eq(ids(weapons), ["iron_blade", "dawnsworn_blade", "oak_staff"], "wearable first, then by name; owned only")
 	check_eq(weapons[0].count, 2)
-	check_eq([weapons[2].enabled, weapons[2].reason], [false, "Requires Lv 50."], "too high: listed, greyed, with the reason")
+	check_eq([weapons[1].enabled, weapons[1].reason], [false, "Requires Lv 50."], "too high: listed, greyed, with the reason")
 	check_eq(ids(p.slot_options(db, imani, "armor")), ["leather_vest"])
-	check(p.slot_options(db, imani, "accessory").is_empty(), "nothing owned for the slot")
+	check(p.slot_options(db, imani, "ring").is_empty(), "nothing owned for the slot")
 	var odran := p.slot_options(db, p.member("odran"), "weapon")
 	check(odran.all(func(o: Dictionary) -> bool: return not o.enabled), "a guest can't take anything")
 	imani.level = 50
@@ -166,7 +166,7 @@ func test_bad_saves_are_refused_with_reasons() -> void:
 		"from 1 to 99": func(d: Dictionary) -> void: d.members[0].level = 100,
 		"doesn't go in this slot": func(d: Dictionary) -> void: d.members[0].gear.weapon = "cloth_tunic",
 		"unknown slot": func(d: Dictionary) -> void: d.members[0].gear.cape = "cloth_tunic",
-		"needs a higher level": func(d: Dictionary) -> void: d.members[0].gear.head = "dawnsworn_helm",
+		"Requires Lv 46.": func(d: Dictionary) -> void: d.members[0].gear.head = "dawnsworn_helm",
 		"true or false": func(d: Dictionary) -> void: d.members[0].gear_locked = "no",
 		"count of 1 or more": func(d: Dictionary) -> void: d.inventory = {"iron_blade": 0},
 		"unknown item": func(d: Dictionary) -> void: d.inventory = {"moon_rock": 1},
@@ -191,15 +191,128 @@ func test_starting_loadouts_and_the_dev_sample_are_valid() -> void:
 		var rec: Dictionary = db.table("units")[id]
 		check(int(rec.level) >= 1 and int(rec.level) <= Party.MAX_LEVEL, "%s level in 1-99" % id)
 		if rec.team == "player":
-			var problems := Party.loadout_problems(db, rec.equipment, int(rec.level))
+			var problems := Party.loadout_problems(db, rec.equipment, int(rec.level), rec.job)
 			check(problems.is_empty(), "%s: %s" % [id, ", ".join(problems)])
-	check_eq(Party.loadout_problems(db, ["iron_blade", "oak_staff", "healing_tonic", "dawnsworn_helm"], 1),
-		PackedStringArray(["iron_blade and oak_staff in one weapon slot", "healing_tonic, which can't be worn", "dawnsworn_helm, which needs Lv 46"]))
+	check_eq(Party.loadout_problems(db, ["iron_blade", "oak_staff", "healing_tonic", "dawnsworn_helm"], 1, "squire"),
+		PackedStringArray(["iron_blade and oak_staff in one weapon slot", "healing_tonic, which can't be worn", "dawnsworn_helm: Requires Lv 46."]))
 	var def: Variant = JsonUtil.load_file(SAMPLE)
 	check(Party.validate_start(db, def).is_empty(), ", ".join(Party.validate_start(db, def)))
 	check_eq(FileAccess.get_file_as_string(SAMPLE), JsonUtil.pretty(def) + "\n", "formatted (run scripts/format-data.sh)")
 	var sample := Party.load_start(db, SAMPLE)
-	check_eq(sample.members.size(), 5)
+	check_eq(sample.members.size(), 4)
 	check(sample.owned("iron_blade") > 0)
 	check("unknown unit" in "\n".join(Party.validate_start(db, {"party": ["nobody"], "inventory": {}})))
 	check("listed twice" in "\n".join(Party.validate_start(db, {"party": ["pip", "pip"], "inventory": {}})))
+
+
+func test_starting_stash_and_roster_leave_all_four_squires_in_their_original_gear() -> void:
+	var db := GameData.load_all()
+	var p := Party.load_start(db, "res://battles/opening_ambush.json")
+	check_eq(p.members.map(func(m: Party.Member) -> String: return m.unit_id), ["lincs", "imani", "pip", "lys"])
+	for m in p.members:
+		var sword := "grandfathers_sword" if m.unit_id == "lincs" else "practice_sword"
+		check_eq(m.equipment(), PackedStringArray([sword, "leather_cap", "cloth_tunic", "leather_gloves", "leather_boots"]))
+		check_eq(m.job, "squire")
+		check_eq(m.level, 1)
+	for metal in ["bronze", "iron", "steel"]:
+		for part in ["helm", "armor", "gauntlets", "greaves", "two_handed_sword", "long_sword", "dagger", "square_shield"]:
+			check_eq(p.owned(metal + "_" + part), 1, metal + " " + part)
+	var accessories := {"amulet": 0, "ring": 0, "belt": 0}
+	for id in p.inventory:
+		var item := db.get_record("items", id)
+		if item.slot in accessories and db.equipment_set_for(id).is_empty():
+			check_eq(item.jobs, [])
+			check_eq(p.owned(id), 1)
+			check(p.equip_problem(db, p.members[0], item.slot, id).is_empty())
+			accessories[item.slot] += 1
+	check_eq(accessories, {"amulet": 4, "ring": 16, "belt": 4})
+	for id in ["healing_potion", "revive", "elixir_potion", "rejuvenation_potion", "anti_poison_potion",
+			"wake_up_potion", "charm_reversal_potion", "remove_slow_potion"]:
+		check_eq(p.owned(id), 99, id)
+	check_eq(p.inventory.size(), 64)
+
+
+func test_squire_rules_on_equip_start_and_save() -> void:
+	var db := GameData.load_all()
+	var p := _party({"oak_staff": 1, "ash_bow": 1, "bronze_square_shield": 1, "bronze_two_handed_sword": 1})
+	var m := p.member("pip")
+	var unlock := int(db.get_record("abilities", "two_handed").unlock_level)
+	check(unlock > 1)
+	m.level = unlock - 1
+	var before := p.to_dict()
+	for id in p.inventory:
+		var slot := Party.slot_of(db, id)
+		check(not p.equip(db, m, slot, id), id)
+		check(not Party.loadout_problems(db, [id], m.level, m.job).is_empty(), id)
+		var bad := p.to_dict()
+		bad.members[2].gear[slot] = id
+		check(Party.from_dict(db, bad) == null, id)
+	check_eq(p.to_dict(), before)
+	check("Two Handed!" in p.equip_problem(db, m, "weapon", "bronze_two_handed_sword"))
+	m.level = unlock
+	var u := p.battle_unit(db, m)
+	check(u.skills.has("two_handed") and not u.abilities.has("two_handed"), "learned, never an attack")
+	check(p.equip(db, m, "weapon", "bronze_two_handed_sword"))
+	check(Party.from_dict(db, p.to_dict()) != null)
+	check(not p.equip(db, m, "shield", "bronze_square_shield"))
+	db.get_record("jobs", "squire").abilities.clear()
+	check(Party.from_dict(db, p.to_dict()) == null, "meeting the level alone is insufficient")
+	db.get_record("units", "lys").equipment = ["bronze_square_shield"]
+	check(not Party.validate_start(db, {"party": ["lys"]}).is_empty())
+
+
+func test_special_sword_can_change_hands_and_general_gear_can_cross_jobs() -> void:
+	var db := GameData.load_all()
+	var p := Party.create(db, ["lincs", "imani", "rhen"], {"bronze_dagger": 1, "bronze_armor": 1, "glory_armor": 1})
+	check(p.unequip(p.member("lincs"), "weapon"))
+	check(p.equip(db, p.member("imani"), "weapon", "grandfathers_sword"))
+	check(p.equip(db, p.member("lincs"), "weapon", "bronze_dagger"))
+	check_eq(p.owned("grandfathers_sword"), 0)
+	check(p.equip(db, p.member("rhen"), "armor", "bronze_armor"))
+	check(not p.equip(db, p.member("rhen"), "armor", "glory_armor"))
+	db.get_record("items", "practice_sword").jobs = ["ranger"]
+	check(not p.equip(db, p.member("lincs"), "weapon", "practice_sword"))
+
+
+func test_glory_requires_every_legendary_piece_on_one_squire() -> void:
+	var db := GameData.load_all()
+	var p := Party.load_start(db, "res://battles/opening_ambush.json")
+	var m := p.member("lys")
+	var glory := db.get_record("equipment_sets", "lincs_glory")
+	check_eq(glory.name, "Lincs' Un-obtainable Glory")
+	check_eq(glory.pieces.size(), 8)
+	for id in glory.pieces:
+		check_eq(Party.completed_set(db, m.job, m.equipment()), "")
+		check_eq(p.owned(id), 1)
+		check(p.equip(db, m, Party.slot_of(db, id), id))
+	check_eq(Party.completed_set(db, m.job, m.equipment()), "lincs_glory")
+	check_eq(Party.completed_set(db, "ranger", m.equipment()), "")
+	check_eq(Party.from_dict(db, p.to_dict()).member("lys").gear, m.gear)
+	db.get_record("items", "glory_ring").rarity = "epic"
+	check_eq(Party.completed_set(db, m.job, m.equipment()), "")
+	check("Legendary" in "\n".join(db.validate()))
+	db.get_record("items", "glory_ring").rarity = "legendary"
+	check(p.unequip(m, "ring"))
+	check_eq(Party.completed_set(db, m.job, m.equipment()), "")
+
+
+func test_job_weapon_rules_come_from_the_job_table() -> void:
+	var db := GameData.load_all()
+	var squire := db.get_record("jobs", "squire")
+	check_eq(squire.weapons, ["dagger", "long_sword"])
+	check(not squire.shields)
+	check_eq(db.get_record("abilities", "two_handed").weapon_class, "two_handed_sword")
+	check(db.get_record("jobs", "vanguard").weapons.is_empty(), "an empty list allows every class")
+	var p := Party.create(db, ["pip"], {"oak_staff": 1, "bronze_square_shield": 1})
+	var pip := p.member("pip")
+	check_eq(p.equip_problem(db, pip, "weapon", "oak_staff"), "Squires can't wield this weapon.")
+	check_eq(p.equip_problem(db, pip, "shield", "bronze_square_shield"), "Squires can't wield shields.")
+	squire.weapons.append("staff")
+	squire.shields = true
+	check_eq(p.equip_problem(db, pip, "weapon", "oak_staff"), "")
+	check_eq(p.equip_problem(db, pip, "shield", "bronze_square_shield"), "")
+	check(db.validate().is_empty(), "\n".join(db.validate()))
+	squire.weapons.append("sling")
+	check("jobs.squire.weapons: 'sling'" in "\n".join(db.validate()))
+	db.get_record("abilities", "strike").weapon_class = "bow"
+	check("only a passive can grant a weapon class" in "\n".join(db.validate()))

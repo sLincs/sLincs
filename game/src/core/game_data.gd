@@ -9,7 +9,7 @@ extends RefCounted
 const DATA_DIR := "res://data"
 const MAP_DIR := "res://maps"
 const BATTLE_DIR := "res://battles"
-const TABLES: PackedStringArray = ["terrain", "jobs", "abilities", "items", "units"]
+const TABLES: PackedStringArray = ["terrain", "jobs", "abilities", "items", "equipment_sets", "units"]
 const FAILED_OUTCOMES: PackedStringArray = ["miss", "dodge", "block", "resist"]
 
 ## Field -> default value. The type of the default is the type the field must have.
@@ -19,16 +19,20 @@ const SCHEMA := {
 		"name": "", "description": "",
 		"hp": 30, "mp": 10, "atk": 5, "def": 5, "mag": 5, "res": 5, "spd": 6,
 		"move": 4, "jump": 2, "move_pattern": "free", "attack": "strike", "abilities": [],
+		"weapons": [], "shields": true,  # weapon classes the job wields (empty: any); shield use
 	},
 	"abilities": {
 		"name": "", "description": "", "kind": "physical", "target": "enemy", "menu": "skill",
 		"power": 1.0, "range": 1, "min_range": 1, "vertical": 2, "mp_cost": 0, "unlock_level": 1,
 		"miss": 0, "dodge": 0, "block": 0, "resist": 0,
+		"weapon_class": "",  # a passive that lets its job wield this class once learned
 	},
 	"items": {
 		"name": "", "description": "", "slot": "weapon", "rarity": "common", "level": 1,
 		"atk": 0, "def": 0, "mag": 0, "res": 0, "spd": 0, "price": 0, "ability": "",
+		"weapon_class": "", "jobs": [],
 	},
+	"equipment_sets": {"name": "", "job": "", "pieces": []},
 	"units": {
 		"name": "", "team": "player", "job": "", "level": 1, "equipment": [],
 		"special": false, "ai_controlled": false,
@@ -38,24 +42,31 @@ const SCHEMA := {
 ## Fields that hold ids from another table (a string or an array of strings).
 const REFS := {
 	"jobs": {"attack": "abilities", "abilities": "abilities"},
-	"items": {"ability": "abilities"},
+	"items": {"ability": "abilities", "jobs": "jobs"},
+	"equipment_sets": {"job": "jobs", "pieces": "items"},
 	"units": {"job": "jobs", "equipment": "items"},
 }
 
 ## Reference fields that may be left empty ("" means none).
 const OPTIONAL_REFS := {"items": ["ability"]}
 
-## Fields limited to a fixed set of values.
+## Weapon classes for jobs.weapons, plus "" (none) for items and abilities.
+const WEAPON_CLASSES := ["dagger", "long_sword", "two_handed_sword", "bow", "staff"]
+const WEAPON_CLASS_OR_NONE := ["", "dagger", "long_sword", "two_handed_sword", "bow", "staff"]
+
+## Fields limited to a fixed set of values. On a list field, every entry must be one of them.
 const ENUMS := {
 	"terrain": {"prop": ["", "tree"]},  # model drawn on top of the tile
-	"jobs": {"move_pattern": ["free", "line"]},
+	"jobs": {"move_pattern": ["free", "line"], "weapons": WEAPON_CLASSES},
 	"abilities": {
-		"kind": ["physical", "magical", "heal", "revive", "guard"],
+		"kind": ["physical", "magical", "heal", "revive", "guard", "passive"],
 		"target": ["enemy", "ally"],
-		"menu": ["skill", "shield"],
+		"menu": ["skill", "shield", "passive"],
+		"weapon_class": WEAPON_CLASS_OR_NONE,
 	},
 	"items": {
-		"slot": ["weapon", "shield", "head", "armor", "hands", "feet", "accessory", "consumable"],
+		"slot": ["weapon", "shield", "head", "armor", "hands", "feet", "amulet", "ring", "belt", "consumable"],
+		"weapon_class": WEAPON_CLASS_OR_NONE,
 		"rarity": ["common", "uncommon", "rare", "epic", "legendary"],
 	},
 	"units": {"team": ["player", "enemy"]},
@@ -96,6 +107,13 @@ func table(table_name: String) -> Dictionary:
 
 func get_record(table_name: String, id: String) -> Dictionary:
 	return table(table_name).get(id, {})
+
+
+func equipment_set_for(item_id: String) -> Dictionary:
+	for gear_set: Dictionary in table("equipment_sets").values():
+		if item_id in gear_set.pieces:
+			return gear_set
+	return {}
 
 
 ## A fresh record with every schema field set to its default.
@@ -148,8 +166,16 @@ func validate() -> PackedStringArray:
 				elif type_name(rec[field]) != type_name(schema[field]):
 					errors.append("%s.%s: expected %s, got %s" % [where, field, type_name(schema[field]), type_name(rec[field])])
 			for field in ENUMS.get(t, {}):
-				if rec.has(field) and not str(rec[field]) in ENUMS[t][field]:
-					errors.append("%s.%s: '%s' is not one of %s" % [where, field, rec[field], ENUMS[t][field]])
+				var values: Variant = rec.get(field, [])
+				for value: Variant in values if values is Array else [values]:
+					if not str(value) in ENUMS[t][field]:
+						errors.append("%s.%s: '%s' is not one of %s" % [where, field, value, ENUMS[t][field]])
+			if t == "items" and (rec.get("slot") == "weapon") != (rec.get("weapon_class", "") != ""):
+				errors.append("%s: specify a weapon_class for weapons only" % where)
+			if t == "abilities" and (rec.get("menu") == "passive") != (rec.get("kind") == "passive"):
+				errors.append("%s: passive abilities require passive kind and menu" % where)
+			if t == "abilities" and rec.get("weapon_class", "") != "" and rec.get("kind") != "passive":
+				errors.append("%s: only a passive can grant a weapon class" % where)
 			if t == "abilities":
 				var total := 0
 				for field in FAILED_OUTCOMES:
@@ -170,4 +196,31 @@ func validate() -> PackedStringArray:
 						continue
 					if not table(target).has(str(ref)):
 						errors.append("%s.%s: unknown %s id '%s'" % [where, field, target, ref])
+	_validate_sets(errors)
 	return errors
+
+
+func _validate_sets(errors: PackedStringArray) -> void:
+	var assigned := {}
+	for id in table("equipment_sets"):
+		var gear_set: Variant = table("equipment_sets")[id]
+		if not gear_set is Dictionary or not gear_set.get("pieces") is Array:
+			continue  # type error already reported
+		var where := "equipment_sets.%s" % id
+		if gear_set.pieces.is_empty():
+			errors.append("%s: requires at least one piece" % where)
+		var slots := {}
+		for key: Variant in gear_set.pieces:
+			var item: Variant = table("items").get(str(key))
+			if not item is Dictionary:
+				continue
+			var slot := str(item.get("slot", ""))
+			if item.get("rarity") != "legendary" or slot == "consumable":
+				errors.append("%s: %s must be Legendary gear" % [where, key])
+			if assigned.has(key) or slots.has(slot):
+				errors.append("%s: duplicate piece or slot for %s" % [where, key])
+			assigned[key] = true
+			slots[slot] = true
+			var jobs: Variant = item.get("jobs")
+			if jobs is Array and not jobs.is_empty() and not gear_set.get("job") in jobs:
+				errors.append("%s: %s excludes the set's job" % [where, key])

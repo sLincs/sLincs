@@ -14,7 +14,8 @@
     "miss": 5,
     "dodge": 10,
     "block": 10,
-    "resist": 0
+    "resist": 0,
+    "weapon_class": ""
   },
   "shield_bash": {
     "name": "Shield Bash",
@@ -31,7 +32,8 @@
     "miss": 5,
     "dodge": 10,
     "block": 10,
-    "resist": 0
+    "resist": 0,
+    "weapon_class": ""
   },
   "twin_cut": {
     "name": "Twin Cut",
@@ -48,7 +50,8 @@
     "miss": 5,
     "dodge": 10,
     "block": 10,
-    "resist": 0
+    "resist": 0,
+    "weapon_class": ""
   },
   "quick_shot": {
     "name": "Quick Shot",
@@ -65,7 +68,8 @@
     "miss": 5,
     "dodge": 10,
     "block": 10,
-    "resist": 0
+    "resist": 0,
+    "weapon_class": ""
   },
   "aimed_shot": {
     "name": "Aimed Shot",
@@ -82,7 +86,8 @@
     "miss": 5,
     "dodge": 10,
     "block": 10,
-    "resist": 0
+    "resist": 0,
+    "weapon_class": ""
   },
   "ember": {
     "name": "Ember",
@@ -99,7 +104,8 @@
     "miss": 5,
     "dodge": 0,
     "block": 0,
-    "resist": 10
+    "resist": 10,
+    "weapon_class": ""
   },
   "frost_lance": {
     "name": "Frost Lance",
@@ -116,7 +122,8 @@
     "miss": 5,
     "dodge": 0,
     "block": 0,
-    "resist": 10
+    "resist": 10,
+    "weapon_class": ""
   },
   "mend": {
     "name": "Mend",
@@ -133,7 +140,8 @@
     "miss": 0,
     "dodge": 0,
     "block": 0,
-    "resist": 0
+    "resist": 0,
+    "weapon_class": ""
   },
   "bite": {
     "name": "Bite",
@@ -150,7 +158,8 @@
     "miss": 5,
     "dodge": 10,
     "block": 10,
-    "resist": 0
+    "resist": 0,
+    "weapon_class": ""
   },
   "radiant_cleave": {
     "name": "Radiant Cleave",
@@ -167,7 +176,8 @@
     "miss": 5,
     "dodge": 10,
     "block": 10,
-    "resist": 0
+    "resist": 0,
+    "weapon_class": ""
   },
   "dawn_lance": {
     "name": "Dawn Lance",
@@ -184,7 +194,8 @@
     "miss": 5,
     "dodge": 10,
     "block": 10,
-    "resist": 0
+    "resist": 0,
+    "weapon_class": ""
   },
   "mending_light": {
     "name": "Mending Light",
@@ -201,7 +212,8 @@
     "miss": 0,
     "dodge": 0,
     "block": 0,
-    "resist": 0
+    "resist": 0,
+    "weapon_class": ""
   },
   "second_dawn": {
     "name": "Second Dawn",
@@ -218,7 +230,8 @@
     "miss": 0,
     "dodge": 0,
     "block": 0,
-    "resist": 0
+    "resist": 0,
+    "weapon_class": ""
   },
   "verdict": {
     "name": "Verdict",
@@ -235,7 +248,8 @@
     "miss": 5,
     "dodge": 0,
     "block": 0,
-    "resist": 10
+    "resist": 10,
+    "weapon_class": ""
   },
   "sanctuary": {
     "name": "Sanctuary",
@@ -252,7 +266,8 @@
     "miss": 0,
     "dodge": 0,
     "block": 0,
-    "resist": 0
+    "resist": 0,
+    "weapon_class": ""
   },
   "bulwark": {
     "name": "Bulwark",
@@ -269,6 +284,25 @@
     "miss": 0,
     "dodge": 0,
     "block": 0,
-    "resist": 0
+    "resist": 0,
+    "weapon_class": ""
+  },
+  "two_handed": {
+    "name": "Two Handed!",
+    "description": "Allows a Squire to equip two-handed swords.",
+    "kind": "passive",
+    "target": "ally",
+    "menu": "passive",
+    "power": 0,
+    "range": 0,
+    "min_range": 0,
+    "vertical": 0,
+    "mp_cost": 0,
+    "unlock_level": 5,
+    "miss": 0,
+    "dodge": 0,
+    "block": 0,
+    "resist": 0,
+    "weapon_class": "two_handed_sword"
   }
 }

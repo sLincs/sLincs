@@ -163,6 +163,8 @@ func _field_editor(rec: Dictionary, field: String, fallback: Variant) -> Control
 	var value: Variant = rec[field]
 	var enums: Dictionary = GameData.ENUMS.get(_table, {})
 	var refs: Dictionary = GameData.REFS.get(_table, {})
+	if enums.has(field) and value is Array:
+		return _id_list(rec, field, enums[field])
 	if enums.has(field):
 		return _choice(rec, field, enums[field], false)
 	if refs.has(field) and value is String:
