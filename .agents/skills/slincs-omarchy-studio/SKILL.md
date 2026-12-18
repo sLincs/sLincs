@@ -17,6 +17,8 @@ hyprctl -j clients | jq '[.[] | select(.class=="org.godotengine.Editor") | {pid,
 
 If the requested project is open, reuse it. Check the visible tab through the approved desktop controls when available. An open editor alone does not establish that animation is playing. Preserve unsaved work and avoid duplicate editor processes.
 
+To show another commit, leave the user's checkout on its branch. Add a separate worktree such as `~/Work/sLincs-Party` and import it once with `"$engine" --headless --path game --import`. The VM has no GitHub login, so `git fetch` fails there. Instead, bundle the commits in the Cloud clone (`git bundle create main.bundle refs/remotes/origin/main ^<a commit the VM has>`) and copy the bundle with `room-cli mac push`. On the VM, run `git fetch <bundle> refs/remotes/origin/main`, then `git worktree add --detach <dir> FETCH_HEAD`.
+
 ## Launch when requested
 
 The project ships `scripts/get-godot.sh`, which finds the pinned cached engine or downloads and verifies it. Check the version. An installed `tactics-studio dev` launcher also starts a terminal. For a direct Squires preview the editor takes `-- --squires`. Use `-- --map-editor=forest_road` for the Map Editor with a map selected by file stem. Check the log for `Tactics / Map Editor` and the requested map path. Omit the suffix for the ordinary editor.
@@ -34,6 +36,8 @@ systemd-run --user --collect --unit="$unit" --slice=app-graphical.slice \
 ```
 
 If virtual graphics fail, first confirm the process exited. Add `--setenv=LIBGL_ALWAYS_SOFTWARE=1 --setenv=LP_NUM_THREADS=2` to that service invocation before the engine path. Keep renderer overrides local to this launch.
+
+Game windows such as `res://scenes/party.tscn` or a battle abort on this VM within two seconds with "Wayland client error code 22" under the VMware OpenGL driver. Start them with those two `--setenv` flags from the outset. Drop `--editor`, `--single-window` and the `--` suffix, and put the scene path last. `llvmpipe` in the log confirms software rendering.
 
 ## Verify the actual result
 
