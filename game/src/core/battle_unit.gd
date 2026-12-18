@@ -34,6 +34,7 @@ var abilities := PackedStringArray()  # attack + active skills the unit can use 
 var equipment := PackedStringArray()
 var special := false  # can't be swapped out; perishing ends the game
 var ai_controlled := false  # a player-side unit the AI plays
+var undead := false  # from the job; the "undead" battle effect does the same (is_undead)
 var state := State.ACTIVE
 var ko_turns := 0  # turns left before a knocked-out unit perishes
 var status_effects: Dictionary[String, bool] = {}  # temporary battle effects, keyed by id
@@ -78,6 +79,7 @@ static func from_record(db: GameData, rec: Dictionary, unit_id: String, instance
 	u.move = int(job_rec.get("move", 3))
 	u.jump = int(job_rec.get("jump", 1))
 	u.move_pattern = str(job_rec.get("move_pattern", "free"))
+	u.undead = bool(job_rec.get("undead", false))
 	u.attack = str(job_rec.get("attack", "strike"))
 	u.skills = learned_skills(db, u.job, u.level)
 	u.abilities = PackedStringArray([u.attack])
@@ -117,6 +119,19 @@ func menu_abilities(db: GameData, menu: String) -> PackedStringArray:
 		if str(db.get_record("abilities", ability_id).get("menu", "skill")) == menu:
 			out.append(ability_id)
 	return out
+
+
+## The learned passive that unlocks a battle command ("item" or "throw"), or "" if none is learned.
+func command_ability(db: GameData, command: String) -> String:
+	for ability_id in skills:
+		if str(db.get_record("abilities", ability_id).get("command", "")) == command:
+			return ability_id
+	return ""
+
+
+## Undead by nature (the job) or under the "undead" battle effect: healing and reviving hurt.
+func is_undead() -> bool:
+	return undead or status_effects.get("undead", false)
 
 
 ## Standing and able to act.

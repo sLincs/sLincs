@@ -9,6 +9,7 @@ An original tactical RPG in the style of classic isometric tactics games, with a
 - **Playable opening battle** (`game/`, Godot 4.8): four Lv 1 squires ambushed by goblins on a forest road, with dialogue, friendly fire, knockout countdowns and a Lv 50 White Knight ally. Move, act, rotate (Q/E), zoom, enemy AI, win and lose.
 - **[Pause](docs/screenshots/pause.png) and [Settings](docs/screenshots/settings.png)** let you check party HP, choose keyboard and mouse or a PC controller, rebind actions and adjust gameplay, display and sound.
 - **Party and equipment screens** (`scripts/play.sh party`): the roster with faces, levels, HP and MP, then gear with a before-and-after stat comparison and a live preview drawn from the gear being tried. Keyboard, mouse and gamepad. See `docs/design/party-and-equipment.md`.
+- **Items** (`scripts/play.sh items`): one stash with filters (Potions, Head, Necklace, Chest, Belt, Gloves, Ring, Legs, Boots), and Drop, Empty or Destroy. In battle the Squire's Item command and the Skirmisher's Throw use potions with a splash, and throw weapons and potions up to 4 tiles. Fallen units leave loot gems, chests and a hidden lucky tile wait on the map, and victories pay spoils. Healing hurts the undead. See `docs/design/items.md`.
 - **Tactics tab in the Godot editor**, built for this game:
   - **Map Editor:** paint heights, terrain and spawns on a grid, with a live 3D preview, undo, validation and one-click **Playtest**.
   - **Game Data:** forms for jobs, abilities, items, units and terrain, with dropdowns for references and validation across all data and maps.
@@ -40,7 +41,8 @@ Useful options:
 scripts/test.sh                  # all checks (run before committing)
 scripts/play.sh                  # play the opening battle
 scripts/play.sh broken_causeway  # play a map as a plain skirmish
-scripts/play.sh party            # party and equipment screens (dev sample stash)
+scripts/play.sh party            # party and equipment screens (opening stash; --sample for the dev sample)
+scripts/play.sh items            # the Items screen
 scripts/format-data.sh           # tidy JSON after hand edits
 ```
 
@@ -54,14 +56,14 @@ scripts/format-data.sh           # tidy JSON after hand edits
 
 ## Where to change things
 
-- Stats, jobs, abilities, items, characters: **Tactics → Game Data**, or `game/data/*.json`.
+- Stats, jobs, abilities, items, characters: **Tactics → Game Data**, or `game/data/*.json`. Loot tables for gems, chests, the lucky tile and spoils: `game/data/loot.json`.
 - Maps: **Tactics → Map Editor**, or `game/maps/*.json`.
 - Story battles (party, scripted damage, dialogue): `game/battles/*.json`, format in `game/src/core/battle_state.gd`.
 - Damage formula and facing and height rules: `game/src/core/combat.gd`.
 - Turn order: `game/src/core/turn_queue.gd`.
 - Battle rules and AI: `game/src/core/battle_state.gd`, `game/src/core/battle_ai.gd`.
 - Battle flow and visuals: `game/src/battle/battle.gd`.
-- Party roster, shared stash and equip rules: `game/src/core/party.gd`. Party and equipment screens: `game/src/party/`.
+- Party roster, shared stash and equip rules: `game/src/core/party.gd`. Item uses and filters: `game/src/core/items.gd`. Loot rolls: `game/src/core/loot.gd`. Party, equipment and Items screens: `game/src/party/`.
 
 The characters, jobs and maps included now are placeholders to replace.
 

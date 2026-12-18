@@ -15,7 +15,8 @@
     "attack": "strike",
     "abilities": ["shield_bash"],
     "weapons": [],
-    "shields": true
+    "shields": true,
+    "undead": false
   },
   "ranger": {
     "name": "Ranger",
@@ -33,7 +34,8 @@
     "attack": "quick_shot",
     "abilities": ["aimed_shot"],
     "weapons": [],
-    "shields": true
+    "shields": true,
+    "undead": false
   },
   "arcanist": {
     "name": "Arcanist",
@@ -51,7 +53,8 @@
     "attack": "strike",
     "abilities": ["ember", "frost_lance"],
     "weapons": [],
-    "shields": true
+    "shields": true,
+    "undead": false
   },
   "mender": {
     "name": "Mender",
@@ -69,7 +72,8 @@
     "attack": "strike",
     "abilities": ["mend"],
     "weapons": [],
-    "shields": true
+    "shields": true,
+    "undead": false
   },
   "skirmisher": {
     "name": "Skirmisher",
@@ -85,9 +89,10 @@
     "jump": 3,
     "move_pattern": "free",
     "attack": "strike",
-    "abilities": ["twin_cut"],
+    "abilities": ["twin_cut", "throw"],
     "weapons": [],
-    "shields": true
+    "shields": true,
+    "undead": false
   },
   "beast": {
     "name": "Beast",
@@ -105,7 +110,8 @@
     "attack": "bite",
     "abilities": [],
     "weapons": [],
-    "shields": true
+    "shields": true,
+    "undead": false
   },
   "squire": {
     "name": "Squire",
@@ -121,9 +127,10 @@
     "jump": 1,
     "move_pattern": "line",
     "attack": "strike",
-    "abilities": ["two_handed"],
+    "abilities": ["item", "two_handed"],
     "weapons": ["dagger", "long_sword"],
-    "shields": false
+    "shields": false,
+    "undead": false
   },
   "white_knight": {
     "name": "White Knight",
@@ -150,7 +157,8 @@
       "shield_bash"
     ],
     "weapons": [],
-    "shields": true
+    "shields": true,
+    "undead": false
   },
   "goblin": {
     "name": "Goblin",
@@ -168,6 +176,7 @@
     "attack": "strike",
     "abilities": [],
     "weapons": [],
-    "shields": true
+    "shields": true,
+    "undead": false
   }
 }

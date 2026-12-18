@@ -409,11 +409,12 @@ func show_commands(title: String, commands: Array[Dictionary], ai_mode: bool = f
 		_focus_first(_commands)
 
 
-## A submenu (Skill, Shield or Item): [{"id", "label", "enabled", "reason", "description"}].
+## A submenu (Skill, Shield, Item or Throw): [{"id", "label", "enabled", "reason", "description"}].
 func show_options(menu: String, options: Array[Dictionary], ai_mode: bool = false) -> void:
 	_options_title.text = menu.capitalize()
 	if options.is_empty():
-		options = [{"id": "", "label": "Inventory is empty" if menu == "item" else "Nothing learned yet", "enabled": false, "reason": ""}]
+		var empty := {"item": "No potions", "throw": "Nothing to throw"}
+		options = [{"id": "", "label": str(empty.get(menu, "Nothing learned yet")), "enabled": false, "reason": ""}]
 	_fill(_options, options, func(id: String) -> void: option_chosen.emit(menu, id))
 	_options_panel.visible = true
 	if not ai_mode:
@@ -518,6 +519,41 @@ func show_forecast(attacker: BattleUnit, target: BattleUnit, ability_name: Strin
 		lines.append("[color=#ffaa44][b]Friendly fire![/b][/color]")
 	if str(f.note) != "" and str(f.note) != "Friendly fire!":
 		lines.append("[i]%s[/i]" % f.note)
+	_forecast.text = "\n".join(lines)
+	_forecast_panel.visible = true
+
+
+## An item's forecast for everyone it would touch, center first: [{"unit", "forecast"}]. A splash
+## heals foes and hurts friends alike, so each line names the side.
+func show_item_forecast(user: BattleUnit, label: String, entries: Array[Dictionary]) -> void:
+	var lines := PackedStringArray()
+	lines.append("[b]%s[/b]   %s" % [user.display_name, label])
+	for e in entries:
+		var t: BattleUnit = e.unit
+		var f: Dictionary = e.forecast
+		var who := "[color=#%s]%s[/color]" % [_hex(TEAM_COLORS.get(t.team, Color.WHITE)), t.display_name]
+		var what := ""
+		match str(f.kind):
+			"heal":
+				what = "+%d HP  (%d → %d)" % [f["min"], t.hp, mini(t.max_hp, t.hp + int(f["min"]))]
+			"revive":
+				what = "Revives with %d HP" % f["min"]
+			"guard":
+				what = "Shield up"
+			_:
+				var dmg := str(f["min"]) if f["min"] == f["max"] else "%d–%d" % [f["min"], f["max"]]
+				what = "Hit %d%%  ·  %s damage" % [f.hit, dmg]
+				var ko := Combat.ko_chance(f, t.hp)
+				if ko > 0:
+					what += "  [color=#ff7766]KO %d%%[/color]" % roundi(ko * 100)
+		var tag := ""
+		if str(f.kind) == "harm":
+			tag = "  [color=#d9a0ff]Undead[/color]"
+		elif t.is_enemy_of(user) and str(f.kind) in ["heal", "revive", "guard"]:
+			tag = "  [color=#ffaa44]Foe![/color]"
+		elif f.friendly and str(f.kind) in ["physical", "magical"]:
+			tag = "  [color=#ffaa44]Friendly fire![/color]"
+		lines.append("%s   %s%s" % [who, what, tag])
 	_forecast.text = "\n".join(lines)
 	_forecast_panel.visible = true
 

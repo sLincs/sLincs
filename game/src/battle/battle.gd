@@ -21,7 +21,9 @@ const JOB_LOOKS := {
 const MOVE_COLOR := Color(0.35, 0.75, 1.0, 0.6)
 const TARGET_COLOR := Color(1.0, 0.35, 0.3, 0.6)
 const HOVER_COLOR := Color(1.0, 0.9, 0.3, 0.6)
+const AREA_COLOR := Color(1.0, 0.6, 0.2, 0.75)  # the tiles an item would splash
 const GOLD := Color(1.0, 0.85, 0.35)
+const GEM_COLORS := {"player": Color(0.45, 0.8, 1.0), "enemy": Color(0.95, 0.4, 0.75)}
 const TURN_LIMIT := 400
 const AI_STEP := 0.5  # seconds per step while an AI ally shows its menu
 const CAMERA_PITCH := 42.0  # look over the pines beside the road
@@ -50,6 +52,7 @@ var acted := false
 var reach := {}
 var target_ability := ""
 var target_item := ""
+var target_command := ""  # "item" or "throw" while aiming an item
 var autoplay := false
 var watch_seeds := PackedInt64Array()
 var skip_dialog := false
@@ -58,6 +61,9 @@ var turn_count := 0
 var tiles_root := Node3D.new()
 var units_root := Node3D.new()
 var marks_root := Node3D.new()
+var area_root := Node3D.new()  # an item's splash while aiming, over the range marks
+var pickups_root := Node3D.new()
+var pickup_nodes := {}  # pickup id -> Node3D for gems and chests in sight
 var hover_mark: MeshInstance3D
 var active_ring: MeshInstance3D
 var cam_pivot := Node3D.new()
@@ -73,7 +79,7 @@ var _mouse_aim := false
 
 
 func _ready() -> void:
-	for n in [tiles_root, units_root, marks_root, cam_pivot]:
+	for n in [tiles_root, units_root, marks_root, area_root, pickups_root, cam_pivot]:
 		add_child(n)
 	cam_pivot.add_child(camera)
 	var args := OS.get_cmdline_user_args()
@@ -119,6 +125,7 @@ func _ready() -> void:
 	art = CharacterArt.load_manifest()
 	for u in state.units:
 		_add_unit_node(u)
+	_sync_pickups()
 	hud.set_map_name(state.name)
 	hud.set_objective(state.objective)
 	hud.set_north(_screen_direction(Vector2i.UP))
@@ -486,14 +493,20 @@ func _player_controls(u: BattleUnit) -> bool:
 	return u.team == "player" and not u.ai_controlled and not autoplay
 
 
-## A knocked-out unit's turn: the countdown ticks, or it perishes.
+## A knocked-out unit's turn: the countdown ticks, or it perishes. A body that perishes vanishes in
+## a puff of smoke and leaves a floating gem.
 func _countdown(u: BattleUnit) -> void:
 	var gone := state.tick_knockout(u)
 	_focus_camera(u.cell)
 	if gone:
 		_float_text(u, "Perished", Color(1, 0.4, 0.3))
 		hud.show_message("%s has perished. Their equipment is lost with them." % u.display_name)
-		await _pause(1.2)
+		await _pause(0.6)
+		_puff(MapBuilder.cell_to_world(map, u.cell))
+		_refresh_unit(u)
+		_sync_pickups()
+		hud.show_message("A gem floats where %s fell. Step on it to claim what it holds." % u.display_name)
+		await _pause(1.0)
 	else:
 		_float_text(u, "KO %d" % u.ko_turns, Color(1, 0.6, 0.5))
 		await _pause(0.4)
@@ -552,6 +565,10 @@ func _finish(result: String) -> void:
 			lines.append("Objective missed · %s" % flag.capitalize())
 	for item_id in summary.stolen:
 		lines.append("Stolen: %s" % db.get_record("items", item_id).get("name", item_id))
+	if not summary.spoils.is_empty():
+		lines.append("Spoils: %s" % _item_list(summary.spoils))
+	if not summary.found.is_empty():
+		lines.append("Found in battle: %s" % _item_list(summary.found))
 	var has_next := watch_index + 1 < watch_seeds.size()
 	if has_next:
 		lines.append("\nNext up · Seed %d" % watch_seeds[watch_index + 1])
@@ -570,10 +587,23 @@ func _finish(result: String) -> void:
 
 # --- player turn -----------------------------------------------------------
 
+## "Healing Potion ×2, Javelin" in the order first found.
+func _item_list(ids: PackedStringArray) -> String:
+	var counts := {}
+	for id in ids:
+		counts[id] = int(counts.get(id, 0)) + 1
+	var parts := PackedStringArray()
+	for id: String in counts:
+		var item_name := str(db.get_record("items", id).get("name", id))
+		parts.append(item_name if counts[id] == 1 else "%s ×%d" % [item_name, counts[id]])
+	return ", ".join(parts)
+
+
 func _enter_menu() -> void:
 	phase = Phase.MENU
 	target_ability = ""
 	target_item = ""
+	target_command = ""
 	_clear_marks()
 	hud.hide_forecast()
 	hud.show_commands(actor.display_name, state.commands_for(actor, moved, acted))
@@ -599,8 +629,8 @@ func _on_command(id: String) -> void:
 		"move":
 			_enter_move()
 		"attack":
-			_enter_target(actor.attack, "")
-		"skill", "shield", "item":
+			_enter_target(actor.attack)
+		"skill", "shield", "item", "throw":
 			hud.show_options(id, state.options_for(actor, id))
 		"skip":
 			_choose_facing()
@@ -609,10 +639,10 @@ func _on_command(id: String) -> void:
 func _on_option(menu: String, option_id: String) -> void:
 	if phase != Phase.MENU or option_id == "":
 		return
-	if menu == "item":
-		_enter_target(str(db.get_record("items", option_id).get("ability", "")), option_id)
+	if menu in BattleState.ITEM_COMMANDS:
+		_enter_item_target(option_id, menu)
 	else:
-		_enter_target(option_id, "")
+		_enter_target(option_id)
 
 
 func _enter_move() -> void:
@@ -628,17 +658,32 @@ func _enter_move() -> void:
 	_point_at(actor.cell)
 
 
-func _enter_target(ability_id: String, item_id: String) -> void:
+func _enter_target(ability_id: String) -> void:
 	phase = Phase.TARGET
 	target_ability = ability_id
-	target_item = item_id
+	target_item = ""
 	hud.hide_menus()
 	_clear_marks()
 	var ab := state.ability(ability_id)
 	for c in state.cells_in_range(actor.cell, ab):
 		_add_mark(c, TARGET_COLOR)
-	var label := str(db.get_record("items", item_id).get("name", item_id)) if item_id != "" else str(ab.get("name", ability_id))
-	hud.show_message("%s: pick a target" % label)
+	hud.show_message("%s: pick a target" % ab.get("name", ability_id))
+	_point_at(actor.cell)
+
+
+## Aiming a potion (command "item") or anything thrown ("throw"): the tiles in reach, then the
+## splash and forecast for the unit under the cursor.
+func _enter_item_target(item_id: String, command: String) -> void:
+	phase = Phase.TARGET
+	target_ability = ""
+	target_item = item_id
+	target_command = command
+	hud.hide_menus()
+	_clear_marks()
+	for c in state.item_cells(actor, command):
+		_add_mark(c, TARGET_COLOR)
+	var item_name := str(db.get_record("items", item_id).get("name", item_id))
+	hud.show_message("%s %s: pick a target" % ["Throw" if command == "throw" else "Use", item_name])
 	_point_at(actor.cell)
 
 
@@ -665,6 +710,14 @@ func _on_cell_clicked(c: Vector2i) -> void:
 		await _move_unit(actor, Pathfinder.path_to(state.full_reach(actor), c))
 		moved = true
 		_after_action()
+	elif phase == Phase.TARGET and target_item != "":
+		if state.can_use_item(actor, c, target_item, target_command):
+			phase = Phase.BUSY
+			_clear_marks()
+			hud.hide_menus()
+			hud.hide_forecast()
+			acted = await _use_item(actor, c, target_item, target_command)
+			_after_action()
 	elif phase == Phase.TARGET:
 		var target := state.unit_at(c)
 		if target != null and state.can_target(actor, target, state.ability(target_ability)):
@@ -672,7 +725,7 @@ func _on_cell_clicked(c: Vector2i) -> void:
 			_clear_marks()
 			hud.hide_menus()
 			hud.hide_forecast()
-			acted = await _use_ability(actor, target, target_ability, target_item)
+			acted = await _use_ability(actor, target, target_ability)
 			_after_action()
 
 
@@ -726,7 +779,7 @@ func _run_ai_turn() -> void:
 			await _pause(AI_STEP * 1.6)
 		_clear_marks()
 		hud.hide_forecast()
-		acted = await _use_ability(u, target, ability_id, "")
+		acted = await _use_ability(u, target, ability_id)
 	if await _check_over():
 		return
 	if show_menu and u.is_alive() and not (moved and acted) and not state.is_submerged(u.cell):
@@ -757,22 +810,66 @@ func _move_unit(u: BattleUnit, path: Array[Vector2i]) -> void:
 			node.position = a.lerp(peak, t).lerp(peak.lerp(b, t), t)
 			_set_immersion(u, lerpf(start, end, t)), 0.0, 1.0, 0.16)
 		await tw.finished
+		if u.team == "player":
+			_touch_pickups(path[i])
 	_walk(u, false)
-	state.move_unit(u, path)
+	var picked := state.move_unit(u, path)
 	_refresh_unit(u)
 	hud.set_actor(u, db, state.is_submerged(u.cell))
 	_focus_camera(u.cell)
+	await _show_pickups(picked)
 
 
-func _use_ability(u: BattleUnit, target: BattleUnit, ability_id: String, item_id: String) -> bool:
-	var ab := state.ability(ability_id)
-	var label := str(db.get_record("items", item_id).get("name", item_id)) if item_id != "" else str(ab.get("name", ability_id))
-	var out := state.perform(u, target, ability_id, item_id)
+func _use_ability(u: BattleUnit, target: BattleUnit, ability_id: String) -> bool:
+	var label := str(state.ability(ability_id).get("name", ability_id))
+	var out := state.perform(u, target, ability_id)
 	if not out.valid:
 		return false
 	_refresh_unit(u)
 	hud.show_message("%s: %s → %s" % [u.display_name, label, target.display_name])
 	await _lunge(u, target)
+	_show_outcome(target, out)
+	hud.set_actor(actor, db, state.is_submerged(actor.cell))
+	hud.set_timeline(state.timeline())
+	await _pause(0.7)
+	await _after_knockouts(u, [out])
+	return true
+
+
+## Uses or throws an item at the unit on center. Everyone in the splash shows their result.
+func _use_item(u: BattleUnit, center: Vector2i, item_id: String, command: String) -> bool:
+	var target := state.unit_at(center)
+	var item_name := str(db.get_record("items", item_id).get("name", item_id))
+	var out := state.use_item(u, center, item_id, command)
+	if not out.valid:
+		return false
+	_refresh_unit(u)
+	hud.show_message("%s: %s %s → %s" % [u.display_name, "Throw" if command == "throw" else "Use", item_name, target.display_name])
+	if command == "throw":
+		await _throw_arc(u.cell, center)
+	elif target != u:
+		await _lunge(u, target)
+	for result: Dictionary in out.results:
+		_show_outcome(result.unit, result)
+	hud.set_actor(actor, db, state.is_submerged(actor.cell))
+	hud.set_timeline(state.timeline())
+	await _pause(0.8)
+	await _after_knockouts(u, out.results)
+	return true
+
+
+func _after_knockouts(u: BattleUnit, results: Array) -> void:
+	for out: Dictionary in results:
+		if not out.ko:
+			continue
+		var target: BattleUnit = out.unit
+		hud.show_message("%s is knocked out! %d turns to revive them." % [target.display_name, target.ko_turns] if target.team == "player" else "%s is down!" % target.display_name)
+		await _pause(0.5)
+		await _run_events("ko:" + target.data_id, state.knockout_context(u, target))
+
+
+## Floating text for one result from BattleState.perform or use_item.
+func _show_outcome(target: BattleUnit, out: Dictionary) -> void:
 	var text := ""
 	var color := Color(1, 0.95, 0.8)
 	match str(out.kind) if out.hit else "failed":
@@ -795,19 +892,14 @@ func _use_ability(u: BattleUnit, target: BattleUnit, ability_id: String, item_id
 				color = Color(1, 0.7, 0.3)
 			elif out.side != "front" and str(out.kind) == "physical":
 				text += " (%s)" % out.side
-			if out.friendly:
+			if out.kind == "harm":
+				text += "\nUndead!"
+				color = Color(0.85, 0.6, 1.0)
+			elif out.friendly:
 				text += "\nFriendly fire!"
 				color = Color(1, 0.65, 0.3)
 	_float_text(target, text, color)
 	_refresh_unit(target)
-	hud.set_actor(actor, db, state.is_submerged(actor.cell))
-	hud.set_timeline(state.timeline())
-	await _pause(0.7)
-	if out.ko:
-		hud.show_message("%s is knocked out! %d turns to revive them." % [target.display_name, target.ko_turns] if target.team == "player" else "%s is down!" % target.display_name)
-		await _pause(0.5)
-		await _run_events("ko:" + target.data_id, state.knockout_context(u, target))
-	return true
 
 
 # --- story events ----------------------------------------------------------
@@ -924,6 +1016,200 @@ func _drop_in(u: BattleUnit) -> void:
 	await _pause(0.8)
 
 
+# --- pickups ---------------------------------------------------------------
+
+## Draws gems and chests that are on the field and removes the ones picked up. The lucky tile
+## stays hidden.
+func _sync_pickups() -> void:
+	var live := {}
+	for p in state.pickups:
+		if p.kind == "lucky":
+			continue
+		live[p.id] = true
+		if not pickup_nodes.has(p.id):
+			var node := _make_gem(p) if p.kind == "gem" else _make_chest()
+			node.position = MapBuilder.cell_to_world(map, p.cell)
+			pickups_root.add_child(node)
+			pickup_nodes[p.id] = node
+	for id: int in pickup_nodes.keys():
+		if not live.has(id):
+			var node: Node3D = pickup_nodes[id]
+			pickup_nodes.erase(id)
+			node.queue_free()
+
+
+## A party member steps on a tile: what lies there sparkles and vanishes. The rules roll it once
+## the move ends (BattleState.move_unit).
+func _touch_pickups(c: Vector2i) -> void:
+	for p in state.pickups_at(c):
+		_sparkle(MapBuilder.cell_to_world(map, c), GOLD if p.kind != "gem" else Color(0.7, 0.9, 1.0))
+		var node: Node3D = pickup_nodes.get(p.id)
+		if node != null:
+			node.visible = false
+
+
+## What a move picked up, one find at a time.
+func _show_pickups(picked: Array[Dictionary]) -> void:
+	for found in picked:
+		var u: BattleUnit = found.unit
+		var p: Dictionary = found.pickup
+		var item := str(found.item)
+		var item_name := str(db.get_record("items", item).get("name", item))
+		var source := ""
+		match str(p.kind):
+			"gem":
+				source = "%s claims %s's gem" % [u.display_name, p.from]
+			"lucky":
+				source = "%s found the lucky tile" % u.display_name
+			_:
+				source = "%s opens a chest" % u.display_name
+		if item == "":
+			_float_text(u, "Empty", Color(0.8, 0.8, 0.85))
+			hud.show_message("%s. Nothing inside." % source)
+		else:
+			_float_text(u, "+ " + item_name, GOLD)
+			hud.show_message("%s: %s!" % [source, item_name])
+		await _pause(0.9)
+	_sync_pickups()
+
+
+## A low-poly gem that bobs and turns above the tile, tinted by the fallen unit's side.
+func _make_gem(p: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Gem_%d" % p.id
+	var spin := Node3D.new()
+	root.add_child(spin)
+	var mesh := SphereMesh.new()
+	mesh.radial_segments = 4
+	mesh.rings = 2
+	mesh.radius = 0.18
+	mesh.height = 0.5
+	var mat := StandardMaterial3D.new()
+	var tint: Color = GEM_COLORS.get(str(p.team), GEM_COLORS.player)
+	mat.albedo_color = tint
+	mat.emission_enabled = true
+	mat.emission = tint
+	mat.emission_energy_multiplier = 0.8
+	mat.metallic = 0.3
+	mat.roughness = 0.2
+	var gem := _mesh(spin, mesh, Vector3(0, 0.75, 0), mat)
+	gem.name = "Crystal"
+	var shadow := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.2
+	disc.bottom_radius = 0.2
+	disc.height = 0.01
+	shadow.mesh = disc
+	var shade := StandardMaterial3D.new()
+	shade.albedo_color = Color(0, 0, 0, 0.35)
+	shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shadow.material_override = shade
+	shadow.position.y = 0.02
+	root.add_child(shadow)
+	var turn := spin.create_tween().set_loops()
+	turn.tween_property(spin, "rotation:y", TAU, 2.4).from(0.0)
+	var bob := gem.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	bob.tween_property(gem, "position:y", 0.85, 0.9)
+	bob.tween_property(gem, "position:y", 0.75, 0.9)
+	spin.scale = Vector3.ONE * 0.1
+	spin.create_tween().tween_property(spin, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return root
+
+
+## A small wooden chest with a gold band.
+func _make_chest() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Chest"
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.45, 0.28, 0.14)
+	var trim := StandardMaterial3D.new()
+	trim.albedo_color = GOLD
+	trim.metallic = 0.6
+	trim.roughness = 0.35
+	var body := BoxMesh.new()
+	body.size = Vector3(0.56, 0.3, 0.38)
+	_mesh(root, body, Vector3(0, 0.15, 0), wood)
+	var lid := BoxMesh.new()
+	lid.size = Vector3(0.6, 0.14, 0.42)
+	_mesh(root, lid, Vector3(0, 0.37, 0), wood)
+	var band := BoxMesh.new()
+	band.size = Vector3(0.08, 0.46, 0.44)
+	_mesh(root, band, Vector3(0, 0.23, 0), trim)
+	var lock := BoxMesh.new()
+	lock.size = Vector3(0.1, 0.1, 0.04)
+	_mesh(root, lock, Vector3(0, 0.27, 0.22), trim)
+	root.rotation.y = deg_to_rad(15.0)
+	return root
+
+
+## A little puff of smoke where a body vanishes.
+func _puff(at: Vector3) -> void:
+	for i in 7:
+		var smoke := MeshInstance3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = 0.16
+		ball.height = 0.32
+		smoke.mesh = ball
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.82, 0.82, 0.86, 0.85)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		smoke.material_override = mat
+		var angle := TAU * i / 7.0
+		smoke.position = at + Vector3(0, 0.35, 0)
+		add_child(smoke)
+		var drift := Vector3(cos(angle) * 0.45, 0.35 + 0.1 * (i % 3), sin(angle) * 0.45)
+		var tw := smoke.create_tween().set_parallel()
+		tw.tween_property(smoke, "position", smoke.position + drift, 0.6).set_ease(Tween.EASE_OUT)
+		tw.tween_property(smoke, "scale", Vector3.ONE * 2.2, 0.6)
+		tw.tween_property(mat, "albedo_color:a", 0.0, 0.6)
+		tw.chain().tween_callback(smoke.queue_free)
+
+
+## Glints rising from a tile when something is picked up.
+func _sparkle(at: Vector3, color: Color) -> void:
+	for i in 6:
+		var glint := MeshInstance3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = 0.05
+		ball.height = 0.1
+		glint.mesh = ball
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glint.material_override = mat
+		var angle := TAU * i / 6.0
+		glint.position = at + Vector3(cos(angle) * 0.25, 0.2, sin(angle) * 0.25)
+		add_child(glint)
+		var tw := glint.create_tween().set_parallel()
+		tw.tween_property(glint, "position:y", glint.position.y + 1.0, 0.7)
+		tw.tween_property(mat, "albedo_color:a", 0.0, 0.7)
+		tw.chain().tween_callback(glint.queue_free)
+
+
+## A thrown item flies in an arc from one tile to another.
+func _throw_arc(from: Vector2i, to: Vector2i) -> void:
+	var a := MapBuilder.cell_to_world(map, from) + Vector3.UP * 0.9
+	var b := MapBuilder.cell_to_world(map, to) + Vector3.UP * 0.6
+	var peak := (a + b) * 0.5 + Vector3.UP * (1.0 + a.distance_to(b) * 0.15)
+	var thrown := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.09
+	ball.height = 0.18
+	thrown.mesh = ball
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.92, 0.9, 0.8)
+	thrown.material_override = mat
+	thrown.position = a
+	add_child(thrown)
+	var tw := create_tween()
+	tw.tween_method(func(t: float) -> void: thrown.position = a.lerp(peak, t).lerp(peak.lerp(b, t), t), 0.0, 1.0, 0.35)
+	await tw.finished
+	thrown.queue_free()
+
+
 # --- input -----------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
@@ -1017,7 +1303,19 @@ func _point_at(c: Variant, from_mouse: bool = false) -> void:
 	hover_mark.position = MapBuilder.cell_to_world(map, c) + Vector3.UP * 0.03
 	var u := state.unit_at(c)
 	hud.set_hover(c, map, db, u)
-	if phase == Phase.TARGET:
+	MapBuilder.clear(area_root)
+	if phase == Phase.TARGET and target_item != "":
+		var entries := state.forecast_item(actor, c, target_item, target_command)
+		if entries.is_empty():
+			hud.hide_forecast()
+			return
+		for cell in state.item_area(c, target_item):
+			var mark := _make_mark(AREA_COLOR)
+			mark.position = MapBuilder.cell_to_world(map, cell) + Vector3.UP * 0.04
+			area_root.add_child(mark)
+		var verb := "Throw" if target_command == "throw" else "Use"
+		hud.show_item_forecast(actor, "%s %s" % [verb, db.get_record("items", target_item).get("name", target_item)], entries)
+	elif phase == Phase.TARGET:
 		var ab := state.ability(target_ability)
 		if u != null and state.can_target(actor, u, ab):
 			hud.show_forecast(actor, u, str(ab.get("name", target_ability)), state.forecast(actor, u, target_ability))
@@ -1116,6 +1414,7 @@ func _mark_cells(cells: Array, color: Color, skip: Vector2i = Vector2i(-1, -1)) 
 
 func _clear_marks() -> void:
 	MapBuilder.clear(marks_root)
+	MapBuilder.clear(area_root)
 
 
 func _rotate_camera(dir: int) -> void:

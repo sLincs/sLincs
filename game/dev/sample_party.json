@@ -1,6 +1,6 @@
 {
   "label": "Dev sample stash",
-  "note": "Extra gear for testing comparisons and Squire restrictions.",
+  "note": "Extra gear for testing comparisons, Squire restrictions and the Items screen.",
   "party": ["lincs", "imani", "pip", "lys"],
   "inventory": {
     "iron_blade": 1,
@@ -12,6 +12,9 @@
     "swift_boots": 1,
     "dawnsworn_helm": 1,
     "dawnsworn_blade": 1,
-    "healing_tonic": 3
+    "healing_tonic": 3,
+    "bronze_greaves": 1,
+    "throwing_knife": 6,
+    "fire_flask": 2
   }
 }

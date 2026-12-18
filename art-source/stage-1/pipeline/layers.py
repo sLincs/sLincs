@@ -247,6 +247,7 @@ def build():
                 if angle in (1, 2, 3):
                     sheet.paste(ImageOps.mirror(strip), ((8-angle) * 160, y))
         sheet.save(ATLAS / f"{unit}-gear.png")
+    layout["legs"] = layout["feet"]  # greaves draw with the boot strip until they get their own art
     data = {"walk": layout, "faces": face_layers(squires)}
     (ROOT / "layers.json").write_text(json.dumps(data, indent=2) + "\n")
 

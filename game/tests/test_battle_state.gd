@@ -6,11 +6,11 @@ func test_squire_and_knight_menus() -> void:
 	var st := make_state(["0000"])
 	var odran := place(st, "odran", Vector2i(1, 0))
 	var pip := place(st, "pip", Vector2i(2, 0))
-	check_eq(ids(st.commands_for(pip, false, false)), ["move", "attack", "item", "swap", "skip"], "a Lv 1 Squire has no skills yet")
-	check_eq(ids(st.commands_for(odran, false, false)), ["move", "attack", "skill", "shield", "item", "swap", "skip"])
+	check_eq(ids(st.commands_for(pip, false, false)), ["move", "attack", "item", "swap", "skip"], "a Lv 1 Squire has no skills yet, but Squires learn Item")
+	check_eq(ids(st.commands_for(odran, false, false)), ["move", "attack", "skill", "shield", "swap", "skip"], "White Knights never learn Item")
 	var swap: Dictionary = st.commands_for(pip, false, false)[3]
 	check(not swap.enabled and "later" in swap.reason, "Swap is greyed out until the story unlocks it")
-	check("Special" in st.commands_for(odran, false, false)[5].reason, "special characters can't be swapped out")
+	check("Special" in st.commands_for(odran, false, false)[4].reason, "special characters can't be swapped out")
 	var after := st.commands_for(pip, true, true)
 	check(not after[0].enabled and not after[1].enabled and not after[2].enabled, "used commands grey out")
 	check(after[4].enabled, "Skip always works")
@@ -23,7 +23,7 @@ func test_knight_skills_follow_his_level() -> void:
 	check(skills.has("second_dawn") and skills.has("verdict"), "Lv 50 skills are learned")
 	check(not skills.has("sanctuary"), "a Lv 60 skill isn't learned yet")
 	check_eq(ids(st.options_for(odran, "shield")), ["bulwark", "shield_bash"])
-	check_eq(st.options_for(odran, "item"), [], "empty inventory, empty Item menu")
+	check_eq(st.options_for(odran, "item"), [], "no Item command, no Item menu")
 	odran.mp = 5
 	var verdict: Dictionary = st.options_for(odran, "skill").filter(func(o: Dictionary) -> bool: return o.id == "verdict")[0]
 	check(not verdict.enabled and verdict.reason == "Not enough MP.")
@@ -33,17 +33,18 @@ func test_items_come_from_the_party_inventory() -> void:
 	var st := make_state(["00"])
 	var pip := place(st, "pip", Vector2i(0, 0))
 	st.db.tables["items"]["unusable"] = {"name": "Unused", "slot": "consumable", "ability": ""}
-	st.inventory = {"unusable": 1, "healing_tonic": 2}
+	st.inventory = {"unusable": 1, "healing_tonic": 2, "iron_blade": 1}
 	var opts := st.options_for(pip, "item")
-	check_eq(ids(opts), ["unusable", "healing_tonic"])
-	check(not opts[0].enabled, "an item with no ability can't be used yet")
+	check_eq(ids(opts), ["unusable", "healing_tonic"], "Item lists potions only")
+	check(not opts[0].enabled and opts[0].reason == "No effect in battle yet.", "an item with no ability can't be used yet")
+	check(not st.can_use_item(pip, pip.cell, "unusable", "item"))
 	pip.hp = 10
 	var mp := pip.mp
-	var out := st.perform(pip, pip, "mend", "healing_tonic")
-	check(out.change > 0, "the tonic heals")
+	var out := st.use_item(pip, pip.cell, "healing_tonic", "item")
+	check(out.valid and out.results[0].unit == pip and out.results[0].change > 0, "the tonic heals")
 	check_eq(pip.mp, mp, "items cost no MP")
 	check_eq(st.inventory.get("healing_tonic"), 1, "one used up")
-	st.perform(pip, pip, "mend", "healing_tonic")
+	st.use_item(pip, pip.cell, "healing_tonic", "item")
 	check(not st.inventory.has("healing_tonic"), "the last one leaves the inventory")
 
 
@@ -273,11 +274,11 @@ func test_submerged_units_can_only_move_but_can_be_attacked() -> void:
 		check(st.options_for(odran, menu).is_empty(), menu)
 	var mp := odran.mp
 	var before := st.rng.state
-	for id in [odran.attack, "shield_bash", "verdict", "bulwark", "mend"]:
-		var target := odran if id in ["bulwark", "mend"] else gob
+	for id in [odran.attack, "shield_bash", "verdict", "bulwark", "mending_light"]:
+		var target := odran if id in ["bulwark", "mending_light"] else gob
 		check(st.cells_in_range(water, st.ability(id)).is_empty())
 		check(not st.can_target(odran, target, st.ability(id)))
-		var out := st.perform(odran, target, id, "healing_tonic" if id == "mend" else "")
+		var out := st.perform(odran, target, id)
 		check(not out.valid and out.change == 0, "no %s in water" % id)
 	check_eq(st.rng.state, before)
 	check_eq(odran.mp, mp)
@@ -288,13 +289,14 @@ func test_submerged_units_can_only_move_but_can_be_attacked() -> void:
 	check(st.perform(gob, odran, gob.attack).change < 0, "a submerged target can take damage")
 	st.move_unit(odran, Pathfinder.path_to(st.full_reach(odran), Vector2i.ZERO))
 	check("attack" in ids(st.commands_for(odran, true, false)))
-	check(st.perform(odran, odran, "mend", "healing_tonic").change > 0, "can act once ashore")
+	check(st.perform(odran, odran, "mending_light").change > 0, "can act once ashore")
 
 
 func test_failed_skills_and_items_spend_their_cost_without_applying_effects() -> void:
-	var st := make_state(["00"])
+	var st := make_state(["000", "000"])
 	var odran := place(st, "odran", Vector2i.ZERO)
 	var gob := place(st, "goblin", Vector2i.RIGHT)
+	var pip := place(st, "pip", Vector2i(2, 1))
 	gob.facing = Vector2i.LEFT
 	var mp := odran.mp
 	var bash := st.ability("shield_bash")
@@ -305,13 +307,14 @@ func test_failed_skills_and_items_spend_their_cost_without_applying_effects() ->
 	check_eq(odran.mp, mp - int(bash.mp_cost))
 	st.inventory = {"healing_tonic": 1}
 	st.ability("mend").resist = 100
-	odran.hp = 1
-	out = st.perform(odran, odran, "mend", "healing_tonic")
-	check(out.valid and not out.hit and out.outcome == "resist")
-	check_eq(odran.hp, 1)
-	check_eq(odran.mp, mp - int(bash.mp_cost))
-	check(st.inventory.is_empty())
-	check(not st.perform(odran, odran, "mend", "healing_tonic").valid)
+	pip.hp = 1
+	var pip_mp := pip.mp
+	var used := st.use_item(pip, pip.cell, "healing_tonic", "item")
+	check(used.valid and not used.results[0].hit and used.results[0].outcome == "resist")
+	check_eq(pip.hp, 1)
+	check_eq(pip.mp, pip_mp)
+	check(st.inventory.is_empty(), "a failed item is still used up")
+	check(not st.use_item(pip, pip.cell, "healing_tonic", "item").valid)
 
 
 func test_end_turn_needs_a_map_direction() -> void:
@@ -370,6 +373,7 @@ func test_opening_item_menu_has_only_the_eight_stacks() -> void:
 		check_eq(db.get_record("items", o.id).slot, "consumable")
 		check(o.label.ends_with("×99"), o.label)
 	pip.hp = 1
-	check(st.perform(pip, pip, "mend", "healing_potion").change > 0)
+	var out := st.use_item(pip, pip.cell, "healing_potion", "item")
+	check(out.valid and out.results[0].unit == pip and out.results[0].change > 0)
 	check_eq(st.inventory.healing_potion, 98)
 	check_eq(st.inventory.glory_helm, 1)

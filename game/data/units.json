@@ -6,7 +6,8 @@
     "level": 3,
     "equipment": ["iron_blade", "chain_coat"],
     "special": false,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "ally_gem"
   },
   "ilsa": {
     "name": "Ilsa",
@@ -15,7 +16,8 @@
     "level": 3,
     "equipment": ["ash_bow", "leather_vest"],
     "special": false,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "ally_gem"
   },
   "toma": {
     "name": "Toma",
@@ -24,7 +26,8 @@
     "level": 2,
     "equipment": ["oak_staff"],
     "special": false,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "ally_gem"
   },
   "wren": {
     "name": "Wren",
@@ -33,7 +36,8 @@
     "level": 2,
     "equipment": ["oak_staff", "leather_vest"],
     "special": false,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "ally_gem"
   },
   "kestrel": {
     "name": "Kestrel",
@@ -42,7 +46,8 @@
     "level": 3,
     "equipment": ["iron_blade", "swift_boots"],
     "special": false,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "ally_gem"
   },
   "brigand": {
     "name": "Brigand",
@@ -51,7 +56,8 @@
     "level": 2,
     "equipment": ["iron_blade", "leather_vest"],
     "special": false,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "brigand_gem"
   },
   "brigand_archer": {
     "name": "Brigand Archer",
@@ -60,7 +66,8 @@
     "level": 2,
     "equipment": ["ash_bow"],
     "special": false,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "brigand_gem"
   },
   "hedge_mage": {
     "name": "Hedge Mage",
@@ -69,7 +76,8 @@
     "level": 2,
     "equipment": ["oak_staff"],
     "special": false,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "brigand_gem"
   },
   "ashfang": {
     "name": "Ashfang",
@@ -78,7 +86,8 @@
     "level": 2,
     "equipment": [],
     "special": false,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "beast_gem"
   },
   "lincs": {
     "name": "Lincs",
@@ -87,7 +96,8 @@
     "level": 1,
     "equipment": ["grandfathers_sword", "cloth_tunic", "leather_cap", "leather_gloves", "leather_boots"],
     "special": true,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "ally_gem"
   },
   "imani": {
     "name": "Imani",
@@ -96,7 +106,8 @@
     "level": 1,
     "equipment": ["practice_sword", "cloth_tunic", "leather_cap", "leather_gloves", "leather_boots"],
     "special": false,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "ally_gem"
   },
   "pip": {
     "name": "Pip",
@@ -105,7 +116,8 @@
     "level": 1,
     "equipment": ["practice_sword", "cloth_tunic", "leather_cap", "leather_gloves", "leather_boots"],
     "special": false,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "ally_gem"
   },
   "lys": {
     "name": "Lys",
@@ -114,7 +126,8 @@
     "level": 1,
     "equipment": ["practice_sword", "cloth_tunic", "leather_cap", "leather_gloves", "leather_boots"],
     "special": false,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "ally_gem"
   },
   "odran": {
     "name": "Odran",
@@ -130,7 +143,8 @@
       "dawnsworn_greaves"
     ],
     "special": true,
-    "ai_controlled": true
+    "ai_controlled": true,
+    "loot": "ally_gem"
   },
   "goblin": {
     "name": "Goblin",
@@ -139,6 +153,7 @@
     "level": 2,
     "equipment": ["rusty_knife"],
     "special": false,
-    "ai_controlled": false
+    "ai_controlled": false,
+    "loot": "goblin_gem"
   }
 }

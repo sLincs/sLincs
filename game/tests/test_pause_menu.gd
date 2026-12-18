@@ -96,7 +96,7 @@ func test_pause_keeps_the_tile_and_escape_first_cancels_aiming() -> void:
 	_press(KEY_ESCAPE)
 	check_eq(battle.phase, Battle.Phase.MENU)
 	check(not _root().get_tree().paused)
-	battle._enter_target(battle.actor.attack, "")
+	battle._enter_target(battle.actor.attack)
 	_press(KEY_ESCAPE)
 	check_eq(battle.phase, Battle.Phase.MENU)
 	battle._on_command("item")

@@ -15,7 +15,9 @@
     "dodge": 10,
     "block": 10,
     "resist": 0,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "shield_bash": {
     "name": "Shield Bash",
@@ -33,7 +35,9 @@
     "dodge": 10,
     "block": 10,
     "resist": 0,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "twin_cut": {
     "name": "Twin Cut",
@@ -51,7 +55,9 @@
     "dodge": 10,
     "block": 10,
     "resist": 0,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "quick_shot": {
     "name": "Quick Shot",
@@ -69,7 +75,9 @@
     "dodge": 10,
     "block": 10,
     "resist": 0,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "aimed_shot": {
     "name": "Aimed Shot",
@@ -87,7 +95,9 @@
     "dodge": 10,
     "block": 10,
     "resist": 0,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "ember": {
     "name": "Ember",
@@ -105,7 +115,9 @@
     "dodge": 0,
     "block": 0,
     "resist": 10,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "frost_lance": {
     "name": "Frost Lance",
@@ -123,7 +135,9 @@
     "dodge": 0,
     "block": 0,
     "resist": 10,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "mend": {
     "name": "Mend",
@@ -141,7 +155,9 @@
     "dodge": 0,
     "block": 0,
     "resist": 0,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "bite": {
     "name": "Bite",
@@ -159,7 +175,9 @@
     "dodge": 10,
     "block": 10,
     "resist": 0,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "radiant_cleave": {
     "name": "Radiant Cleave",
@@ -177,7 +195,9 @@
     "dodge": 10,
     "block": 10,
     "resist": 0,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "dawn_lance": {
     "name": "Dawn Lance",
@@ -195,7 +215,9 @@
     "dodge": 10,
     "block": 10,
     "resist": 0,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "mending_light": {
     "name": "Mending Light",
@@ -213,7 +235,9 @@
     "dodge": 0,
     "block": 0,
     "resist": 0,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "second_dawn": {
     "name": "Second Dawn",
@@ -231,7 +255,9 @@
     "dodge": 0,
     "block": 0,
     "resist": 0,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "verdict": {
     "name": "Verdict",
@@ -249,7 +275,9 @@
     "dodge": 0,
     "block": 0,
     "resist": 10,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "sanctuary": {
     "name": "Sanctuary",
@@ -267,7 +295,9 @@
     "dodge": 0,
     "block": 0,
     "resist": 0,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "bulwark": {
     "name": "Bulwark",
@@ -285,7 +315,9 @@
     "dodge": 0,
     "block": 0,
     "resist": 0,
-    "weapon_class": ""
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   },
   "two_handed": {
     "name": "Two Handed!",
@@ -303,6 +335,68 @@
     "dodge": 0,
     "block": 0,
     "resist": 0,
-    "weapon_class": "two_handed_sword"
+    "weapon_class": "two_handed_sword",
+    "command": "",
+    "clear_path": false
+  },
+  "item": {
+    "name": "Item",
+    "description": "Unlocks the Item command: use a potion on yourself or a unit next to you (north, south, east or west). Potions splash the tiles beside the target.",
+    "kind": "passive",
+    "target": "ally",
+    "menu": "passive",
+    "power": 0,
+    "range": 1,
+    "min_range": 0,
+    "vertical": 2,
+    "mp_cost": 0,
+    "unlock_level": 1,
+    "miss": 0,
+    "dodge": 0,
+    "block": 0,
+    "resist": 0,
+    "weapon_class": "",
+    "command": "item",
+    "clear_path": false
+  },
+  "throw": {
+    "name": "Throw",
+    "description": "Unlocks the Throw command: throw a potion, a weapon or a throwing item up to 4 tiles away. Trees, rocks and steep ground block it. Thrown items are used up.",
+    "kind": "passive",
+    "target": "enemy",
+    "menu": "passive",
+    "power": 1,
+    "range": 4,
+    "min_range": 1,
+    "vertical": 3,
+    "mp_cost": 0,
+    "unlock_level": 1,
+    "miss": 5,
+    "dodge": 10,
+    "block": 10,
+    "resist": 0,
+    "weapon_class": "",
+    "command": "throw",
+    "clear_path": true
+  },
+  "flame_burst": {
+    "name": "Flame Burst",
+    "description": "Burning oil splashes the target and the tiles beside them.",
+    "kind": "magical",
+    "target": "enemy",
+    "menu": "skill",
+    "power": 1.4,
+    "range": 1,
+    "min_range": 1,
+    "vertical": 2,
+    "mp_cost": 0,
+    "unlock_level": 1,
+    "miss": 5,
+    "dodge": 0,
+    "block": 0,
+    "resist": 10,
+    "weapon_class": "",
+    "command": "",
+    "clear_path": false
   }
 }

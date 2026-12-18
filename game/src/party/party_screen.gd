@@ -1,11 +1,12 @@
 class_name PartyScreen
 extends Control
 ## Party management between battles: the roster (face, name, job, level, HP and MP, special or
-## guest badge), a detail panel (stats, gear, learned abilities) and the way into Equip. Built in
-## code like the battle HUD. It reads a Party and sends intents; Party holds the rules.
+## guest badge), a detail panel (stats, gear, learned abilities) and the way into Equip and Items.
+## Built in code like the battle HUD. It reads a Party and sends intents; Party holds the rules.
 ##
 ## Run alone with `scripts/play.sh party`, or open scenes/party.tscn and press F6: it loads the
-## opening roster and shared inventory. --sample and --no-stash are for testing.
+## opening roster and shared inventory. --sample and --no-stash are for testing. --items (or
+## `scripts/play.sh items`) opens straight onto the Items screen.
 ##
 ## Arrows, D-pad or left stick choose. Enter or A selects. Esc, B or right-click backs out one
 ## step. Q/E, PageUp/PageDown or LB/RB change member. Actions the story hasn't unlocked, such as
@@ -15,8 +16,11 @@ signal closed
 
 const START := "res://battles/opening_ambush.json"
 const SAMPLE := "res://dev/sample_party.json"
-const ACTIONS := {"equip": "Equip", "change_job": "Change Job"}
-const ACTION_NOTES := {"equip": "Change gear. Stats and looks update as you browse."}
+const ACTIONS := {"equip": "Equip", "change_job": "Change Job", "items": "Items"}
+const ACTION_NOTES := {
+	"equip": "Change gear. Stats and looks update as you browse.",
+	"items": "The whole party's stash: filter it, see what each item does, and discard what you don't need.",
+}
 const JOB_LOCKED := "Job changes will require the right stats."
 const SPECIAL_NOTE := "Can't be swapped out. If a special character perishes, the game is over."
 const GUEST_NOTE := "Fights alongside the party under AI control. Gear is story-locked."
@@ -50,6 +54,7 @@ var _stash := MenuStyle.label("", "Small")
 var _supplies := GridContainer.new()
 var _supplies_title := MenuStyle.heading("Supplies")
 var _equip: EquipScreen
+var _items: ItemsScreen
 
 
 ## Call before adding the screen to the tree. Without it the screen loads the opening party.
@@ -63,7 +68,8 @@ func setup(data: GameData, character_art: CharacterArt, p: Party, banner_text: S
 
 
 func _ready() -> void:
-	if party == null:
+	var standalone := party == null
+	if standalone:
 		_load_start()
 		closed.connect(get_tree().quit)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -72,6 +78,8 @@ func _ready() -> void:
 	_refresh()
 	if not _entries.is_empty():
 		_entries[0].grab_focus()
+	if standalone and "--items" in OS.get_cmdline_user_args():
+		open_items()
 
 
 func _load_start() -> void:
@@ -257,7 +265,7 @@ func _refresh_stash() -> void:
 	for id in party.inventory:
 		var item := db.get_record("items", id)
 		var count := party.owned(id)
-		if item.slot != "consumable":
+		if Items.can_equip(item):
 			gear += count
 			continue
 		supplies += count
@@ -357,13 +365,13 @@ func _show(m: Party.Member) -> void:
 
 	MenuStyle.clear(_gear)
 	for slot in Party.GEAR_SLOTS:
-		_gear.add_child(MenuStyle.label(slot.capitalize(), "Small"))
+		_gear.add_child(MenuStyle.label(Items.slot_name(slot), "Small"))
 		_gear.add_child(MenuStyle.item_name(art, db.get_record("items", m.gear.get(slot, ""))))
 
 	MenuStyle.clear(_abilities)
 	_add_ability_row("Attack", u.attack)
-	for menu in ["skill", "shield", "passive"]:
-		var learned := u.menu_abilities(db, menu)
+	for menu in ["skill", "shield", "command", "passive"]:
+		var learned := _learned(u, menu)
 		for j in learned.size():
 			_add_ability_row(menu.capitalize() if j == 0 else "", learned[j])
 	if u.skills.is_empty():
@@ -376,6 +384,18 @@ func _show(m: Party.Member) -> void:
 		b.tooltip_text = reason if reason != "" else str(ACTION_NOTES.get(b.get_meta("id"), ""))
 		b.set_meta("reason", reason)
 	_on_action_focus(get_viewport().gui_get_focus_owner() if is_inside_tree() else null)
+
+
+## Learned abilities for a menu. Passives that unlock a battle command (Item, Throw) list under
+## "command" instead of "passive".
+func _learned(u: BattleUnit, menu: String) -> PackedStringArray:
+	var source := "passive" if menu == "command" else menu
+	var out := PackedStringArray()
+	for id in u.menu_abilities(db, source):
+		var grants := str(db.get_record("abilities", id).get("command", "")) != ""
+		if source != "passive" or grants == (menu == "command"):
+			out.append(id)
+	return out
 
 
 ## Only learned abilities appear (the menu rule): the job's skills unlock by level.
@@ -394,6 +414,8 @@ func _add_ability_row(menu: String, ability_id: String) -> void:
 func _action_problem(id: String, m: Party.Member) -> String:
 	if id == "equip":
 		return "%s's gear is story-locked." % Party.display_name(db, m) if m.gear_locked else ""
+	if id == "items":
+		return ""
 	return JOB_LOCKED
 
 
@@ -432,6 +454,8 @@ func _focus_actions() -> void:
 func _act(id: String) -> void:
 	if id == "equip" and not party.members[_index].gear_locked:
 		open_equip(_index)
+	elif id == "items":
+		open_items()
 
 
 func open_equip(i: int) -> EquipScreen:
@@ -440,6 +464,23 @@ func open_equip(i: int) -> EquipScreen:
 	_home.visible = false
 	add_child(_equip)
 	return _equip
+
+
+func open_items() -> ItemsScreen:
+	_items = ItemsScreen.new().setup(db, art, party, banner)
+	_items.closed.connect(_on_items_closed)
+	_home.visible = false
+	add_child(_items)
+	return _items
+
+
+func _on_items_closed() -> void:
+	_items.visible = false  # it is still handling the key that closed it; freed after this frame
+	_items.queue_free()
+	_items = null
+	_home.visible = true
+	_refresh()
+	_actions[ACTIONS.keys().find("items")].grab_focus()
 
 
 func _on_equip_closed(i: int) -> void:
@@ -470,7 +511,7 @@ func _step(delta: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _equip != null or not is_visible_in_tree():
+	if _equip != null or _items != null or not is_visible_in_tree():
 		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -482,7 +523,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Right-click backs out from anywhere on the page, even over a button.
 func _input(event: InputEvent) -> void:
-	if _equip == null and is_visible_in_tree() and event is InputEventMouseButton \
+	if _equip == null and _items == null and is_visible_in_tree() and event is InputEventMouseButton \
 			and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		get_viewport().set_input_as_handled()
 		back()

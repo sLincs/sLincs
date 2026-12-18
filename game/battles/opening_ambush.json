@@ -70,6 +70,8 @@
     "charm_reversal_potion": 99,
     "remove_slow_potion": 99
   },
+  "chests": [{"loot": "forest_chest"}, {"loot": "forest_chest"}],
+  "rewards": ["forest_road_spoils", "forest_road_bonus"],
   "rules": [
     {
       "attacker": "lincs",

@@ -169,7 +169,7 @@ func _refresh_slots() -> void:
 	for i in Party.GEAR_SLOTS.size():
 		var slot := Party.GEAR_SLOTS[i]
 		var row := HBoxContainer.new()
-		var caption := MenuStyle.label(slot.capitalize(), "Small")
+		var caption := MenuStyle.label(Items.slot_name(slot), "Small")
 		caption.custom_minimum_size.x = 104
 		row.add_child(caption)
 		var item := db.get_record("items", m.gear.get(slot, ""))
@@ -208,7 +208,7 @@ func _fill_items() -> void:
 	if _rows.is_empty():
 		_add_row(MenuStyle.label("Nothing in the stash fits this slot.", "", MenuStyle.MUTED), NOTHING, "Nothing in the stash fits this slot.")
 	MenuStyle.chain(_rows)
-	_list_title.text = "%s · %d owned" % [_slot.to_upper(), options.size()]
+	_list_title.text = "%s · %d owned" % [Items.slot_name(_slot).to_upper(), options.size()]
 
 
 ## Focus can move onto a newly opened list before the rows have their final positions.
@@ -321,7 +321,7 @@ func _show_info(item_id: String, reason: String, fallback: String = "", note: St
 	title.get_child(0).add_theme_font_size_override("font_size", 24)
 	_info.add_child(title)
 	var rarity := str(item.get("rarity", "common")).capitalize()
-	_info.add_child(MenuStyle.label("%s %s · Lv %d" % [rarity, item.get("slot", ""), int(item.get("level", 1))], "Small"))
+	_info.add_child(MenuStyle.label("%s %s · Lv %d" % [rarity, Items.slot_name(str(item.get("slot", ""))).to_lower(), int(item.get("level", 1))], "Small"))
 	var gear_set := db.equipment_set_for(item_id)
 	if not gear_set.is_empty():
 		var count := 0

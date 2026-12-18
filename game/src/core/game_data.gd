@@ -9,7 +9,7 @@ extends RefCounted
 const DATA_DIR := "res://data"
 const MAP_DIR := "res://maps"
 const BATTLE_DIR := "res://battles"
-const TABLES: PackedStringArray = ["terrain", "jobs", "abilities", "items", "equipment_sets", "units"]
+const TABLES: PackedStringArray = ["terrain", "jobs", "abilities", "items", "equipment_sets", "loot", "units"]
 const FAILED_OUTCOMES: PackedStringArray = ["miss", "dodge", "block", "resist"]
 
 ## Field -> default value. The type of the default is the type the field must have.
@@ -20,22 +20,30 @@ const SCHEMA := {
 		"hp": 30, "mp": 10, "atk": 5, "def": 5, "mag": 5, "res": 5, "spd": 6,
 		"move": 4, "jump": 2, "move_pattern": "free", "attack": "strike", "abilities": [],
 		"weapons": [], "shields": true,  # weapon classes the job wields (empty: any); shield use
+		"undead": false,  # healing and reviving hurt this job (see Combat.forecast)
 	},
 	"abilities": {
 		"name": "", "description": "", "kind": "physical", "target": "enemy", "menu": "skill",
 		"power": 1.0, "range": 1, "min_range": 1, "vertical": 2, "mp_cost": 0, "unlock_level": 1,
 		"miss": 0, "dodge": 0, "block": 0, "resist": 0,
 		"weapon_class": "",  # a passive that lets its job wield this class once learned
+		"command": "",  # a passive that unlocks a battle command once learned: item or throw
+		"clear_path": false,  # trees, rocks and high ground between user and target block it
 	},
 	"items": {
 		"name": "", "description": "", "slot": "weapon", "rarity": "common", "level": 1,
 		"atk": 0, "def": 0, "mag": 0, "res": 0, "spd": 0, "price": 0, "ability": "",
 		"weapon_class": "", "jobs": [],
+		"area": 0,  # tiles around the target an item also reaches when used or thrown (potions: 1)
+		"discard": "drop",  # how the Items screen removes it: drop, empty, destroy or keep (never)
+		"categories": [],  # extra Items screen filters, beyond the one its slot gives (Items.FILTERS)
 	},
 	"equipment_sets": {"name": "", "job": "", "pieces": []},
+	"loot": {"name": "", "items": {}},  # items: {"item_id": percent}; see Loot
 	"units": {
 		"name": "", "team": "player", "job": "", "level": 1, "equipment": [],
 		"special": false, "ai_controlled": false,
+		"loot": "",  # what the gem holds when this unit perishes in battle
 	},
 }
 
@@ -44,15 +52,20 @@ const REFS := {
 	"jobs": {"attack": "abilities", "abilities": "abilities"},
 	"items": {"ability": "abilities", "jobs": "jobs"},
 	"equipment_sets": {"job": "jobs", "pieces": "items"},
-	"units": {"job": "jobs", "equipment": "items"},
+	"units": {"job": "jobs", "equipment": "items", "loot": "loot"},
 }
 
 ## Reference fields that may be left empty ("" means none).
-const OPTIONAL_REFS := {"items": ["ability"]}
+const OPTIONAL_REFS := {"items": ["ability"], "units": ["loot"]}
 
 ## Weapon classes for jobs.weapons, plus "" (none) for items and abilities.
 const WEAPON_CLASSES := ["dagger", "long_sword", "two_handed_sword", "bow", "staff"]
 const WEAPON_CLASS_OR_NONE := ["", "dagger", "long_sword", "two_handed_sword", "bow", "staff"]
+## Item types. The gear slots are Party.GEAR_SLOTS. A consumable (potion) is used with the Item
+## command; a throwing item is only thrown. Neither can be worn.
+const ITEM_SLOTS := ["weapon", "shield", "head", "armor", "hands", "legs", "feet", "amulet", "ring", "belt", "consumable", "throwing"]
+## Items screen filters an item can join through `categories` (see Items.FILTERS for the rest).
+const ITEM_CATEGORIES := ["potions", "head", "necklace", "chest", "belt", "gloves", "ring", "legs", "boots", "weapons", "shields"]
 
 ## Fields limited to a fixed set of values. On a list field, every entry must be one of them.
 const ENUMS := {
@@ -63,11 +76,14 @@ const ENUMS := {
 		"target": ["enemy", "ally"],
 		"menu": ["skill", "shield", "passive"],
 		"weapon_class": WEAPON_CLASS_OR_NONE,
+		"command": ["", "item", "throw"],
 	},
 	"items": {
-		"slot": ["weapon", "shield", "head", "armor", "hands", "feet", "amulet", "ring", "belt", "consumable"],
+		"slot": ITEM_SLOTS,
 		"weapon_class": WEAPON_CLASS_OR_NONE,
 		"rarity": ["common", "uncommon", "rare", "epic", "legendary"],
+		"discard": ["drop", "empty", "destroy", "keep"],
+		"categories": ITEM_CATEGORIES,
 	},
 	"units": {"team": ["player", "enemy"]},
 }
@@ -176,6 +192,15 @@ func validate() -> PackedStringArray:
 				errors.append("%s: passive abilities require passive kind and menu" % where)
 			if t == "abilities" and rec.get("weapon_class", "") != "" and rec.get("kind") != "passive":
 				errors.append("%s: only a passive can grant a weapon class" % where)
+			if t == "abilities" and rec.get("command", "") != "" and rec.get("kind") != "passive":
+				errors.append("%s: only a passive can grant a command" % where)
+			if t == "items":
+				var area: Variant = rec.get("area", 0)
+				if (area is float or area is int) and (area < 0 or area != int(area)):
+					errors.append("%s.area: expected a whole number of tiles from 0 up" % where)
+			if t == "loot" and rec.get("items") is Dictionary:
+				for problem in Loot.problems(self, rec.items):
+					errors.append("%s.items: %s" % [where, problem])
 			if t == "abilities":
 				var total := 0
 				for field in FAILED_OUTCOMES:
@@ -215,7 +240,7 @@ func _validate_sets(errors: PackedStringArray) -> void:
 			if not item is Dictionary:
 				continue
 			var slot := str(item.get("slot", ""))
-			if item.get("rarity") != "legendary" or slot == "consumable":
+			if item.get("rarity") != "legendary" or not slot in Party.GEAR_SLOTS:
 				errors.append("%s: %s must be Legendary gear" % [where, key])
 			if assigned.has(key) or slots.has(slot):
 				errors.append("%s: duplicate piece or slot for %s" % [where, key])

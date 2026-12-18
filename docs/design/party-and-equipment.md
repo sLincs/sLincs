@@ -6,13 +6,13 @@ Between battles the player manages the roster and changes gear. Open both screen
 
 ![Equipment screen](../screenshots/equipment.png)
 
-Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_screen.gd`, `equip_screen.gd`, shared look in `menu_style.gd`), starting stash in `game/battles/opening_ambush.json`, sets in `game/data/equipment_sets.json`, sample stash in `game/dev/sample_party.json`. Tests: `game/tests/test_party.gd` (rules) and `game/tests/test_party_screen.gd` (screens, keys, preview).
+Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_screen.gd`, `equip_screen.gd`, `items_screen.gd`, shared look in `menu_style.gd`), starting stash in `game/battles/opening_ambush.json`, sets in `game/data/equipment_sets.json`, sample stash in `game/dev/sample_party.json`. Tests: `game/tests/test_party.gd` (rules) and `game/tests/test_party_screen.gd` (screens, keys, preview). The Items screen has its own page: `docs/design/items.md`.
 
 ## Rules
 
 - **Roster.** Members join from `data/units.json` with their starting job, level and gear, then keep their own state. Levels run 1 to 99. Nobody joins twice.
 - **Shared stash.** One inventory for the whole party: item id and count. Equipping takes the item out of the stash. Whatever the slot held goes back in.
-- **Equip checks.** Nine gear slots: weapon, shield, head, armor, hands, feet, amulet, ring, belt. An item must be in the stash, go in that slot, have a level no higher than the wearer's and suit the wearer's job. Consumables can't be worn. A refusal changes nothing and gives the reason the screen shows.
+- **Equip checks.** Ten gear slots: Weapon, Shield, Head, Chest, Gloves, Legs, Boots, Necklace, Ring and Belt (ids `weapon`, `shield`, `head`, `armor`, `hands`, `legs`, `feet`, `amulet`, `ring`, `belt`). Greaves go on the Legs, boots on the feet. An item must be in the stash, go in that slot, have a level no higher than the wearer's and suit the wearer's job. Potions and throwing items can't be worn. A refusal changes nothing and gives the reason the screen shows.
 - **Job rules.** An item's `jobs` limits who can wear it; empty means general gear for every job. A job's `weapons` lists the weapon classes it wields (empty: any) and `shields` allows shields. A learned passive with a `weapon_class` adds a class. Squires wield daggers and long swords, never shields, and two-handed swords once they learn Two Handed! (Lv 5).
 - **Equipment sets.** A set names one job and its pieces. Every piece is Legendary, belongs to one set and needs the set's job. Lincs' Un-obtainable Glory is the Squire set: eight Lv 1 pieces.
 - **Special weapons change hands.** Grandfather's Sword can be taken off and handed to another Squire.
@@ -25,14 +25,14 @@ Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_s
 
 ## Party screen
 
-- Roster: chat face, name, job, level, HP and MP bars with numbers, and SPECIAL or GUEST badges. Supplies below it lists each consumable and its count.
-- Detail: the full-body sprite for the worn gear, face, stats, the nine slots with rarity-colored names, and learned abilities only, passives included.
-- Actions: **Equip**, and **Change Job** greyed out with "Job changes will require the right stats." Job changes are a separate system. Equip is greyed out for a guest. Focusing a greyed action shows why.
+- Roster: chat face, name, job, level, HP and MP bars with numbers, and SPECIAL or GUEST badges. Supplies below it lists each potion and throwing item and its count.
+- Detail: the full-body sprite for the worn gear, face, stats, the ten slots with rarity-colored names, and learned abilities only, passives included. A passive that unlocks a battle command (Item, Throw) lists under Command.
+- Actions: **Equip**, **Change Job** greyed out with "Job changes will require the right stats.", and **Items** for the whole stash (filters, uses, discarding; see `docs/design/items.md`). Job changes are a separate system. Equip is greyed out for a guest. Focusing a greyed action shows why.
 
 ## Equipment screen
 
 - Left: face, the sprite for the gear being looked at, the look's name, then HP, MP, Move and Jump.
-- Middle: the nine slots, then ATK, DEF, MAG, RES and SPD. While an item is focused they show before → after and the change (+3 in green, -1 in red).
+- Middle: the ten slots, then ATK, DEF, MAG, RES and SPD. While an item is focused they show before → after and the change (+3 in green, -1 in red).
 - Right: owned items that fit the slot. Wearable items come first, then higher level, rarer, and by name. Items above the wearer's level stay listed, greyed out, with the level in red and "Requires Lv 50." Items the job can't use stay listed too, greyed out and marked Locked, with the reason ("Squires can't wield shields."). A set piece names its set, its job and the pieces worn ("7/8 worn → 8/8"). Remove (when the slot holds something) puts the item back in the stash. Below the list: rarity, slot, level, description, bonuses and any reason it can't be worn.
 - Q/E (LB/RB) moves to the previous or next member whose gear can change, skipping guests.
 
@@ -40,7 +40,7 @@ Rarity uses the art manifest's `rarity_accents`: Uncommon green, Rare blue, Epic
 
 ## Gear art
 
-The preview, the party screen and the battle all draw through `CharacterArt.dressed`. The starting loadouts keep their baked outfits, and Lincs without his sword keeps his unarmed sheet. Any other combination starts from the job's uniform (no armor) and adds a generic Squire piece for each worn item, whatever its tier or rarity: helm, armor, gauntlets, greaves, amulet, ring, belt, dagger, long sword or two-handed sword. The original cap, tunic, gloves, boots and Grandfather's Sword keep their own art. Wearing every Legendary piece of a set for the wearer's job swaps in the set's unique art. Portraits show the same headgear and shoulders. The face stays neutral while browsing. A member without any art gets a plain silhouette and an initial instead of a face.
+The preview, the party screen and the battle all draw through `CharacterArt.dressed`. The starting loadouts keep their baked outfits, and Lincs without his sword keeps his unarmed sheet. Any other combination starts from the job's uniform (no armor) and adds a generic Squire piece for each worn item, whatever its tier or rarity: helm, armor, gauntlets, greaves, boots, amulet, ring, belt, dagger, long sword or two-handed sword. Greaves (Legs) use the boot art until they get their own. The original cap, tunic, gloves, boots and Grandfather's Sword keep their own art. Wearing every Legendary piece of a set for the wearer's job swaps in the set's unique art. Portraits show the same headgear and shoulders. The face stays neutral while browsing. A member without any art gets a plain silhouette and an initial instead of a face.
 
 ## Controls
 
@@ -60,4 +60,4 @@ Still open:
 
 ## Not built yet
 
-Battles still build units from `data/units.json`, so gear changed here doesn't carry into a battle yet, and losses in battle don't carry back. Fielding the party from `Party` is the next step (`Party.unit_record` is the bridge). Also not built: save slots and files, EXP and level-ups, Change Job, Master White Knight, and status effects.
+Battles still build units from `data/units.json`, so gear changed here doesn't carry into a battle yet, and losses, found items and spoils in battle don't carry back. Fielding the party from `Party` is the next step (`Party.unit_record` is the bridge). Also not built: save slots and files, EXP and level-ups, Change Job, Master White Knight, and status effects.

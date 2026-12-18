@@ -11,6 +11,7 @@ const FACING_MULT := {"front": 1.0, "side": 1.25, "back": 1.5}
 const DEFENSE_MULT := {"front": 1.0, "side": 0.75, "back": 0.5}
 const OFFENSE_SCALE := 2.0
 const HEAL_SCALE := 1.5
+const PATH_CLEARANCE := 2  # height steps a throw clears above the straight line between tile tops
 
 
 ## Which side of the defender an attack from attacker_cell lands on.
@@ -35,15 +36,36 @@ static func in_range(map: BattleMap, from: Vector2i, to: Vector2i, ability: Dict
 	return absi(map.height_at(from) - map.height_at(to)) <= int(ability.get("vertical", 99))
 
 
+## Whether a throw from one tile reaches another unblocked: no tree or rock (unwalkable terrain)
+## and no ground rising more than PATH_CLEARANCE steps above the straight line between the two
+## tile tops. Units and gaps in the map don't block. Abilities with `clear_path` check this.
+static func clear_path(map: BattleMap, terrain_db: Dictionary, from: Vector2i, to: Vector2i) -> bool:
+	var samples := Pathfinder.distance(from, to) * 4
+	var h_from := float(map.height_at(from))
+	var h_to := float(map.height_at(to))
+	for i in range(1, samples):
+		var t := float(i) / samples
+		var p := Vector2(from).lerp(Vector2(to), t)
+		var c := Vector2i(roundi(p.x), roundi(p.y))
+		if c == from or c == to or not map.in_bounds(c):
+			continue
+		if not terrain_db.get(map.terrain_at(c), {}).get("walkable", true):
+			return false
+		if map.height_at(c) > lerpf(h_from, h_to, t) + PATH_CLEARANCE:
+			return false
+	return true
+
+
 ## Damage (positive) or healing amount for an ability.
 ## height_diff = attacker height - defender height. side = "front" | "side" | "back".
+## An "offense" entry in the ability replaces the attacker's ATK or MAG (a thrown weapon).
 static func compute(attacker: BattleUnit, defender: BattleUnit, ability: Dictionary, height_diff: int = 0, side: String = "front") -> int:
 	var kind := str(ability.get("kind", "physical"))
 	var power := float(ability.get("power", 1.0))
 	if kind == "heal":
 		return maxi(1, roundi(attacker.mag * power * HEAL_SCALE))
 	var physical := kind == "physical"
-	var offense := attacker.atk if physical else attacker.mag
+	var offense := int(ability.get("offense", attacker.atk if physical else attacker.mag))
 	var defense := defender.def if physical else defender.res
 	var base := offense * power * OFFENSE_SCALE - defense
 	var height_mult := 1.0 + clampf(height_diff * HEIGHT_BONUS_PER_STEP, -MAX_HEIGHT_BONUS, MAX_HEIGHT_BONUS)
@@ -59,8 +81,13 @@ static func compute_on_map(map: BattleMap, attacker: BattleUnit, defender: Battl
 ## Applies the result and returns the signed HP change (negative = damage).
 static func apply(attacker: BattleUnit, defender: BattleUnit, ability: Dictionary, amount: int) -> int:
 	attacker.mp = maxi(0, attacker.mp - int(ability.get("mp_cost", 0)))
+	return change_hp(defender, amount, str(ability.get("kind", "")) == "heal")
+
+
+## Heals or hurts by amount, kept between 0 and max HP. Returns the signed HP change.
+static func change_hp(defender: BattleUnit, amount: int, heal: bool) -> int:
 	var before := defender.hp
-	if str(ability.get("kind", "")) == "heal":
+	if heal:
 		defender.hp = mini(defender.max_hp, defender.hp + amount)
 	else:
 		defender.hp = maxi(0, defender.hp - amount)
@@ -68,6 +95,8 @@ static func apply(attacker: BattleUnit, defender: BattleUnit, ability: Dictionar
 
 
 ## What an ability will do to a target, before any dice: the numbers the HUD shows and the AI scores.
+## Healing and reviving an undead target (BattleUnit.is_undead) hurt it for the same amount
+## instead: the forecast's kind becomes "harm".
 ## rules: scripted damage rules from a battle file; the first matching rule wins. A rule can set
 ## "hit" (0-100), "pct" ([min, max] damage as % of the target's max HP), "crit" (chance 0-100),
 ## "crit_pct" and a "note" for the forecast. An ordinary hit always stays below crit_pct's amount.
@@ -113,6 +142,10 @@ static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, a
 					if f.crit_amount > f["min"]:  # rounding must not let an ordinary hit equal a critical
 						f["max"] = mini(int(f["max"]), f.crit_amount - 1)
 				f.note = str(rule.get("note", ""))
+	if (kind == "heal" or kind == "revive") and target.is_undead():
+		f.kind = "harm"
+		if f.note == "":
+			f.note = "Healing hurts the undead."
 	f["max"] = maxi(int(f["max"]), int(f["min"]))
 	if f.crit > 0 and f.crit_amount <= 0:
 		f.crit_amount = f["max"]
@@ -149,8 +182,7 @@ static func roll(f: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 
 ## Chance (0.0-1.0) that a forecast knocks out a target that has `hp` left.
 static func ko_chance(f: Dictionary, hp: int) -> float:
-	var str_kind := str(f.get("kind", "physical"))
-	if str_kind != "physical" and str_kind != "magical":
+	if not str(f.get("kind", "physical")) in ["physical", "magical", "harm"]:
 		return 0.0
 	var lo := int(f.get("min", 0))
 	var hi := int(f["max"])

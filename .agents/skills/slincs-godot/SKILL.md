@@ -9,7 +9,7 @@ Locate the checkout by `game/project.godot`, `scripts/GODOT_VERSION` and `game/a
 ## Choose the owner of the change
 
 - Pure grid rules, movement, charge time, combat and unit construction live in `game/src/core/`. Keep them deterministic, independent of scene nodes and covered by tests. Pass a seeded RandomNumberGenerator when randomness is part of the task.
-- The party and equipment screens in `game/src/party/` (code-built, styled by `MenuStyle`) read `Party` in `game/src/core/party.gd`, which owns the roster, shared stash, equip checks, derived stats and save data. `scripts/play.sh party` opens them with the opening battle's roster and stash; `--sample` loads the dev sample from `game/dev/`.
+- The party and equipment screens in `game/src/party/` (code-built, styled by `MenuStyle`) read `Party` in `game/src/core/party.gd`, which owns the roster, shared stash, equip checks, derived stats and save data. `scripts/play.sh party` opens them with the opening battle's roster and stash; `--sample` loads the dev sample from `game/dev/`. `scripts/play.sh items` opens the Items screen (filters, uses, discarding), whose rules live in `Items` and `Party`.
 - The battle controller and HUD in `game/src/battle/` own input, presentation and turn flow. Terrain shared by the game and editor lives in `game/src/shared/map_builder.gd`; `character_art.gd` there picks each unit's walk and dialogue face from its gear.
 - Battle preferences and rebindable actions live in `game/src/battle/game_settings.gd`. `pause_menu.gd` freezes the scene and `settings_menu.gd` edits a draft. Pause menus use the project Input Map so a bad battle binding can always be repaired. Check with `scripts/test.sh --only=pause_menu`.
 - Game Data reads gameplay tables in `game/data/`. Maps live in `game/maps/`. Story battles (party, scripted damage, dialogue) live in `game/battles/`. The Squires tab and battle sprites read a separate art manifest, `game/art/squires/party.json`. Check the requested screen before choosing a file.
@@ -18,7 +18,7 @@ Locate the checkout by `game/project.godot`, `scripts/GODOT_VERSION` and `game/a
 ## Load the matching skill
 
 - Turn order, movement, facing, height, damage, knockouts, battle events, AI → `slincs-battle-rules`
-- Jobs, abilities, items, units, new schema fields, party roster and equip rules → `slincs-game-data`
+- Jobs, abilities, items, loot tables, units, new schema fields, party roster and equip rules → `slincs-game-data`
 - Battle maps, terrain, spawns → `slincs-map-design`
 - Tactics editor tabs → `slincs-editor-tools`
 - Character looks, outfits, portraits → `slincs-character-art`

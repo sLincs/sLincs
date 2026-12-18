@@ -1,0 +1,26 @@
+{
+  "ally_gem": {"name": "Fallen Ally's Gem", "items": {"healing_potion": 40, "revive": 20}},
+  "goblin_gem": {"name": "Goblin Gem", "items": {"throwing_knife": 25, "healing_potion": 25, "rusty_knife": 20}},
+  "brigand_gem": {
+    "name": "Brigand Gem",
+    "items": {"healing_potion": 30, "hatchet": 20, "iron_blade": 10, "leather_vest": 10}
+  },
+  "beast_gem": {"name": "Beast Gem", "items": {"healing_potion": 30, "anti_poison_potion": 20}},
+  "forest_chest": {
+    "name": "Forest Road Chest",
+    "items": {
+      "healing_potion": 35,
+      "throwing_knife": 20,
+      "revive": 15,
+      "fire_flask": 10,
+      "leather_boots": 10,
+      "copper_ruby_ring": 10
+    }
+  },
+  "lucky_tile": {
+    "name": "Lucky Tile",
+    "items": {"rejuvenation_potion": 30, "swift_boots": 25, "silver_opal_ring": 25, "javelin": 20}
+  },
+  "forest_road_spoils": {"name": "Forest Road Spoils", "items": {"healing_potion": 100}},
+  "forest_road_bonus": {"name": "Forest Road Bonus", "items": {"hatchet": 30, "iron_dagger": 20, "silver_ruby_ring": 10}}
+}

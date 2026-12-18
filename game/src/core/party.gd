@@ -16,8 +16,9 @@ extends RefCounted
 
 const VERSION := 1  # bump when to_dict() changes in a way older code can't read
 const MAX_LEVEL := 99
-## Gear slots in screen order. Consumables live only in the stash.
-const GEAR_SLOTS: PackedStringArray = ["weapon", "shield", "head", "armor", "hands", "feet", "amulet", "ring", "belt"]
+## Gear slots in screen order. Potions and throwing items live only in the stash. Screens show
+## the slots by Items.slot_name (armor is Chest, hands Gloves, feet Boots, amulet Necklace).
+const GEAR_SLOTS: PackedStringArray = ["weapon", "shield", "head", "armor", "hands", "legs", "feet", "amulet", "ring", "belt"]
 ## Derived numbers, in screen order. Gear changes only BattleUnit.STATS (atk to spd).
 const STATS: PackedStringArray = ["hp", "mp", "atk", "def", "mag", "res", "spd", "move", "jump"]
 
@@ -152,6 +153,25 @@ func take_item(item_id: String, count: int = 1) -> bool:
 	return true
 
 
+## Why the Items screen can't drop, empty or destroy `count` stash copies, or "" when it can.
+## Worn gear isn't in the stash. Items whose `discard` is "keep" never leave.
+func discard_problem(db: GameData, item_id: String, count: int = 1) -> String:
+	var item := db.get_record("items", item_id)
+	if item.is_empty():
+		return "Unknown item."
+	if Items.discard_verb(item) == "":
+		return "%s can't be discarded." % item.get("name", item_id)
+	if count < 1 or owned(item_id) < count:
+		return "Not enough in the stash."
+	return ""
+
+
+## Drops, empties or destroys stash copies for good. False, and nothing removed, when
+## discard_problem() has a reason.
+func discard(db: GameData, item_id: String, count: int = 1) -> bool:
+	return discard_problem(db, item_id, count) == "" and take_item(item_id, count)
+
+
 # --- equipment -------------------------------------------------------------
 
 static func slot_of(db: GameData, item_id: String) -> String:
@@ -174,10 +194,10 @@ func equip_problem(db: GameData, m: Member, slot: String, item_id: String) -> St
 		return "%s's gear is story-locked." % display_name(db, m)
 	if item.is_empty() or not slot in GEAR_SLOTS:
 		return "Unknown item or slot."
-	if str(item.get("slot", "")) == "consumable":
-		return "Consumables can't be worn."
+	if not Items.can_equip(item):
+		return "%s can't be worn." % item.get("name", item_id)
 	if str(item.get("slot", "")) != slot:
-		return "Goes in the %s slot." % item.get("slot", "")
+		return "Goes in the %s slot." % Items.slot_name(str(item.get("slot", "")))
 	if owned(item_id) < 1:
 		return "Not in the stash."
 	return _wear_problem(db, item_id, m.job, m.level)
