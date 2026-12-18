@@ -42,6 +42,27 @@ func test_forecast_explains_rear_attack_chances() -> void:
 	hud.free()
 
 
+func test_revival_forecast_warns_of_damage_to_an_undead_ally() -> void:
+	var st := make_state(["00"])
+	var knight := place(st, "odran", Vector2i.ZERO)
+	var ally := place(st, "lys", Vector2i.RIGHT)
+	ally.undead = true
+	ally.hp = 20
+	var hud := _mount()
+	hud.show_forecast(knight, ally, "Second Dawn", st.forecast(knight, ally, "second_dawn"))
+	var forecast := hud._forecast.get_parsed_text()
+	for phrase in ["Damage 20", "KO 100%", "Friendly fire!", "undead"]:
+		check(phrase in forecast, "missing %s in %s" % [phrase, forecast])
+	ally.knock_out()
+	ally.ko_turns = 0
+	hud.set_actor(ally, st.db)
+	check("Cannot be revived" in hud._unit_text.get_parsed_text())
+	ally.undead = false
+	hud.set_actor(ally, st.db)
+	check("Last chance to revive" in hud._unit_text.get_parsed_text())
+	hud.free()
+
+
 func test_only_the_public_objective_appears_during_the_ambush() -> void:
 	var def := BattleState.load_battle("res://battles/opening_ambush.json")
 	var st := BattleState.from_battle(GameData.load_all(), def)

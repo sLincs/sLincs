@@ -56,6 +56,16 @@ static func clear_path(map: BattleMap, terrain_db: Dictionary, from: Vector2i, t
 	return true
 
 
+## Keep the original formula, but turn healing and revival into damage on undead.
+## Only items set restore_hp. A zero there means the potion restores MP alone.
+static func effect_kind(target: BattleUnit, ability: Dictionary) -> String:
+	var kind := str(ability.get("kind", "physical"))
+	if kind in ["heal", "revive"] and target.is_undead():
+		if not ability.has("restore_hp") or int(ability.restore_hp) > 0:
+			return "harm"
+	return kind
+
+
 ## Damage (positive) or healing amount for an ability.
 ## height_diff = attacker height - defender height. side = "front" | "side" | "back".
 ## An "offense" entry in the ability replaces the attacker's ATK or MAG (a thrown weapon).
@@ -86,7 +96,7 @@ static func compute_on_map(map: BattleMap, attacker: BattleUnit, defender: Battl
 ## Applies the result and returns the signed HP change (negative = damage).
 static func apply(attacker: BattleUnit, defender: BattleUnit, ability: Dictionary, amount: int) -> int:
 	attacker.mp = maxi(0, attacker.mp - int(ability.get("mp_cost", 0)))
-	return change_hp(defender, amount, str(ability.get("kind", "")) == "heal")
+	return change_hp(defender, amount, effect_kind(defender, ability) == "heal")
 
 
 ## Heals or hurts by amount, kept between 0 and max HP. Returns the signed HP change.
@@ -100,13 +110,12 @@ static func change_hp(defender: BattleUnit, amount: int, heal: bool) -> int:
 
 
 ## What an ability will do to a target, before any dice: the numbers the HUD shows and the AI scores.
-## Only HP from restorative items becomes damage against undead targets. Skills work normally.
 ## rules: scripted damage rules from a battle file; the first matching rule wins. A rule can set
 ## "hit" (0-100), "pct" ([min, max] damage as % of the target's max HP), "crit" (chance 0-100),
 ## "crit_pct" and a "note" for the forecast. An ordinary hit always stays below crit_pct's amount.
 ## Without a rule, damage comes from compute().
 static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, ability: Dictionary, rules: Array = []) -> Dictionary:
-	var kind := str(ability.get("kind", "physical"))
+	var kind := effect_kind(target, ability)
 	var side := facing_side(attacker.cell, target.cell, target.facing)
 	var f := {
 		"kind": kind, "hit": 100, "min": 0, "max": 0, "crit": 0, "crit_amount": 0, "note": "",
@@ -121,12 +130,12 @@ static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, a
 		f[outcome] = clampi(chance, 0, f.hit)
 		f.hit -= f[outcome]
 	match kind:
-		"heal", "revive":
+		"heal", "revive", "harm":
 			f["min"] = compute(attacker, target, ability)
-			f.restore_mp = int(ability.get("restore_mp", 0))
-			if int(ability.get("restore_hp", 0)) > 0 and target.is_undead():
-				f.kind = "harm"
-				f.note = "Restorative items hurt the undead."
+			if kind == "harm":
+				f.note = "Healing and revival damage the undead."
+			else:
+				f.restore_mp = int(ability.get("restore_mp", 0))
 		"guard":
 			pass
 		_:

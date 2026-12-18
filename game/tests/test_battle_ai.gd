@@ -80,6 +80,20 @@ func test_seed_breaks_tied_routes_around_a_tree_without_changing_combat_rolls() 
 	check(routes[1] != routes[3], "two seeds can choose different detours")
 
 
+func test_ai_uses_healing_against_undead_foes_and_spares_allies() -> void:
+	var st := make_state(["000"])
+	var mage := place(st, "wren", Vector2i.ZERO)
+	mage.move = 0
+	var ally := place(st, "lys", Vector2i.RIGHT)
+	var foe := place(st, "goblin", Vector2i(2, 0))
+	for u in [ally, foe]:
+		u.undead = true
+		u.hp = 1
+	check_eq(BattleAI.score(st, mage, ally, "mend"), -INF)
+	var plan := BattleAI.plan(st, mage)
+	check(plan.target == foe and plan.ability == "mend")
+
+
 func test_held_back_knight_only_guards_and_saves_the_dying() -> void:
 	var st := make_state(["00000"])
 	st.hold_back = {"odran": "released"}
@@ -88,6 +102,9 @@ func test_held_back_knight_only_guards_and_saves_the_dying() -> void:
 	var gob := place(st, "goblin", Vector2i(2, 0))
 	var plan := BattleAI.plan(st, odran)
 	check(plan.ability == "bulwark" and plan.target == odran, "a goblin right there, but he only guards")
+	gob.undead = true
+	check_eq(BattleAI.plan(st, odran).ability, "bulwark", "no offensive revival while held back")
+	gob.undead = false
 	pip.knock_out()
 	pip.ko_turns = 3
 	check(BattleAI.plan(st, odran).target != pip, "time to spare: no revive yet")
@@ -110,6 +127,8 @@ func test_walks_to_a_fallen_ally_about_to_perish() -> void:
 	pip.ko_turns = 1
 	var plan := BattleAI.plan(st, odran)
 	check(plan.target != pip and plan.cell.x > 10, "too far to revive this turn, so he heads for Pip, not the goblin (got %s)" % plan.cell)
+	pip.undead = true
+	check(BattleAI.plan(st, odran).cell.x < 10, "ignore a fallen undead ally and pursue the goblin")
 
 
 func test_goblins_dont_waste_turns_scratching_a_knight() -> void:

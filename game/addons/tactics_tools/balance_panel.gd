@@ -107,9 +107,10 @@ func _recalc() -> void:
 	var a := BattleUnit.from_data(db, _selected_id(_attacker))
 	var d := BattleUnit.from_data(db, _selected_id(_defender))
 	var ability := db.get_record("abilities", _selected_id(_ability))
+	var kind := Combat.effect_kind(d, ability)
 	_summary.text = "%s  Lv%d  ATK %d  MAG %d  SPD %d   →   %s  Lv%d  HP %d  DEF %d  RES %d  SPD %d\n%s: %s, power %.2f, range %d-%d, %d MP.   Speed ratio %.2f (attacker turns per defender turn)." % [
 		a.display_name, a.level, a.atk, a.mag, a.spd, d.display_name, d.level, d.max_hp, d.def, d.res, d.spd,
-		ability.get("name", "?"), ability.get("kind", "?"), float(ability.get("power", 1.0)),
+		ability.get("name", "?"), kind, float(ability.get("power", 1.0)),
 		int(ability.get("min_range", 1)), int(ability.get("range", 1)), int(ability.get("mp_cost", 0)),
 		float(a.spd) / float(d.spd)]
 	_cell("Height diff", true)
@@ -119,8 +120,10 @@ func _recalc() -> void:
 		_cell("%+d" % dh, true)
 		for s in SIDES:
 			var amount := Combat.compute(a, d, ability, dh, s)
-			if str(ability.get("kind")) == "heal":
+			if kind == "heal":
 				_cell("heals %d" % amount)
+			elif kind == "revive":
+				_cell("revives with %d HP" % amount)
 			else:
 				_cell("%d   (%d hits)" % [amount, ceili(float(d.max_hp) / amount)])
 

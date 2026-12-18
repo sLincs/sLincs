@@ -86,12 +86,18 @@ func test_chemist_practice_has_four_fixed_sizes_for_each_restoration() -> void:
 				var result: Dictionary = st.use_item(user, ally.cell, id, command).results[0]
 				check_eq([result.change, result.mp_change, ally.hp, ally.mp], [hp, mp, 1 + hp, mp], id)
 			check_eq(st.inventory[id], 1, id)
+			ally.status_effects["undead"] = true
+			ally.hp = ally.max_hp
+			ally.mp = 0
+			var hit: Dictionary = st.use_item(user, ally.cell, id, "throw").results[0]
+			check_eq([hit.change, hit.mp_change], [-hp, mp if hp == 0 else 0], id)
+			ally.status_effects.erase("undead")
 	for base in ["revive", "anti_poison_potion", "wake_up_potion", "charm_reversal_potion", "remove_slow_potion"]:
 		for prefix in ["large_", "super_", "huge_"]:
 			check(db.get_record("items", prefix + base).is_empty(), "single size for " + base)
 
 
-func test_mp_restoration_caps_and_splashes_without_reversing_on_undead() -> void:
+func test_elixir_restores_mp_but_rejuvenation_only_damages_undead() -> void:
 	var st := make_state(["000"])
 	var user := place(st, "practice_chemist", Vector2i.ZERO)
 	var ally := place(st, "lys", Vector2i.RIGHT)
@@ -104,29 +110,11 @@ func test_mp_restoration_caps_and_splashes_without_reversing_on_undead() -> void
 	check_eq(elixir.results.map(func(r: Dictionary) -> int: return r.mp_change), [5, 2, 0])
 	check_eq([ally.hp, ally.mp, user.mp, foe.mp], [ally.max_hp, 5, user.max_mp, 0])
 	foe.hp -= 1
+	var f: Dictionary = st.forecast_item(user, ally.cell, "rejuvenation_potion", "item")[0].forecast
+	check_eq([f.kind, f["min"], f.restore_mp], ["harm", 7, 0])
 	var combined := st.use_item(user, ally.cell, "rejuvenation_potion", "item")
-	check_eq([combined.results[0].change, combined.results[0].mp_change], [-7, 3])
-	check_eq([ally.hp, ally.mp, foe.hp], [ally.max_hp - 7, ally.max_mp, foe.max_hp])
-
-
-func test_skills_heal_and_revive_undead_allies() -> void:
-	var st := make_state(["000"])
-	var mage := place(st, "wren", Vector2i.ZERO)
-	var ally := place(st, "lys", Vector2i.RIGHT)
-	var knight := place(st, "odran", Vector2i(2, 0))
-	ally.status_effects["undead"] = true
-	ally.hp = 1
-	check_eq(st.forecast(mage, ally, "mend").kind, "heal")
-	check(BattleAI.score(st, mage, ally, "mend") > 0)
-	check(st.perform(mage, ally, "mend").change > 0)
-	ally.knock_out()
-	ally.ko_turns = 0
-	check(st.can_target(knight, ally, st.ability("second_dawn")))
-	check_eq(st.forecast(knight, ally, "second_dawn").kind, "revive")
-	check(BattleAI.score(st, knight, ally, "second_dawn") > 0)
-	check(st.perform(knight, ally, "second_dawn").valid and ally.is_alive())
-	check_eq(ally.hp, 20)
-	check(ally.is_undead() and st.pickups.is_empty())
+	check_eq([combined.results[0].change, combined.results[0].mp_change], [-7, 0])
+	check_eq([ally.hp, ally.mp, foe.hp], [ally.max_hp - 7, 5, foe.max_hp])
 
 
 func test_only_the_chemist_can_use_the_stash_in_battle() -> void:

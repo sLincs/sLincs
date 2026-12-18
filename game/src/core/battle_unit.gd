@@ -131,7 +131,7 @@ func command_ability(db: GameData, command: String) -> String:
 	return ""
 
 
-## Undead by nature (the job) or under the "undead" battle effect. Only restorative items burn.
+## Undead by nature (the job) or under the "undead" battle effect.
 func is_undead() -> bool:
 	return undead or status_effects.get("undead", false)
 

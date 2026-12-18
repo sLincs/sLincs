@@ -286,14 +286,16 @@ func in_reach(from: Vector2i, to: Vector2i, ab: Dictionary) -> bool:
 
 ## Whether u, standing at `from` (default: its own cell), may use the ability on target.
 ## Attacks can hit anyone standing in range, allies included: that's friendly fire.
-## Healing, revival and guard skills help allies, including undead allies.
+## Healing and revival target standing undead on either side for damage.
 func can_target(u: BattleUnit, target: BattleUnit, ab: Dictionary, from: Vector2i = NOWHERE) -> bool:
 	var origin := u.cell if from == NOWHERE else from
 	if target == null or not u.is_alive() or is_submerged(origin):
 		return false
 	if not in_reach(origin, target.cell, ab):
 		return false
-	match str(ab.get("kind", "physical")):
+	match Combat.effect_kind(target, ab):
+		"harm":
+			return target.is_alive()
 		"revive":
 			return target.is_down() and not u.is_enemy_of(target)
 		"guard", "heal":
@@ -620,13 +622,9 @@ func thrown_offense(u: BattleUnit, item: Dictionary) -> int:
 	return maxi(0, atk)
 
 
-## Whether an item effect of this kind does anything to t. A revive raises the knocked out, except
-## the undead, and burns the undead still standing. Anything else touches whoever stands there,
-## friend or foe.
-static func item_touches(kind: String, t: BattleUnit) -> bool:
-	if kind == "revive":
-		return (t.is_down() and not t.is_undead()) or (t.is_alive() and t.is_undead())
-	return t.is_alive()
+## Items affect either side. Only a revival that still raises its target touches a fallen unit.
+static func item_touches(ab: Dictionary, t: BattleUnit) -> bool:
+	return t.is_down() if Combat.effect_kind(t, ab) == "revive" else t.is_alive()
 
 
 ## The units an item aimed at center would touch, in item_area order.
@@ -637,7 +635,7 @@ func item_targets(u: BattleUnit, center: Vector2i, item_id: String, command: Str
 		return out
 	for c in item_area(center, item_id):
 		var t := unit_at(c)
-		if t != null and item_touches(str(ab.get("kind", "")), t):
+		if t != null and item_touches(ab, t):
 			out.append(t)
 	return out
 

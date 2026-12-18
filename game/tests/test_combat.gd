@@ -39,6 +39,8 @@ func test_minimum_damage_and_heal() -> void:
 	check_eq(amount, 15)
 	check_eq(Combat.apply(healer, hurt, heal, 100), 40, "heal stops at max hp")
 	check_eq(healer.mp, 0, "mp spent (clamped at 0)")
+	hurt.undead = true
+	check_eq(Combat.apply(healer, hurt, heal, amount), -15, "healing damages the undead")
 
 
 func test_range_rules() -> void:

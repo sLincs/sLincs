@@ -107,6 +107,21 @@ func test_balance_lab_table() -> void:
 	lab.free()
 
 
+func test_balance_lab_shows_healing_as_damage_against_undead() -> void:
+	var lab: Control = _mount(BalancePanel.new())
+	lab._select_id(lab._attacker, "wren", 0)
+	lab._select_id(lab._defender, "goblin", 0)
+	lab._fill_abilities()
+	lab._select_id(lab._ability, "mend", 0)
+	lab._recalc()
+	check_eq(lab._grid.get_child(5).text, "heals 29")
+	lab.db.get_record("jobs", "goblin").undead = true
+	lab._recalc()
+	check("harm" in lab._summary.text)
+	check(lab._grid.get_child(5).text.begins_with("29") and "2 hits" in lab._grid.get_child(5).text)
+	lab.free()
+
+
 func test_editor_removes_and_restores_tiles_with_undo() -> void:
 	var ed: Control = _mount(MapEditor.new())
 	var c := Vector2i.ZERO

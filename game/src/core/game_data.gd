@@ -20,7 +20,7 @@ const SCHEMA := {
 		"hp": 30, "mp": 10, "atk": 5, "def": 5, "mag": 5, "res": 5, "spd": 6,
 		"move": 4, "jump": 2, "move_pattern": "free", "attack": "strike", "abilities": [],
 		"weapons": [], "shields": true,  # weapon classes the job wields (empty: any); shield use
-		"undead": false,  # HP restoration from items hurts this job (see Combat.forecast)
+		"undead": false,  # healing and revival hurt this job (see Combat.effect_kind)
 	},
 	"abilities": {
 		"name": "", "description": "", "kind": "physical", "target": "enemy", "menu": "skill",

@@ -346,6 +346,8 @@ func set_actor(u: BattleUnit, db: GameData, submerged: bool = false) -> void:
 		tags.append("★ Special")
 	if u.ai_controlled:
 		tags.append("AI ally")
+	if u.is_undead():
+		tags.append("Undead")
 	if u.job_level != u.level:
 		tags.append("Job Lv %d" % u.job_level)
 	if submerged and u.is_alive():
@@ -356,6 +358,8 @@ func set_actor(u: BattleUnit, db: GameData, submerged: bool = false) -> void:
 		lines.append("[color=#%s]%s[/color]" % [_hex(HIGHLIGHT), "  ·  ".join(tags)])
 	if u.is_down():
 		var remaining := "Last chance to revive" if u.ko_turns == 0 else "%d turn%s left to revive" % [u.ko_turns, "" if u.ko_turns == 1 else "s"]
+		if u.is_undead():
+			remaining = "Cannot be revived"
 		lines.append("[color=#ff7766]Knocked out · %s[/color]" % remaining)
 	lines.append("HP %d/%d    MP %d/%d" % [u.hp, u.max_hp, u.mp, u.max_mp])
 	lines.append("ATK %d  DEF %d  MAG %d  RES %d  SPD %d" % [u.atk, u.def, u.mag, u.res, u.spd])
@@ -531,7 +535,7 @@ func show_forecast(attacker: BattleUnit, target: BattleUnit, ability_name: Strin
 			if int(f[outcome]) > 0:
 				chances.append("%s %d%%" % [outcome.capitalize(), f[outcome]])
 		lines.append("  ·  ".join(chances))
-	if f.friendly and str(f.kind) in ["physical", "magical"]:
+	if f.friendly and str(f.kind) in ["physical", "magical", "harm"]:
 		lines.append("[color=#ffaa44][b]Friendly fire![/b][/color]")
 	if str(f.note) != "" and str(f.note) != "Friendly fire!":
 		lines.append("[i]%s[/i]" % f.note)

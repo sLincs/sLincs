@@ -88,6 +88,9 @@ static func score(state: BattleState, u: BattleUnit, t: BattleUnit, ability_id: 
 			return float(REVIVE_URGENT.get(t.ko_turns, REVIVE_SCORE)) * hit
 		"guard":
 			return -INF
+		"harm":
+			if state.held_back(u):
+				return -INF  # A revival against an undead foe would be an attack.
 	if not u.is_enemy_of(t) or state.saved_for_last(t):
 		return -INF
 	var crit := float(f.crit) / 100.0
@@ -145,7 +148,7 @@ static func _ally_to_rescue(state: BattleState, u: BattleUnit) -> BattleUnit:
 		return null
 	var pick: BattleUnit = null
 	for o in state.units:
-		if o.is_down() and not u.is_enemy_of(o) and o.ko_turns <= RESCUE_AT:
+		if o.is_down() and not o.is_undead() and not u.is_enemy_of(o) and o.ko_turns <= RESCUE_AT:
 			if pick == null or o.ko_turns < pick.ko_turns:
 				pick = o
 	return pick

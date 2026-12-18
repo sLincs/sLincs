@@ -32,9 +32,9 @@ Only the base sizes appear in the opening stash and loot. Later battles can awar
 
 A job with `undead` set or the `undead` battle effect makes a unit undead.
 
-- Healing skills work normally on standing undead allies. Revival skills can raise knocked-out undead allies, including at countdown zero. The AI can choose either.
-- HP from a healing or revival **item** damages standing undead units for the same amount. Revive leaves knocked-out undead units down. MP restoration still works, including the MP portion of Rejuvenation.
-- Items borrow their ability’s effect kind and outcome chances. Mend and Second Dawn keep their usual skill formulas when cast directly.
+- Healing and revival skills can target standing undead allies and enemies. They deal the HP they would normally restore. For example, Second Dawn deals half the target’s maximum HP. The AI can use these skills against undead enemies.
+- Healing, revival and Rejuvenation items deal their fixed HP amount to each standing undead unit in the splash. Rejuvenation grants them no MP. Elixirs still restore MP.
+- Neither skills nor items can revive a fallen undead unit. If a temporary undead effect wears off, revival works again through countdown zero.
 
 ## Other items
 

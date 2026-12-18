@@ -78,7 +78,48 @@ func test_heals_only_help_your_own_side() -> void:
 	gob.hp -= 10
 	var mend := st.ability("mend")
 	check(st.can_target(wren, pip, mend), "heals an ally")
-	check(not st.can_target(wren, gob, mend), "but never an enemy")
+	check(not st.can_target(wren, gob, mend), "Mend cannot target a living enemy")
+
+
+func test_healing_and_revival_skills_damage_standing_undead_on_either_side() -> void:
+	var st := make_state(["0000"])
+	st.db.get_record("jobs", "goblin").undead = true
+	var mage := place(st, "wren", Vector2i.ZERO)
+	var ally := place(st, "lys", Vector2i.RIGHT)
+	var knight := place(st, "odran", Vector2i(2, 0))
+	var foe := place(st, "goblin", Vector2i(3, 0))
+	ally.status_effects["undead"] = true
+	var healing: int = st.forecast(mage, mage, "mend")["min"]
+	for target in [ally, foe]:
+		target.max_hp = 100
+		target.hp = 100
+		for id in ["mend", "second_dawn"]:
+			var caster := mage if id == "mend" else knight
+			var amount := healing if id == "mend" else 50
+			check(st.can_target(caster, target, st.ability(id)), id)
+			var f := st.forecast(caster, target, id)
+			check_eq([f.kind, f["min"], f["max"]], ["harm", amount, amount], id)
+			var mp := caster.mp
+			check_eq(st.perform(caster, target, id).change, -amount, id)
+			check_eq(caster.mp, mp - int(st.ability(id).mp_cost), id)
+
+
+func test_revival_can_knock_out_undead_and_cannot_raise_them() -> void:
+	var st := make_state(["00"])
+	var knight := place(st, "odran", Vector2i.ZERO)
+	var ally := place(st, "lys", Vector2i.RIGHT)
+	ally.status_effects["undead"] = true
+	ally.hp = 20
+	check_eq(Combat.ko_chance(st.forecast(knight, ally, "second_dawn"), ally.hp), 1.0)
+	check(st.perform(knight, ally, "second_dawn").ko and ally.is_down())
+	ally.ko_turns = 0
+	var mp := knight.mp
+	for id in ["mending_light", "second_dawn"]:
+		check(not st.can_target(knight, ally, st.ability(id)), id)
+		check(not st.perform(knight, ally, id).valid, id)
+	check(ally.is_down() and knight.mp == mp)
+	ally.status_effects.erase("undead")
+	check(st.perform(knight, ally, "second_dawn").valid and ally.is_alive() and ally.hp == 20)
 
 
 func test_special_character_perishing_is_game_over() -> void:

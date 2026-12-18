@@ -863,7 +863,12 @@ func _after_knockouts(u: BattleUnit, results: Array) -> void:
 		if not out.ko:
 			continue
 		var target: BattleUnit = out.unit
-		hud.show_message("%s is knocked out! %d turns to revive them." % [target.display_name, target.ko_turns] if target.team == "player" else "%s is down!" % target.display_name)
+		if target.is_undead():
+			hud.show_message("%s is down! Undead units cannot be revived." % target.display_name)
+		elif target.team == "player":
+			hud.show_message("%s is knocked out! %d turns to revive them." % [target.display_name, target.ko_turns])
+		else:
+			hud.show_message("%s is down!" % target.display_name)
 		await _pause(0.5)
 		await _run_events("ko:" + target.data_id, state.knockout_context(u, target))
 
