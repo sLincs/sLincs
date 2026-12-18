@@ -7,6 +7,7 @@ signal command_chosen(command_id: String)
 signal option_chosen(menu: String, option_id: String)
 signal dialog_advanced
 signal pause_toggled(paused: bool)
+signal pause_requested
 
 const RARITY_COLORS := {
 	"common": Color(0.85, 0.85, 0.85), "uncommon": Color(0.45, 0.85, 0.45), "rare": Color(0.4, 0.65, 1.0),
@@ -29,6 +30,7 @@ var _map_label := Label.new()
 var _compass := Label.new()
 var _north_index := -1
 var _help := Label.new()
+var _camera_help := ""
 var _unit_panel: PanelContainer
 var _help_panel: PanelContainer
 var _menu_panel: PanelContainer
@@ -45,10 +47,16 @@ var _dialog_face := TextureRect.new()
 var _dialog_name := Label.new()
 var _dialog_text := Label.new()
 var _dialog_hint := Label.new()
+var _reveal: Tween
+var _text_speed := "Instant"
+var _pause_button := Button.new()
+var _pause_panel: PanelContainer
 var _playback_panel: PanelContainer
 var _result_panel: PanelContainer
 var _result_title := Label.new()
 var _result_text := Label.new()
+var _replay_hint := Label.new()
+var _combat_ended := false
 var _ai_mode := false
 
 
@@ -103,7 +111,6 @@ func _ready() -> void:
 	_compass.modulate = HIGHLIGHT
 	help_box.add_child(_compass)
 	help_box.add_child(_hover_label)
-	_help.text = "Menu: click, or arrows + Enter · Esc / right-click: back\nQ/E: rotate · Wheel: zoom"
 	_help.modulate = Color(1, 1, 1, 0.7)
 	help_box.add_child(_help)
 
@@ -111,7 +118,7 @@ func _ready() -> void:
 	_dialog_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dialog_panel.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			dialog_advanced.emit())
+			advance_dialog())
 	var dialog_row := HBoxContainer.new()
 	dialog_row.add_theme_constant_override("separation", 14)
 	_dialog_panel.add_child(dialog_row)
@@ -132,10 +139,15 @@ func _ready() -> void:
 	_dialog_text.custom_minimum_size = Vector2(760, 54)
 	_dialog_text.add_theme_font_size_override("font_size", 20)
 	dialog_col.add_child(_dialog_text)
-	_dialog_hint.text = "▼ click or Enter"
 	_dialog_hint.modulate = Color(1, 1, 1, 0.55)
 	_dialog_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	dialog_col.add_child(_dialog_hint)
+
+	_pause_panel = _panel(root, Control.PRESET_BOTTOM_RIGHT, Vector2(-16, -16))
+	_pause_panel.visible = false
+	_pause_button.focus_mode = Control.FOCUS_NONE
+	_pause_button.pressed.connect(pause_requested.emit)
+	_pause_panel.add_child(_pause_button)
 
 	_playback_panel = _panel(root, Control.PRESET_BOTTOM_RIGHT, Vector2(-16, -16))
 	_playback_panel.visible = false
@@ -150,6 +162,9 @@ func _ready() -> void:
 	_result_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_result_text.add_theme_font_size_override("font_size", 20)
 	result_box.add_child(_result_text)
+	_replay_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_replay_hint.hide()
+	result_box.add_child(_replay_hint)
 
 	for p in [_unit_panel, _menu_panel, _options_panel, _forecast_panel, _dialog_panel, _result_panel]:
 		p.visible = false
@@ -235,6 +250,33 @@ static func _hex(c: Color) -> String:
 
 func set_map_name(map_name: String) -> void:
 	_map_label.text = map_name
+
+
+func configure(settings: GameSettings) -> void:
+	_pause_panel.show()
+	_pause_button.text = "Ⅱ   Pause   [%s]" % settings.hint("pause_game")
+	var accept := settings.hint("ui_accept")
+	var back := settings.hint("ui_cancel")
+	var zoom := "%s / %s" % [settings.hint("zoom_in"), settings.hint("zoom_out")]
+	if not settings.controller:
+		accept = "Click or " + accept
+		zoom = "Wheel or " + zoom
+	_camera_help = "%s/%s rotate   ·   %s zoom" % [settings.hint("rotate_left"), settings.hint("rotate_right"), zoom]
+	var controls := "%s move   ·   %s select   ·   %s back" % [settings.direction_hint(), accept, back]
+	_help.text = _camera_help if _combat_ended else controls + "\n" + _camera_help
+	_dialog_hint.text = "%s advance   ·   %s skip" % [accept, back]
+	_replay_hint.text = "Press %s to play again" % settings.hint("replay")
+	_replay_hint.show()
+	_timeline.visible = settings.options.timeline and not _combat_ended
+	_order_panel.visible = not _combat_ended and (_objective.visible or _timeline.visible)
+	if _text_speed != settings.options.text:
+		_text_speed = settings.options.text
+		if is_dialog_open():
+			_reveal_text()
+
+
+func over_pause_button(position: Vector2) -> bool:
+	return _pause_button.is_visible_in_tree() and _pause_button.get_global_rect().has_point(position)
 
 
 func set_objective(text: String) -> void:
@@ -379,7 +421,15 @@ func show_options(menu: String, options: Array[Dictionary], ai_mode: bool = fals
 
 
 func hide_options() -> void:
+	if _options_panel.visible and not _ai_mode:
+		for button in _commands.get_children():
+			if button.get_meta("id") == _options_title.text.to_lower():
+				button.grab_focus()
 	_options_panel.visible = false
+
+
+func options_open() -> bool:
+	return _options_panel.visible
 
 
 func hide_menus() -> void:
@@ -409,6 +459,8 @@ func _fill(list: VBoxContainer, entries: Array[Dictionary], on_press: Callable) 
 		b.text = str(e.label)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.disabled = not e.get("enabled", true)
+		if b.disabled:
+			b.focus_mode = Control.FOCUS_NONE
 		b.set_meta("id", str(e.id))
 		b.set_meta("label", str(e.label))
 		var tip := str(e.get("reason", "")) if b.disabled else str(e.get("description", ""))
@@ -425,7 +477,7 @@ func _fill(list: VBoxContainer, entries: Array[Dictionary], on_press: Callable) 
 func _focus_first(list: VBoxContainer) -> void:
 	for b in list.get_children():
 		if b is Button and not b.disabled:
-			b.grab_focus.call_deferred()
+			b.grab_focus()
 			return
 
 
@@ -492,9 +544,33 @@ func show_dialog(speaker: String, text: String, color: Color, face: Texture2D = 
 	_dialog_text.text = text
 	_dialog_panel.visible = true
 	_help_panel.visible = false
+	_dialog_text.visible_ratio = 0.0
+	_reveal_text()
+
+
+func _reveal_text() -> void:
+	if _reveal != null:
+		_reveal.kill()
+	if _text_speed == "Instant":
+		_dialog_text.visible_ratio = 1.0
+		return
+	var rate: float = {"Slow": 24.0, "Normal": 45.0, "Fast": 80.0}[_text_speed]
+	var duration := (1.0 - _dialog_text.visible_ratio) * _dialog_text.text.length() / rate
+	_reveal = create_tween().set_ignore_time_scale()
+	_reveal.tween_property(_dialog_text, "visible_ratio", 1.0, duration)
+
+
+func advance_dialog() -> void:
+	if _dialog_text.visible_ratio < 1.0:
+		_reveal.kill()
+		_dialog_text.visible_ratio = 1.0
+	else:
+		dialog_advanced.emit()
 
 
 func hide_dialog() -> void:
+	if _reveal != null:
+		_reveal.kill()
 	_dialog_panel.visible = false
 	_help_panel.visible = true
 
@@ -505,13 +581,14 @@ func is_dialog_open() -> bool:
 
 ## The closing dialogue and results share a board with no active turn.
 func end_combat() -> void:
+	_combat_ended = true
 	_unit_panel.visible = false
 	_order_panel.visible = false
 	hide_menus()
 	hide_forecast()
 	show_message("")
 	clear_hover()
-	_help.text = "Q/E rotate  ·  Wheel zoom"
+	_help.text = _camera_help if _pause_panel.visible else "Q/E rotate  ·  Wheel zoom"
 
 
 func show_result(title: String, lines: PackedStringArray, color: Color) -> void:

@@ -7,6 +7,7 @@ An original tactical RPG in the style of classic isometric tactics games, with a
 ## What's in the box
 
 - **Playable opening battle** (`game/`, Godot 4.8): four Lv 1 squires ambushed by goblins on a forest road, with dialogue, friendly fire, knockout countdowns and a Lv 50 White Knight ally. Move, act, rotate (Q/E), zoom, enemy AI, win and lose.
+- **[Pause](docs/screenshots/pause.png) and [Settings](docs/screenshots/settings.png)** let you check party HP, choose keyboard and mouse or a PC controller, rebind actions and adjust gameplay, display and sound.
 - **Party and equipment screens** (`scripts/play.sh party`): the roster with faces, levels, HP and MP, then gear with a before-and-after stat comparison and a live preview drawn from the gear being tried. Keyboard, mouse and gamepad. See `docs/design/party-and-equipment.md`.
 - **Tactics tab in the Godot editor**, built for this game:
   - **Map Editor:** paint heights, terrain and spawns on a grid, with a live 3D preview, undo, validation and one-click **Playtest**.
@@ -42,6 +43,14 @@ scripts/play.sh broken_causeway  # play a map as a plain skirmish
 scripts/play.sh party            # party and equipment screens (dev sample stash)
 scripts/format-data.sh           # tidy JSON after hand edits
 ```
+
+## PC controls
+
+- Press **P** or **Start**, or click **Pause**, even during dialogue, movement or an enemy turn. **Esc** backs out of an open battle choice first. Otherwise it pauses.
+- Keyboard and mouse are the default. Click a command or tile, or use the arrow keys and **Enter**. **Backspace** cancels a choice or skips the current dialogue sequence. **Q/E** rotate the camera. The wheel or **= / −** zoom.
+- Choose **Settings → Controls → Controller** for a connected PC gamepad. Use the D-pad or left stick, **A** to confirm, **B** to go back or skip dialogue, **LB/RB** to rotate and **Y/X** to zoom. Disconnecting the pad restores keyboard and mouse until it reconnects.
+- In Settings, **Q/E** or **LB/RB** switch tabs. Choose a binding and press its replacement. An occupied input swaps the two actions. **Esc** or right-click cancels capture. Pause menus keep their standard controls so you can always repair a binding.
+- **Apply settings** saves preferences under `user://settings.json` with a backup. **Cancel** discards edits. Restarting or quitting asks for confirmation and loses battle progress. Spectator mode (`--watch`) keeps its separate **Space** pause.
 
 ## Where to change things
 

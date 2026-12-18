@@ -42,7 +42,7 @@ The preview, the party screen and the battle all pick the art with `CharacterArt
 
 ## Controls
 
-Arrows, D-pad or left stick choose. Enter, Space or gamepad A selects. Esc, gamepad B or right-click backs out one step. Q/E, PageUp/PageDown or LB/RB switch members. Hovering with the mouse moves the selection, so mouse and keys always agree. Godot 4.8 binds no gamepad buttons to accept or cancel, so the project Input Map now adds A and B to `ui_accept` and `ui_cancel` (the battle menus get them too) and defines `menu_prev` and `menu_next`.
+Arrows, D-pad or left stick choose. Enter, Space or gamepad A selects. Esc, gamepad B or right-click backs out one step. Q/E, PageUp/PageDown or LB/RB switch members. Hovering with the mouse moves the selection, so mouse and keys always agree. The project Input Map adds A and B to `ui_accept` and `ui_cancel` and defines `menu_prev` and `menu_next`. The pause menu shares these defaults. In battle the player can choose an input device and remap actions in Settings.
 
 Base layout 1600 × 900. It is checked at 1280 × 720, 1280 × 800 and 2560 × 1080. Wider screens keep a centered column at most 1720 wide.
 

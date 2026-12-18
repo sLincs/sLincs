@@ -66,6 +66,10 @@ var cam_turns := 0
 var focus_height := 0.0  # average tile top; the camera looks at this height
 var hud: BattleHud
 var art: CharacterArt
+var settings := GameSettings.new()
+var _base_speed := 1.0
+var _cursor := BattleState.NOWHERE
+var _mouse_aim := false
 
 
 func _ready() -> void:
@@ -118,12 +122,55 @@ func _ready() -> void:
 	hud.set_map_name(state.name)
 	hud.set_objective(state.objective)
 	hud.set_north(_screen_direction(Vector2i.UP))
+	if not autoplay:
+		_base_speed = Engine.time_scale
+		if settings.read() or settings.read(GameSettings.PATH + ".bak"):
+			settings.apply_display(get_window())
+			Engine.time_scale = _base_speed * settings.options.speed / 100.0
+		hud.pause_requested.connect(_open_pause)
+		Input.joy_connection_changed.connect(_configure_input.unbind(2))
+	_configure_input()
 	if not watch_seeds.is_empty():
 		get_window().title = "%s · Seed %d (%d/%d)" % [state.name, rng_seed, watch_index + 1, watch_seeds.size()]
 		hud.show_playback(rng_seed, watch_index + 1, watch_seeds.size())
 		hud.pause_toggled.connect(func(paused: bool) -> void: get_tree().paused = paused)
 	hud.set_timeline(state.timeline())
 	_start.call_deferred()
+
+
+func _apply_settings(saved: GameSettings) -> void:
+	saved.apply_display(get_window(), settings)
+	settings = saved
+	Engine.time_scale = _base_speed * settings.options.speed / 100.0
+
+
+func _configure_input() -> void:
+	if get_tree().paused:
+		return  # The pause menu accepts both devices. Recheck on resume.
+	settings.install_battle_inputs()
+	if not autoplay:
+		hud.configure(settings)
+
+
+func _exit_tree() -> void:
+	# Don't leave the battle's remapped UI actions on other screens.
+	InputMap.load_from_project_settings()
+	Engine.time_scale = 1.0
+
+
+func _open_pause() -> void:
+	if autoplay or get_tree().paused:
+		return
+	var menu := PauseMenu.new()
+	add_child(menu)
+	menu.settings_applied.connect(_apply_settings)
+	menu.resumed.connect(_configure_input)
+	menu.open(hud, settings, state, art, turn_count)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and settings.options.focus:
+		_open_pause()
 
 
 func _load_state(rng_seed: int) -> BattleState:
@@ -510,8 +557,6 @@ func _finish(result: String) -> void:
 		lines.append("\nNext up · Seed %d" % watch_seeds[watch_index + 1])
 	elif not watch_seeds.is_empty():
 		lines.append("\nPress R to replay from the first seed")
-	elif not autoplay:
-		lines.append("\nPress R to play again")
 	hud.show_message("")
 	hud.show_result(RESULT_TITLES.get(result, result), lines, GOLD if result == "victory" else Color(1, 0.45, 0.4))
 	print("BATTLE OVER: %s after %d turns" % ["Draw (turn limit)" if result == "draw" else result.capitalize(), turn_count])
@@ -572,41 +617,42 @@ func _on_option(menu: String, option_id: String) -> void:
 
 func _enter_move() -> void:
 	phase = Phase.MOVE
-	hud.hide_options()
+	hud.hide_menus()
 	reach = state.stop_cells(actor)
 	_clear_marks()
 	var wet := state.is_submerged(actor.cell)
 	for c in reach:
 		if c != actor.cell or wet:
 			_add_mark(c, MOVE_COLOR)
-	hud.show_message("Move or pick your own tile to tread water" if wet else "Move: pick a blue tile (Esc to go back)")
+	hud.show_message("Move or pick your own tile to tread water" if wet else "Move: pick a blue tile")
+	_point_at(actor.cell)
 
 
 func _enter_target(ability_id: String, item_id: String) -> void:
 	phase = Phase.TARGET
 	target_ability = ability_id
 	target_item = item_id
-	hud.hide_options()
+	hud.hide_menus()
 	_clear_marks()
 	var ab := state.ability(ability_id)
 	for c in state.cells_in_range(actor.cell, ab):
 		_add_mark(c, TARGET_COLOR)
 	var label := str(db.get_record("items", item_id).get("name", item_id)) if item_id != "" else str(ab.get("name", ability_id))
-	hud.show_message("%s: pick a target (Esc to go back)" % label)
-	_refresh_hover()
+	hud.show_message("%s: pick a target" % label)
+	_point_at(actor.cell)
 
 
-func _cancel() -> void:
-	match phase:
-		Phase.FACING:
-			if not moved or (not acted and not state.is_submerged(actor.cell)):
-				hud.show_message("%s's turn" % actor.display_name)
-				_enter_menu()
-		Phase.MOVE, Phase.TARGET:
-			hud.show_message("%s's turn" % actor.display_name)
-			_enter_menu()
-		Phase.MENU:
-			hud.hide_options()
+func _cancel() -> bool:
+	if phase == Phase.MENU and hud.options_open():
+		hud.hide_options()
+		return true
+	if not phase in [Phase.MOVE, Phase.TARGET, Phase.FACING]:
+		return false
+	if phase == Phase.FACING and moved and (acted or state.is_submerged(actor.cell)):
+		return false
+	hud.show_message("%s's turn" % actor.display_name)
+	_enter_menu()
+	return true
 
 
 func _on_cell_clicked(c: Vector2i) -> void:
@@ -879,51 +925,88 @@ func _drop_in(u: BattleUnit) -> void:
 
 # --- input -----------------------------------------------------------------
 
+func _input(event: InputEvent) -> void:
+	# Block mouse presses before GUI dispatch in controller mode. Keep Pause accessible.
+	if settings.controller and event is InputEventMouseButton and not hud.over_pause_button(event.position):
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
-			KEY_Q:
-				_rotate_camera(-1)
-				return
-			KEY_E:
-				_rotate_camera(1)
-				return
-			KEY_R:
-				if phase == Phase.OVER:
-					watch_index = 0
-					get_tree().reload_current_scene()
-				return
+	if not autoplay and event.is_action_pressed("pause_game"):
+		_open_pause()
+		return
+	if event.is_action_pressed("battle_escape"):
+		if not autoplay and not _cancel():
+			_open_pause()
+		return
+	if event.is_action_pressed("rotate_left"):
+		_rotate_camera(-1)
+		return
+	if event.is_action_pressed("rotate_right"):
+		_rotate_camera(1)
+		return
+	if phase == Phase.OVER and event.is_action_pressed("replay"):
+		watch_index = 0
+		get_tree().reload_current_scene()
+		return
 	if phase == Phase.DIALOG:
 		var click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 		if click or event.is_action_pressed("ui_accept"):
-			_advance.emit()
-			get_viewport().set_input_as_handled()
+			hud.advance_dialog()
 		elif event.is_action_pressed("ui_cancel"):
 			skip_dialog = true
 			_advance.emit()
-			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel"):
 		_cancel()
+	elif event.is_action_pressed("zoom_in"):
+		_zoom(true)
+	elif event.is_action_pressed("zoom_out"):
+		_zoom(false)
 	elif event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
-				camera.size = maxf(4.0, camera.size * 0.9)
+				_zoom(true)
 			MOUSE_BUTTON_WHEEL_DOWN:
-				camera.size = minf(60.0, camera.size * 1.1)
+				_zoom(false)
 			MOUSE_BUTTON_RIGHT:
 				_cancel()
 			MOUSE_BUTTON_LEFT:
 				var c: Variant = _cell_at(event.position)
 				if c != null:
 					_on_cell_clicked(c)
-	elif event is InputEventMouseMotion:
-		_hover(event.position)
+	elif event is InputEventMouseMotion and not settings.controller:
+		_point_at(_cell_at(event.position), true)
+	elif phase in [Phase.MOVE, Phase.TARGET]:
+		_board_input(event)
 
 
-## Shows the tile (and unit) under the mouse, plus the forecast while aiming.
-func _hover(screen_pos: Vector2) -> void:
-	var c: Variant = _cell_at(screen_pos)
+func _zoom(closer: bool) -> void:
+	camera.size = clampf(camera.size * (0.9 if closer else 1.1), 4.0, 60.0)
+	_refresh_hover()
+
+
+func _board_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_accept"):
+		if _cursor != BattleState.NOWHERE:
+			_on_cell_clicked(_cursor)
+		return
+	for action: String in GameSettings.DIRECTIONS:
+		if GameSettings.step_pressed(event, action):
+			# Four adjacent squares project diagonally. Up picks upper left, right
+			# picks upper right, etc. Each camera turn shifts the grid by 90 degrees.
+			var dir := Vector2(GameSettings.DIRECTIONS[action]).rotated(-(cam_turns + 1) * PI / 2)
+			var start := actor.cell if _cursor == BattleState.NOWHERE else _cursor
+			var next := start + Vector2i(dir.round())
+			if map.in_bounds(next):
+				_point_at(next)
+			return
+
+
+## Shows the tile and unit under the mouse or grid cursor, plus the forecast while aiming.
+func _point_at(c: Variant, from_mouse: bool = false) -> void:
+	_mouse_aim = from_mouse
+	_cursor = c if c != null else BattleState.NOWHERE
 	# The gold turn ring already marks the actor while picking a facing.
 	hover_mark.visible = c != null and not (phase == Phase.FACING and c == actor.cell)
 	if c == null:
@@ -943,8 +1026,12 @@ func _hover(screen_pos: Vector2) -> void:
 
 ## Re-reads the hover after the board changed, so HP and forecasts are never stale.
 func _refresh_hover() -> void:
-	if get_viewport().gui_get_hovered_control() == null:
-		_hover(get_viewport().get_mouse_position())
+	if not _mouse_aim and phase in [Phase.MOVE, Phase.TARGET] and _cursor != BattleState.NOWHERE:
+		_point_at(_cursor)
+	elif not settings.controller and get_viewport().gui_get_hovered_control() == null:
+		_point_at(_cell_at(get_viewport().get_mouse_position()), true)
+	else:
+		_point_at(null)
 
 
 # --- visuals ---------------------------------------------------------------
@@ -966,6 +1053,8 @@ func _lunge(u: BattleUnit, target: BattleUnit) -> void:
 
 
 func _float_text(u: BattleUnit, text: String, color: Color) -> void:
+	if not settings.options.numbers:
+		return
 	var label := Label3D.new()
 	label.text = text
 	label.modulate = color
@@ -1030,6 +1119,10 @@ func _clear_marks() -> void:
 
 func _rotate_camera(dir: int) -> void:
 	cam_turns += dir
+	if settings.options.camera == "Instant":
+		cam_pivot.rotation_degrees.y = 45.0 + 90.0 * cam_turns
+		_refresh_hover()
+		return
 	var tw := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(cam_pivot, "rotation_degrees:y", 45.0 + 90.0 * cam_turns, 0.35)
 	tw.tween_callback(_refresh_hover)
@@ -1040,6 +1133,10 @@ func _focus_camera(c: Vector2i) -> void:
 	var subject := MapBuilder.cell_to_world(map, c) + Vector3.UP * 0.7
 	var offset := (_fight_center() - subject) * 0.5
 	var goal := subject + offset.limit_length(camera.size * 0.22)
+	if settings.options.camera == "Instant":
+		cam_pivot.position = goal
+		_refresh_hover()
+		return
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(cam_pivot, "position", goal, 0.4)
 	tw.tween_callback(_refresh_hover)
