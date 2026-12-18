@@ -21,7 +21,7 @@ Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_s
 - **Comparison.** Before anything is worn, the screen shows each stat before and after, with the change.
 - **Perishing.** A member who perishes leaves the roster for good. The gear they wore goes with them and doesn't return to the stash.
 - **Recovery.** HP and MP aren't kept between battles. Victory restores every survivor, so the roster always shows full HP and MP.
-- **Saving.** `Party.to_dict()` and `Party.from_dict()` round-trip through JSON (version 2). Version 1 saves load with job level equal to character level, preserving their previous unlocks. A save that fails validation never loads halfway: unknown ids, out-of-range levels, gear in the wrong slot or above the level, bad counts and newer versions are all refused with reasons. No save slots or files exist yet.
+- **Saving.** `Party.to_dict()` and `Party.from_dict()` round-trip through JSON (version 3). Versions 1 and 2 load Elixir Potions as Magic Potions of the same size and count. Version 1 uses character level for job level to preserve unlocks. Loading rejects unknown IDs, invalid levels, mismatched gear, bad counts and newer versions before changing the party. No save slots or files exist yet.
 
 ## Party screen
 

@@ -1700,8 +1700,8 @@
     "discard": "empty",
     "categories": []
   },
-  "elixir_potion": {
-    "name": "Elixir Potion",
+  "magic_potion": {
+    "name": "Magic Potion",
     "description": "Restores MP.",
     "slot": "consumable",
     "rarity": "common",
@@ -1721,8 +1721,8 @@
     "discard": "empty",
     "categories": []
   },
-  "large_elixir_potion": {
-    "name": "Large Elixir Potion",
+  "large_magic_potion": {
+    "name": "Large Magic Potion",
     "description": "Restores MP.",
     "slot": "consumable",
     "rarity": "common",
@@ -1742,8 +1742,8 @@
     "discard": "empty",
     "categories": []
   },
-  "super_elixir_potion": {
-    "name": "Super Elixir Potion",
+  "super_magic_potion": {
+    "name": "Super Magic Potion",
     "description": "Restores MP.",
     "slot": "consumable",
     "rarity": "common",
@@ -1763,8 +1763,8 @@
     "discard": "empty",
     "categories": []
   },
-  "huge_elixir_potion": {
-    "name": "Huge Elixir Potion",
+  "huge_magic_potion": {
+    "name": "Huge Magic Potion",
     "description": "Restores MP.",
     "slot": "consumable",
     "rarity": "common",

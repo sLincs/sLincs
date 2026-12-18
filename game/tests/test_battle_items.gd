@@ -64,7 +64,7 @@ func test_chemist_practice_has_four_fixed_sizes_for_each_restoration() -> void:
 	ally.max_hp = 200
 	ally.max_mp = 100
 	user.mp = 0
-	for family in ["healing_potion", "elixir_potion", "rejuvenation_potion"]:
+	for family in ["healing_potion", "magic_potion", "rejuvenation_potion"]:
 		var last := 0
 		for prefix in ["", "large_", "super_", "huge_"]:
 			var id: String = prefix + family
@@ -73,7 +73,7 @@ func test_chemist_practice_has_four_fixed_sizes_for_each_restoration() -> void:
 			check_eq(opening.inventory.has(id), prefix == "", "only the base size starts in the story")
 			var hp := int(item.restore_hp)
 			var mp := int(item.restore_mp)
-			check_eq(hp > 0, family != "elixir_potion")
+			check_eq(hp > 0, family != "magic_potion")
 			check_eq(mp > 0, family != "healing_potion")
 			check(hp + mp > last, "%s is stronger" % id)
 			last = hp + mp
@@ -97,7 +97,7 @@ func test_chemist_practice_has_four_fixed_sizes_for_each_restoration() -> void:
 			check(db.get_record("items", prefix + base).is_empty(), "single size for " + base)
 
 
-func test_elixir_restores_mp_but_rejuvenation_only_damages_undead() -> void:
+func test_magic_potion_restores_mp_but_rejuvenation_only_damages_undead() -> void:
 	var st := make_state(["000"])
 	var user := place(st, "practice_chemist", Vector2i.ZERO)
 	var ally := place(st, "lys", Vector2i.RIGHT)
@@ -105,9 +105,9 @@ func test_elixir_restores_mp_but_rejuvenation_only_damages_undead() -> void:
 	ally.status_effects["undead"] = true
 	ally.mp = 0
 	user.mp -= 2
-	st.inventory = {"elixir_potion": 1, "rejuvenation_potion": 1}
-	var elixir := st.use_item(user, ally.cell, "elixir_potion", "throw")
-	check_eq(elixir.results.map(func(r: Dictionary) -> int: return r.mp_change), [5, 2, 0])
+	st.inventory = {"magic_potion": 1, "rejuvenation_potion": 1}
+	var magic := st.use_item(user, ally.cell, "magic_potion", "throw")
+	check_eq(magic.results.map(func(r: Dictionary) -> int: return r.mp_change), [5, 2, 0])
 	check_eq([ally.hp, ally.mp, user.mp, foe.mp], [ally.max_hp, 5, user.max_mp, 0])
 	foe.hp -= 1
 	var f: Dictionary = st.forecast_item(user, ally.cell, "rejuvenation_potion", "item")[0].forecast
@@ -384,13 +384,14 @@ func test_the_forecast_names_foes_and_the_undead_in_the_splash() -> void:
 	var text := hud._forecast.get_parsed_text()
 	for phrase in ["Healing Potion", "Goblin", "Foe!", "Chemist", "+", "Lys", "damage", "Undead"]:
 		check(phrase in text, "missing %s in %s" % [phrase, text])
-	st.inventory = {"rejuvenation_potion": 1, "elixir_potion": 1}
+	st.inventory = {"rejuvenation_potion": 1, "magic_potion": 1}
 	gob.hp -= 3
 	gob.mp = 0
 	hud.show_item_forecast(chemist, "Rejuvenation Potion", st.forecast_item(chemist, gob.cell, "rejuvenation_potion", "throw"))
 	check("+3 HP  ·  +0 MP" in hud._forecast.get_parsed_text(), "the forecast caps gains for each target")
 	lys.mp = 0
-	hud.show_item_forecast(chemist, "Elixir Potion", st.forecast_item(chemist, lys.cell, "elixir_potion", "throw"))
+	var potion := st.db.get_record("items", "magic_potion")
+	hud.show_item_forecast(chemist, potion.name, st.forecast_item(chemist, lys.cell, "magic_potion", "throw"))
 	text = hud._forecast.get_parsed_text()
-	check("+5 MP" in text and not "HP" in text and not "damage" in text, "an elixir only restores MP")
+	check("Magic Potion" in text and "+5 MP" in text and not "HP" in text and not "damage" in text, "a Magic Potion only restores MP")
 	hud.free()

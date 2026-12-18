@@ -92,11 +92,11 @@ func test_invalid_restoration_and_job_levels_are_reported() -> void:
 	var db := GameData.load_all()
 	db.get_record("units", "pip").job_level = 0
 	db.get_record("items", "healing_potion").restore_hp = -1
-	db.get_record("items", "elixir_potion").restore_mp = 3.5
+	db.get_record("items", "magic_potion").restore_mp = 3.5
 	db.get_record("items", "rejuvenation_potion").ability = ""
 	db.get_record("items", "revive").restore_hp = 0
 	var errors := "\n".join(db.validate())
-	for field in ["pip.job_level", "healing_potion.restore_hp", "elixir_potion.restore_mp", "rejuvenation_potion: restoration", "revive: a revival item"]:
+	for field in ["pip.job_level", "healing_potion.restore_hp", "magic_potion.restore_mp", "rejuvenation_potion: restoration", "revive: a revival item"]:
 		check(field in errors, field + " missing from " + errors)
 
 

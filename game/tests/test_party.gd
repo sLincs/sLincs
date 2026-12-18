@@ -174,6 +174,31 @@ func test_job_levels_survive_saves_and_legacy_members_keep_their_unlocks() -> vo
 	check(knight.job_level == 50 and "verdict" in knight.skills, "v1 members learned skills at character level")
 
 
+func test_legacy_elixirs_load_as_magic_potions_of_the_same_size() -> void:
+	var db := GameData.load_all()
+	var saved := _party({
+		"elixir_potion": 8, "large_elixir_potion": 4, "super_elixir_potion": 2, "huge_elixir_potion": 1,
+	}).to_dict()
+	check(Party.from_dict(db, saved) == null, "new saves require current item IDs")
+	for version in [2, 1]:
+		saved.version = version
+		if version == 1:
+			for m in saved.members:
+				m.erase("job_level")
+		var json := JSON.stringify(saved)
+		var loaded := Party.from_dict(db, JSON.parse_string(json))
+		check(loaded != null, "load v%d inventory" % version)
+		if loaded == null:
+			continue
+		var migrated := loaded.to_dict()
+		check_eq(migrated.inventory, {
+			"magic_potion": 8, "large_magic_potion": 4, "super_magic_potion": 2, "huge_magic_potion": 1,
+		})
+		check_eq(Party.from_dict(db, migrated).to_dict(), migrated)
+	saved.inventory.elixir_potion = -1
+	check(Party.from_dict(db, saved) == null, "legacy counts must still be valid")
+
+
 func test_bad_saves_are_refused_with_reasons() -> void:
 	var db := GameData.load_all()
 	var good := _party().to_dict()
@@ -247,7 +272,7 @@ func test_starting_stash_and_roster_leave_all_four_squires_in_their_original_gea
 			check(p.equip_problem(db, p.members[0], item.slot, id).is_empty())
 			accessories[item.slot] += 1
 	check_eq(accessories, {"amulet": 4, "ring": 16, "belt": 4})
-	for id in ["healing_potion", "revive", "elixir_potion", "rejuvenation_potion", "anti_poison_potion",
+	for id in ["healing_potion", "revive", "magic_potion", "rejuvenation_potion", "anti_poison_potion",
 			"wake_up_potion", "charm_reversal_potion", "remove_slow_potion"]:
 		check_eq(p.owned(id), 99, id)
 	check_eq(p.inventory.size(), 64)

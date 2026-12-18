@@ -2,7 +2,7 @@
 
 The party shares one stash. Open it from **Party → Items** or with `scripts/play.sh items`. For a practice battle with a job level 6 Chemist and all four potion sizes, run `scripts/play.sh --battle=res://dev/chemist.json`. The opening battle keeps its original roster and supplies.
 
-![Rejuvenation Potion in the shared stash](../screenshots/items.png)
+![Magic Potion in the shared stash](../screenshots/items.png)
 
 ## Chemist commands
 
@@ -16,24 +16,24 @@ The party shares one stash. Open it from **Party → Items** or with `scripts/pl
 
 ## Potion sizes and progression
 
-Healing, Elixir and Rejuvenation potions come in four sizes, in order of discovery. Each is a separate stash item with fixed `restore_hp` and `restore_mp` in `game/data/items.json`. Use and throw give the same amount, regardless of the user’s MAG, level or gear. Recovery stops at the target’s maximum.
+Healing, Magic and Rejuvenation potions come in four sizes, in order of discovery. Each is a separate stash item with fixed `restore_hp` and `restore_mp` in `game/data/items.json`. Use and throw give the same amount, regardless of the user’s MAG, level or gear. Recovery stops at the target’s maximum.
 
 The current tuning is provisional.
 
 - **Healing Potion** restores 7 HP. Large restores 14, Super 28 and Huge 56.
-- **Elixir Potion** restores 5 MP. Large restores 10, Super 20 and Huge 40.
+- **Magic Potion** restores 5 MP and leaves HP unchanged. Large restores 10, Super 20 and Huge 40.
 - **Rejuvenation Potion** restores both amounts for its size.
 - **Revive** has one size and restores 20 HP to a knocked-out living unit. The four battle-effect potions also have one size each.
 - **Healing Tonic** is a separate sample item that restores 7 HP.
 
-Only the base sizes appear in the opening stash and loot. Later battles can award larger bottles by their own IDs, such as `large_healing_potion`, `super_healing_potion` and `huge_healing_potion`. The story currently ends after the opening fight. There are no automatic upgrades to bottles already owned.
+Opening Ambush starts the party with only the base sizes. As with Healing Potions, later battles can award `large_magic_potion`, `super_magic_potion` and `huge_magic_potion` in order. The story currently ends after the opening fight. All four sizes are available in Chemist Practice. Existing bottles keep their strength.
 
 ## The undead
 
 A job with `undead` set or the `undead` battle effect makes a unit undead.
 
 - Healing and revival skills can target standing undead allies and enemies. They deal the HP they would normally restore. For example, Second Dawn deals half the target’s maximum HP. The AI can use these skills against undead enemies.
-- Healing, revival and Rejuvenation items deal their fixed HP amount to each standing undead unit in the splash. Rejuvenation grants them no MP. Elixirs still restore MP.
+- Healing, revival and Rejuvenation items deal their fixed HP amount to each standing undead unit in the splash. Rejuvenation grants them no MP. Magic Potions still restore MP to undead units.
 - Neither skills nor items can revive a fallen undead unit. If a temporary undead effect wears off, revival works again through countdown zero.
 
 ## Other items

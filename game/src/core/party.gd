@@ -14,7 +14,13 @@ extends RefCounted
 ## Start files use the battle-file keys: "party" (unit ids in
 ## roster order) and "inventory" ({"item_id": count}), plus an optional "label" and "note".
 
-const VERSION := 2  # v1 used character level for job unlocks
+const VERSION := 3  # v2 added job level, v3 renamed the MP potions
+const LEGACY_POTIONS := {
+	"elixir_potion": "magic_potion",
+	"large_elixir_potion": "large_magic_potion",
+	"super_elixir_potion": "super_magic_potion",
+	"huge_elixir_potion": "huge_magic_potion",
+}
 const MAX_LEVEL := 99
 ## Gear slots in screen order. Potions and throwing items live only in the stash. Screens show
 ## the slots by Items.slot_name (armor is Chest, hands Gloves, feet Boots, amulet Necklace).
@@ -404,6 +410,11 @@ func to_dict() -> Dictionary:
 	return {"version": VERSION, "members": list, "inventory": stash}
 
 
+## Only older saves use the placeholder Elixir IDs. New content must use current IDs.
+static func _saved_item_id(id: String, version: int) -> String:
+	return LEGACY_POTIONS.get(id, id) if version < 3 else id
+
+
 ## A party from to_dict() output, often parsed back from JSON. Null when validate_dict() finds
 ## problems, so a bad save never half-loads.
 static func from_dict(db: GameData, data: Variant) -> Party:
@@ -422,7 +433,7 @@ static func from_dict(db: GameData, data: Variant) -> Party:
 		m.gear_locked = e.gear_locked
 		p.members.append(m)
 	for item_id: Variant in data.inventory:
-		p.inventory[str(item_id)] = int(data.inventory[item_id])
+		p.add_item(_saved_item_id(str(item_id), int(data.version)), int(data.inventory[item_id]))
 	return p
 
 
@@ -432,11 +443,11 @@ static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 	if not data is Dictionary:
 		return PackedStringArray(["party data must be an object"])
 	var errors := PackedStringArray()
-	var version: Variant = data.get("version")
-	if not _is_whole(version) or int(version) < 1:
+	var version := int(data.version) if _is_whole(data.get("version")) else 0
+	if version < 1:
 		errors.append("version: expected a whole number")
-	elif int(version) > VERSION:
-		errors.append("version %d is newer than this game reads (%d)" % [int(version), VERSION])
+	elif version > VERSION:
+		errors.append("version %d is newer than this game reads (%d)" % [version, VERSION])
 	var list: Variant = data.get("members")
 	if not list is Array:
 		errors.append("members: expected a list")
@@ -460,7 +471,7 @@ static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 		var level_ok := _is_whole(level) and int(level) >= 1 and int(level) <= MAX_LEVEL
 		if not level_ok:
 			errors.append("%s.level: expected a whole number from 1 to %d" % [where, MAX_LEVEL])
-		var job_level: Variant = e.get("job_level", level if _is_whole(version) and int(version) == 1 else null)
+		var job_level: Variant = e.get("job_level", level if version == 1 else null)
 		var job_level_ok := _is_whole(job_level) and int(job_level) >= 1 and int(job_level) <= MAX_LEVEL
 		if not job_level_ok:
 			errors.append("%s.job_level: expected a whole number from 1 to %d" % [where, MAX_LEVEL])
@@ -480,16 +491,16 @@ static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 				var reason := _wear_problem(db, item_id, str(e.get("job", "")), int(level), int(job_level))
 				if reason != "":
 					errors.append("%s.gear.%s: %s: %s" % [where, slot, item_id, reason])
-	errors.append_array(_inventory_problems(db, data.get("inventory")))
+	errors.append_array(_inventory_problems(db, data.get("inventory"), version))
 	return errors
 
 
-static func _inventory_problems(db: GameData, inv: Variant) -> PackedStringArray:
+static func _inventory_problems(db: GameData, inv: Variant, version: int = VERSION) -> PackedStringArray:
 	if not inv is Dictionary:
 		return PackedStringArray(["inventory: expected an object of item counts"])
 	var errors := PackedStringArray()
 	for item_id: Variant in inv:
-		if db.get_record("items", str(item_id)).is_empty():
+		if db.get_record("items", _saved_item_id(str(item_id), version)).is_empty():
 			errors.append("inventory: unknown item '%s'" % item_id)
 		elif not _is_whole(inv[item_id]) or int(inv[item_id]) < 1:
 			errors.append("inventory.%s: expected a count of 1 or more" % item_id)
