@@ -14,7 +14,7 @@ extends RefCounted
 ## Start files use the battle-file keys: "party" (unit ids in
 ## roster order) and "inventory" ({"item_id": count}), plus an optional "label" and "note".
 
-const VERSION := 1  # bump when to_dict() changes in a way older code can't read
+const VERSION := 2  # v1 used character level for job unlocks
 const MAX_LEVEL := 99
 ## Gear slots in screen order. Potions and throwing items live only in the stash. Screens show
 ## the slots by Items.slot_name (armor is Chest, hands Gloves, feet Boots, amulet Necklace).
@@ -29,6 +29,7 @@ class Member:
 	var unit_id := ""  # key in data/units.json: name, team, special and ai_controlled come from there
 	var job := ""
 	var level := 1
+	var job_level := 1
 	var gear: Dictionary[String, String] = {}  # slot -> item id; empty slots are absent
 	var gear_locked := false  # story-locked: the player can't change this member's gear
 
@@ -80,7 +81,8 @@ static func validate_start(db: GameData, def: Variant) -> PackedStringArray:
 			if seen.has(str(unit_id)):
 				errors.append("party: %s is listed twice" % unit_id)
 			seen[str(unit_id)] = true
-			for problem in loadout_problems(db, rec.get("equipment", []), int(rec.get("level", 1)), str(rec.job)):
+			var level := int(rec.get("level", 1))
+			for problem in loadout_problems(db, rec.get("equipment", []), level, str(rec.job), int(rec.get("job_level", level))):
 				errors.append("party: %s starts with %s" % [unit_id, problem])
 	errors.append_array(_inventory_problems(db, def.get("inventory", {})))
 	return errors
@@ -96,6 +98,7 @@ func join(db: GameData, unit_id: String) -> Member:
 	m.unit_id = unit_id
 	m.job = str(rec.get("job", ""))
 	m.level = clampi(int(rec.get("level", 1)), 1, MAX_LEVEL)
+	m.job_level = clampi(int(rec.get("job_level", m.level)), 1, MAX_LEVEL)
 	for item_id: Variant in rec.get("equipment", []):
 		var slot := slot_of(db, str(item_id))
 		if slot in GEAR_SLOTS and not m.gear.has(slot):
@@ -200,12 +203,12 @@ func equip_problem(db: GameData, m: Member, slot: String, item_id: String) -> St
 		return "Goes in the %s slot." % Items.slot_name(str(item.get("slot", "")))
 	if owned(item_id) < 1:
 		return "Not in the stash."
-	return _wear_problem(db, item_id, m.job, m.level)
+	return _wear_problem(db, item_id, m.job, m.level, m.job_level)
 
 
 ## Shared by the equipment screen, starting loadouts and save validation. Empty jobs means
 ## general gear. The set's job applies to every piece, even before the set is complete.
-static func _wear_problem(db: GameData, item_id: String, job: String, level: int) -> String:
+static func _wear_problem(db: GameData, item_id: String, job: String, level: int, job_level: int) -> String:
 	var item := db.get_record("items", item_id)
 	if int(item.get("level", 1)) > level:
 		return "Requires Lv %d." % int(item.get("level", 1))
@@ -219,23 +222,23 @@ static func _wear_problem(db: GameData, item_id: String, job: String, level: int
 	if item.get("slot") == "shield" and not job_rec.get("shields", true):
 		return "%ss can't wield shields." % job_rec.get("name", job)
 	if item.get("slot") == "weapon":
-		return _weapon_problem(db, str(item.get("weapon_class", "")), job, level)
+		return _weapon_problem(db, str(item.get("weapon_class", "")), job, job_level)
 	return ""
 
 
 ## The job's `weapons` list (empty: any class), plus classes its learned passives add.
-static func _weapon_problem(db: GameData, weapon_class: String, job: String, level: int) -> String:
+static func _weapon_problem(db: GameData, weapon_class: String, job: String, job_level: int) -> String:
 	var job_rec := db.get_record("jobs", job)
 	var classes: Array = job_rec.get("weapons", [])
 	if classes.is_empty() or weapon_class in classes:
 		return ""
-	var learned := BattleUnit.learned_skills(db, job, level)
+	var learned := BattleUnit.learned_skills(db, job, job_level)
 	for id: Variant in job_rec.get("abilities", []):
 		var skill := db.get_record("abilities", str(id))
 		if skill.get("weapon_class", "") == weapon_class:
 			if str(id) in learned:
 				return ""
-			return "Requires %s (Lv %d)." % [skill.get("name", id), int(skill.get("unlock_level", 1))]
+			return "Requires %s (Job Lv %d)." % [skill.get("name", id), int(skill.get("unlock_level", 1))]
 	return "%ss can't wield this weapon." % job_rec.get("name", job)
 
 
@@ -248,7 +251,7 @@ static func completed_set(db: GameData, job: String, worn: PackedStringArray) ->
 		var complete := true
 		for item_id in gear_set.pieces:
 			if not item_id in worn or db.get_record("items", item_id).get("rarity") != "legendary" \
-					or _wear_problem(db, item_id, job, MAX_LEVEL) != "":
+					or _wear_problem(db, item_id, job, MAX_LEVEL, MAX_LEVEL) != "":
 				complete = false
 				break
 		if complete:
@@ -311,8 +314,10 @@ static func rarity_rank(item: Dictionary) -> int:
 
 ## Problems with worn items at a level: unknown or unwearable items, two items in one slot, or an
 ## item above the level. Empty means the loadout is valid.
-static func loadout_problems(db: GameData, equipment: Array, level: int, job: String) -> PackedStringArray:
+static func loadout_problems(db: GameData, equipment: Array, level: int, job: String, job_level: int = -1) -> PackedStringArray:
 	var problems := PackedStringArray()
+	if job_level == -1:
+		job_level = level
 	var taken := {}
 	for value: Variant in equipment:
 		var item_id := str(value)
@@ -326,7 +331,7 @@ static func loadout_problems(db: GameData, equipment: Array, level: int, job: St
 			problems.append("%s and %s in one %s slot" % [taken[slot], item_id, slot])
 		else:
 			taken[slot] = item_id
-			var reason := _wear_problem(db, item_id, job, level)
+			var reason := _wear_problem(db, item_id, job, level, job_level)
 			if reason != "":
 				problems.append("%s: %s" % [item_id, reason])
 	return problems
@@ -340,6 +345,7 @@ func unit_record(db: GameData, m: Member, equipment: Variant = null) -> Dictiona
 	var rec := db.get_record("units", m.unit_id).duplicate(true)
 	rec["job"] = m.job
 	rec["level"] = m.level
+	rec["job_level"] = m.job_level
 	rec["equipment"] = Array(m.equipment() if equipment == null else equipment)
 	return rec
 
@@ -390,7 +396,8 @@ func to_dict() -> Dictionary:
 		for slot in GEAR_SLOTS:
 			if m.gear.has(slot):
 				gear[slot] = m.gear[slot]
-		list.append({"unit": m.unit_id, "job": m.job, "level": m.level, "gear": gear, "gear_locked": m.gear_locked})
+		list.append({"unit": m.unit_id, "job": m.job, "level": m.level, "job_level": m.job_level,
+			"gear": gear, "gear_locked": m.gear_locked})
 	var stash := {}
 	for item_id in inventory:
 		stash[item_id] = inventory[item_id]
@@ -408,6 +415,7 @@ static func from_dict(db: GameData, data: Variant) -> Party:
 		m.unit_id = str(e.unit)
 		m.job = str(e.job)
 		m.level = int(e.level)
+		m.job_level = int(e.get("job_level", m.level))
 		for slot in GEAR_SLOTS:
 			if e.gear.has(slot):
 				m.gear[slot] = str(e.gear[slot])
@@ -452,6 +460,10 @@ static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 		var level_ok := _is_whole(level) and int(level) >= 1 and int(level) <= MAX_LEVEL
 		if not level_ok:
 			errors.append("%s.level: expected a whole number from 1 to %d" % [where, MAX_LEVEL])
+		var job_level: Variant = e.get("job_level", level if _is_whole(version) and int(version) == 1 else null)
+		var job_level_ok := _is_whole(job_level) and int(job_level) >= 1 and int(job_level) <= MAX_LEVEL
+		if not job_level_ok:
+			errors.append("%s.job_level: expected a whole number from 1 to %d" % [where, MAX_LEVEL])
 		if not e.get("gear_locked") is bool:
 			errors.append("%s.gear_locked: expected true or false" % where)
 		var gear: Variant = e.get("gear")
@@ -464,8 +476,8 @@ static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 				errors.append("%s.gear: unknown slot '%s'" % [where, slot])
 			elif slot_of(db, item_id) != str(slot):
 				errors.append("%s.gear.%s: '%s' doesn't go in this slot" % [where, slot, item_id])
-			elif level_ok:
-				var reason := _wear_problem(db, item_id, str(e.get("job", "")), int(level))
+			elif level_ok and job_level_ok:
+				var reason := _wear_problem(db, item_id, str(e.get("job", "")), int(level), int(job_level))
 				if reason != "":
 					errors.append("%s.gear.%s: %s: %s" % [where, slot, item_id, reason])
 	errors.append_array(_inventory_problems(db, data.get("inventory")))

@@ -154,6 +154,26 @@ func test_round_trip_through_json() -> void:
 	check_eq(JSON.stringify(Party.from_dict(db, JSON.parse_string(JSON.stringify(empty))).to_dict()), JSON.stringify(empty), "empty stash")
 
 
+func test_job_levels_survive_saves_and_legacy_members_keep_their_unlocks() -> void:
+	var db := GameData.load_all()
+	var p := Party.create(db, ["practice_chemist", "odran"])
+	var m := p.member("practice_chemist")
+	check_eq(m.job_level, 6)
+	m.level = 30
+	m.job_level = 3
+	var saved := p.to_dict()
+	var loaded := Party.from_dict(db, JSON.parse_string(JSON.stringify(saved)))
+	var chemist := loaded.battle_unit(db, loaded.member("practice_chemist"))
+	check_eq([chemist.level, chemist.job_level, Array(chemist.skills)], [30, 3, ["item"]])
+	saved.members[0].erase("job_level")
+	check(Party.from_dict(db, saved) == null, "current saves require the job level")
+	saved.members[1].erase("job_level")
+	saved.version = 1
+	loaded = Party.from_dict(db, JSON.parse_string(JSON.stringify(saved)))
+	var knight := loaded.battle_unit(db, loaded.member("odran"))
+	check(knight.job_level == 50 and "verdict" in knight.skills, "v1 members learned skills at character level")
+
+
 func test_bad_saves_are_refused_with_reasons() -> void:
 	var db := GameData.load_all()
 	var good := _party().to_dict()
@@ -164,6 +184,7 @@ func test_bad_saves_are_refused_with_reasons() -> void:
 		"listed twice": func(d: Dictionary) -> void: d.members[1].unit = "lincs",
 		"unknown job": func(d: Dictionary) -> void: d.members[0].job = "jester",
 		"from 1 to 99": func(d: Dictionary) -> void: d.members[0].level = 100,
+		"job_level": func(d: Dictionary) -> void: d.members[0].job_level = 2.5,
 		"doesn't go in this slot": func(d: Dictionary) -> void: d.members[0].gear.weapon = "cloth_tunic",
 		"unknown slot": func(d: Dictionary) -> void: d.members[0].gear.cape = "cloth_tunic",
 		"Requires Lv 46.": func(d: Dictionary) -> void: d.members[0].gear.head = "dawnsworn_helm",
@@ -191,7 +212,7 @@ func test_starting_loadouts_and_the_dev_sample_are_valid() -> void:
 		var rec: Dictionary = db.table("units")[id]
 		check(int(rec.level) >= 1 and int(rec.level) <= Party.MAX_LEVEL, "%s level in 1-99" % id)
 		if rec.team == "player":
-			var problems := Party.loadout_problems(db, rec.equipment, int(rec.level), rec.job)
+			var problems := Party.loadout_problems(db, rec.equipment, int(rec.level), rec.job, int(rec.job_level))
 			check(problems.is_empty(), "%s: %s" % [id, ", ".join(problems)])
 	check_eq(Party.loadout_problems(db, ["iron_blade", "oak_staff", "healing_tonic", "dawnsworn_helm"], 1, "squire"),
 		PackedStringArray(["iron_blade and oak_staff in one weapon slot", "healing_tonic, which can't be worn", "dawnsworn_helm: Requires Lv 46."]))
@@ -238,18 +259,19 @@ func test_squire_rules_on_equip_start_and_save() -> void:
 	var m := p.member("pip")
 	var unlock := int(db.get_record("abilities", "two_handed").unlock_level)
 	check(unlock > 1)
-	m.level = unlock - 1
+	m.level = 10
+	m.job_level = unlock - 1
 	var before := p.to_dict()
 	for id in p.inventory:
 		var slot := Party.slot_of(db, id)
 		check(not p.equip(db, m, slot, id), id)
-		check(not Party.loadout_problems(db, [id], m.level, m.job).is_empty(), id)
+		check(not Party.loadout_problems(db, [id], m.level, m.job, m.job_level).is_empty(), id)
 		var bad := p.to_dict()
 		bad.members[2].gear[slot] = id
 		check(Party.from_dict(db, bad) == null, id)
 	check_eq(p.to_dict(), before)
 	check("Two Handed!" in p.equip_problem(db, m, "weapon", "bronze_two_handed_sword"))
-	m.level = unlock
+	m.job_level = unlock
 	var u := p.battle_unit(db, m)
 	check(u.skills.has("two_handed") and not u.abilities.has("two_handed"), "learned, never an attack")
 	check(p.equip(db, m, "weapon", "bronze_two_handed_sword"))

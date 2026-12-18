@@ -6,14 +6,14 @@ func test_squire_and_knight_menus() -> void:
 	var st := make_state(["0000"])
 	var odran := place(st, "odran", Vector2i(1, 0))
 	var pip := place(st, "pip", Vector2i(2, 0))
-	check_eq(ids(st.commands_for(pip, false, false)), ["move", "attack", "item", "swap", "skip"], "a Lv 1 Squire has no skills yet, but Squires learn Item")
+	check_eq(ids(st.commands_for(pip, false, false)), ["move", "attack", "swap", "skip"], "a Lv 1 Squire has no skills yet")
 	check_eq(ids(st.commands_for(odran, false, false)), ["move", "attack", "skill", "shield", "swap", "skip"], "White Knights never learn Item")
-	var swap: Dictionary = st.commands_for(pip, false, false)[3]
+	var swap: Dictionary = st.commands_for(pip, false, false)[2]
 	check(not swap.enabled and "later" in swap.reason, "Swap is greyed out until the story unlocks it")
 	check("Special" in st.commands_for(odran, false, false)[4].reason, "special characters can't be swapped out")
 	var after := st.commands_for(pip, true, true)
 	check(not after[0].enabled and not after[1].enabled and not after[2].enabled, "used commands grey out")
-	check(after[4].enabled, "Skip always works")
+	check(after[3].enabled, "Skip always works")
 
 
 func test_knight_skills_follow_his_level() -> void:
@@ -31,20 +31,20 @@ func test_knight_skills_follow_his_level() -> void:
 
 func test_items_come_from_the_party_inventory() -> void:
 	var st := make_state(["00"])
-	var pip := place(st, "pip", Vector2i(0, 0))
+	var chemist := place(st, "practice_chemist", Vector2i(0, 0))
 	st.db.tables["items"]["unusable"] = {"name": "Unused", "slot": "consumable", "ability": ""}
 	st.inventory = {"unusable": 1, "healing_tonic": 2, "iron_blade": 1}
-	var opts := st.options_for(pip, "item")
+	var opts := st.options_for(chemist, "item")
 	check_eq(ids(opts), ["unusable", "healing_tonic"], "Item lists potions only")
 	check(not opts[0].enabled and opts[0].reason == "No effect in battle yet.", "an item with no ability can't be used yet")
-	check(not st.can_use_item(pip, pip.cell, "unusable", "item"))
-	pip.hp = 10
-	var mp := pip.mp
-	var out := st.use_item(pip, pip.cell, "healing_tonic", "item")
-	check(out.valid and out.results[0].unit == pip and out.results[0].change > 0, "the tonic heals")
-	check_eq(pip.mp, mp, "items cost no MP")
+	check(not st.can_use_item(chemist, chemist.cell, "unusable", "item"))
+	chemist.hp = 10
+	var mp := chemist.mp
+	var out := st.use_item(chemist, chemist.cell, "healing_tonic", "item")
+	check(out.valid and out.results[0].unit == chemist and out.results[0].change > 0, "the tonic heals")
+	check_eq(chemist.mp, mp, "items cost no MP")
 	check_eq(st.inventory.get("healing_tonic"), 1, "one used up")
-	st.use_item(pip, pip.cell, "healing_tonic", "item")
+	st.use_item(chemist, chemist.cell, "healing_tonic", "item")
 	check(not st.inventory.has("healing_tonic"), "the last one leaves the inventory")
 
 
@@ -296,7 +296,7 @@ func test_failed_skills_and_items_spend_their_cost_without_applying_effects() ->
 	var st := make_state(["000", "000"])
 	var odran := place(st, "odran", Vector2i.ZERO)
 	var gob := place(st, "goblin", Vector2i.RIGHT)
-	var pip := place(st, "pip", Vector2i(2, 1))
+	var chemist := place(st, "practice_chemist", Vector2i(2, 1))
 	gob.facing = Vector2i.LEFT
 	var mp := odran.mp
 	var bash := st.ability("shield_bash")
@@ -305,16 +305,15 @@ func test_failed_skills_and_items_spend_their_cost_without_applying_effects() ->
 	check(out.valid and not out.hit and out.outcome == "block")
 	check_eq(gob.hp, gob.max_hp)
 	check_eq(odran.mp, mp - int(bash.mp_cost))
-	st.inventory = {"healing_tonic": 1}
+	st.inventory = {"rejuvenation_potion": 1}
 	st.ability("mend").resist = 100
-	pip.hp = 1
-	var pip_mp := pip.mp
-	var used := st.use_item(pip, pip.cell, "healing_tonic", "item")
+	chemist.hp = 1
+	chemist.mp = 1
+	var used := st.use_item(chemist, chemist.cell, "rejuvenation_potion", "item")
 	check(used.valid and not used.results[0].hit and used.results[0].outcome == "resist")
-	check_eq(pip.hp, 1)
-	check_eq(pip.mp, pip_mp)
+	check_eq([chemist.hp, chemist.mp], [1, 1])
 	check(st.inventory.is_empty(), "a failed item is still used up")
-	check(not st.use_item(pip, pip.cell, "healing_tonic", "item").valid)
+	check(not st.use_item(chemist, chemist.cell, "rejuvenation_potion", "item").valid)
 
 
 func test_end_turn_needs_a_map_direction() -> void:
@@ -363,17 +362,17 @@ func test_last_hero_still_gets_the_whole_countdown() -> void:
 	check_eq(st.outcome(), "defeat")
 
 
-func test_opening_item_menu_has_only_the_eight_stacks() -> void:
+func test_opening_stash_is_inaccessible_to_squires() -> void:
 	var db := GameData.load_all()
 	var st := BattleState.from_battle(db, BattleState.load_battle("res://battles/opening_ambush.json"))
 	var pip := st.resolve_unit("pip")
-	var options := st.options_for(pip, "item")
+	check(st.options_for(pip, "item").is_empty())
+	check(not st.use_item(pip, pip.cell, "healing_potion", "item").valid)
+	check_eq(st.inventory.healing_potion, 99)
+	var chemist := BattleUnit.from_data(db, "practice_chemist")
+	var options := st.options_for(chemist, "item")
 	check_eq(options.size(), 8)
 	for o in options:
 		check_eq(db.get_record("items", o.id).slot, "consumable")
 		check(o.label.ends_with("×99"), o.label)
-	pip.hp = 1
-	var out := st.use_item(pip, pip.cell, "healing_potion", "item")
-	check(out.valid and out.results[0].unit == pip and out.results[0].change > 0)
-	check_eq(st.inventory.healing_potion, 98)
 	check_eq(st.inventory.glory_helm, 1)

@@ -188,7 +188,7 @@ func _refresh(index: int) -> void:
 	for id in ids:
 		_add_row(_row_content(id), id)
 	if ids.is_empty():
-		var empty := MenuStyle.label("Nothing here. Find items in chests, gems, on the lucky tile and as battle spoils.", "", MenuStyle.MUTED)
+		var empty := MenuStyle.label("Nothing here. Find items in chests, gems and battle spoils.", "", MenuStyle.MUTED)
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_add_row(empty, NOTHING)
 	MenuStyle.chain(_rows)
@@ -251,6 +251,10 @@ func _show_item(id: String) -> void:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_info.add_child(text)
 	var bonuses := PackedStringArray()
+	for stat in ["hp", "mp"]:
+		var amount := int(item.get("restore_" + stat, 0))
+		if amount > 0:
+			bonuses.append("%s +%d" % [stat.to_upper(), amount])
 	for stat in BattleUnit.STATS:
 		var v := int(item.get(stat, 0))
 		if v != 0:
@@ -275,16 +279,20 @@ func use_lines(item: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var area := int(item.get("area", 0))
 	var splash := ", splashing the tiles beside the target" if area == 1 else (", splashing %d tiles around the target" % area if area > 1 else "")
+	var job := str(db.get_record("jobs", "chemist").name)
 	if Items.is_potion(item):
-		if Items.command_problem(item, "item") == "":
-			out.append("Use with Item on yourself or a unit next to you%s." % splash)
-		else:
-			out.append("Item: no effect in battle yet.")
+		var problem := Items.command_problem(item, "item")
+		if problem != "":
+			return PackedStringArray([problem])
+		var use := db.get_record("abilities", "item")
+		out.append("Use with %s (%s Lv %d) on yourself or a unit next to you%s." % [use.name, job, use.unlock_level, splash])
 	if Items.can_throw(item):
-		var hit := "hits as if wielded" if str(item.get("ability", "")) == "" else "same effect as using it"
-		if Items.command_problem(item, "throw") != "":
-			hit = "no effect yet"
-		out.append("Throw up to 4 tiles with Throw (%s%s). It's used up." % [hit, splash if hit != "no effect yet" else ""])
+		var skill := db.get_record("abilities", "throw")
+		out.append("Throw up to %d tiles with %s (%s Lv %d). It's used up." % [skill.range, skill.name, job, skill.unlock_level])
+		if not Items.is_potion(item):
+			var effect := db.get_record("abilities", str(item.ability))
+			var hit := "Hits as if wielded" if effect.is_empty() else "Casts %s" % effect.name
+			out.append("%s%s." % [hit, splash])
 	if Items.can_equip(item):
 		out.append("Equip in the %s slot from Party → Equip." % Items.slot_name(str(item.slot)))
 	if Items.discard_verb(item) == "":

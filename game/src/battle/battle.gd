@@ -883,7 +883,8 @@ func _show_outcome(target: BattleUnit, out: Dictionary) -> void:
 			text = "Shield up"
 			color = GOLD
 		"heal":
-			text = "+%d" % out.change
+			if out.amount > 0:
+				text = "+%d HP" % out.change
 			color = Color(0.4, 1.0, 0.5)
 		_:
 			text = str(-out.change)
@@ -898,6 +899,8 @@ func _show_outcome(target: BattleUnit, out: Dictionary) -> void:
 			elif out.friendly:
 				text += "\nFriendly fire!"
 				color = Color(1, 0.65, 0.3)
+	if out.mp_change > 0 or text == "":
+		text += ("\n" if text != "" else "") + "+%d MP" % out.mp_change
 	_float_text(target, text, color)
 	_refresh_unit(target)
 

@@ -1,0 +1,23 @@
+{
+  "name": "Chemist Practice",
+  "map": "res://maps/training_grounds.json",
+  "party": ["practice_chemist", "wren", "ilsa", "rhen"],
+  "inventory": {
+    "healing_potion": 3,
+    "large_healing_potion": 3,
+    "super_healing_potion": 3,
+    "huge_healing_potion": 3,
+    "elixir_potion": 3,
+    "large_elixir_potion": 3,
+    "super_elixir_potion": 3,
+    "huge_elixir_potion": 3,
+    "rejuvenation_potion": 3,
+    "large_rejuvenation_potion": 3,
+    "super_rejuvenation_potion": 3,
+    "huge_rejuvenation_potion": 3,
+    "revive": 3,
+    "throwing_knife": 3,
+    "iron_dagger": 2,
+    "fire_flask": 2
+  }
+}

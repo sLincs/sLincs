@@ -10,10 +10,10 @@ Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_s
 
 ## Rules
 
-- **Roster.** Members join from `data/units.json` with their starting job, level and gear, then keep their own state. Levels run 1 to 99. Nobody joins twice.
+- **Roster.** Members join from `data/units.json` with their starting job, character level, job level and gear. Both levels run from 1 to 99. Character level governs stat growth and equipment requirements. Job level unlocks the current job’s abilities. Nobody joins twice.
 - **Shared stash.** One inventory for the whole party: item id and count. Equipping takes the item out of the stash. Whatever the slot held goes back in.
 - **Equip checks.** Ten gear slots: Weapon, Shield, Head, Chest, Gloves, Legs, Boots, Necklace, Ring and Belt (ids `weapon`, `shield`, `head`, `armor`, `hands`, `legs`, `feet`, `amulet`, `ring`, `belt`). Greaves go on the Legs, boots on the feet. An item must be in the stash, go in that slot, have a level no higher than the wearer's and suit the wearer's job. Potions and throwing items can't be worn. A refusal changes nothing and gives the reason the screen shows.
-- **Job rules.** An item's `jobs` limits who can wear it; empty means general gear for every job. A job's `weapons` lists the weapon classes it wields (empty: any) and `shields` allows shields. A learned passive with a `weapon_class` adds a class. Squires wield daggers and long swords, never shields, and two-handed swords once they learn Two Handed! (Lv 5).
+- **Job rules.** An item's `jobs` limits who can wear it; empty means general gear for every job. A job's `weapons` lists the weapon classes it wields (empty: any) and `shields` allows shields. A learned passive with a `weapon_class` adds a class. Squires wield daggers and long swords, never shields, and two-handed swords once they learn Two Handed! (job Lv 5).
 - **Equipment sets.** A set names one job and its pieces. Every piece is Legendary, belongs to one set and needs the set's job. Lincs' Un-obtainable Glory is the Squire set: eight Lv 1 pieces.
 - **Special weapons change hands.** Grandfather's Sword can be taken off and handed to another Squire.
 - **Guests.** Odran fights under AI control but isn't in the roster. A guest added to a roster explicitly keeps story-locked gear.
@@ -21,12 +21,12 @@ Files: rules in `game/src/core/party.gd`, screens in `game/src/party/` (`party_s
 - **Comparison.** Before anything is worn, the screen shows each stat before and after, with the change.
 - **Perishing.** A member who perishes leaves the roster for good. The gear they wore goes with them and doesn't return to the stash.
 - **Recovery.** HP and MP aren't kept between battles. Victory restores every survivor, so the roster always shows full HP and MP.
-- **Saving.** `Party.to_dict()` and `Party.from_dict()` round-trip through JSON (version 1). A save that fails validation never loads halfway: unknown ids, out-of-range levels, gear in the wrong slot or above the level, bad counts and newer versions are all refused with reasons. No save slots or files exist yet.
+- **Saving.** `Party.to_dict()` and `Party.from_dict()` round-trip through JSON (version 2). Version 1 saves load with job level equal to character level, preserving their previous unlocks. A save that fails validation never loads halfway: unknown ids, out-of-range levels, gear in the wrong slot or above the level, bad counts and newer versions are all refused with reasons. No save slots or files exist yet.
 
 ## Party screen
 
 - Roster: chat face, name, job, level, HP and MP bars with numbers, and SPECIAL or GUEST badges. Supplies below it lists each potion and throwing item and its count.
-- Detail: the full-body sprite for the worn gear, face, stats, the ten slots with rarity-colored names, and learned abilities only, passives included. A passive that unlocks a battle command (Item, Throw) lists under Command.
+- Detail: the full-body sprite for the worn gear, face, stats, the ten slots with rarity-colored names, and learned abilities only, passives included. The detail panel shows job level. Chemists list Item under Command at job level 3 and Throw Item at 6.
 - Actions: **Equip**, **Change Job** greyed out with "Job changes will require the right stats.", and **Items** for the whole stash (filters, uses, discarding; see `docs/design/items.md`). Job changes are a separate system. Equip is greyed out for a guest. Focusing a greyed action shows why.
 
 ## Equipment screen
@@ -54,9 +54,9 @@ Odran stays out of the roster. General gear crosses jobs, and the owner sets per
 
 Still open:
 
-1. **Two Handed!** unlocks at Lv 5, a placeholder.
+1. **Two Handed!** unlocks at job Lv 5, a placeholder.
 2. **First-draft numbers** for Bronze (Lv 1), Iron (Lv 3), Steel (Lv 5), the Glory set (Lv 1) and the accessories. All prices are 0.
-3. **Six potions have no battle effect yet.** Elixir, Rejuvenation, Anti-Poison, Wake-Up, Charm-Reversal and Remove-Slow are greyed in the Item menu until MP restoring and those statuses exist.
+3. **Four status potions have no battle effect yet.** Anti-Poison, Wake-Up, Charm-Reversal and Remove-Slow stay greyed out until their statuses exist.
 
 ## Not built yet
 

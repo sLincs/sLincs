@@ -11,11 +11,10 @@ extends RefCounted
 ##   objective  optional public victory text. Special unit survival is checked separately.
 ##   seed       RNG seed for combat rolls and a separate stream for tied AI routes
 ##   party      ["unit_id", ...] placed on the map's player spawns in order
-##   inventory  {"item_id": count} shared by the party, used with the Item and Throw commands
+##   inventory  {"item_id": count} shared by the party, used with Item and Throw Item
 ##   chests     [{"loot": "loot_id", "cell": [x, z]}] treasure chests. Without a cell a chest lands
 ##              on a random free tile (seeded), so every seed scatters them differently.
-##   lucky      loot id behind the battle's one hidden lucky tile, on a random free tile.
-##              Default DEFAULT_LUCKY; "" hides none.
+##   lucky      optional loot id for one hidden lucky tile. Omit or leave empty for none.
 ##   rewards    ["loot_id", ...] each rolled once when the battle is won
 ##   required_flags ["flag", ...] optional objectives that must be set before victory
 ##   rules      scripted damage, first match wins (see Combat.forecast and Combat.match_rule)
@@ -47,7 +46,6 @@ const MOODS: PackedStringArray = ["neutral", "joy", "worry"]  # dialogue faces
 const SELECTOR_KEYWORDS: PackedStringArray = ["any", "ally", "enemy"]
 const NOWHERE := Vector2i(-1, -1)
 const ITEM_COMMANDS: PackedStringArray = ["item", "throw"]  # battle commands a passive unlocks
-const DEFAULT_LUCKY := "lucky_tile"  # loot table behind a battle's hidden lucky tile
 
 var db: GameData
 var map: BattleMap
@@ -110,7 +108,7 @@ static func from_battle(data: GameData, def: Dictionary, seed_override: int = -1
 	st.ai_rng.seed = st.rng.seed + 1
 	st.loot_rng.seed = st.rng.seed + 2
 	st._spawn(PackedStringArray(def.get("party", [])))
-	st._place_pickups(def.get("chests", []), str(def.get("lucky", DEFAULT_LUCKY)))
+	st._place_pickups(def.get("chests", []), str(def.get("lucky", "")))
 	return st
 
 
@@ -288,7 +286,7 @@ func in_reach(from: Vector2i, to: Vector2i, ab: Dictionary) -> bool:
 
 ## Whether u, standing at `from` (default: its own cell), may use the ability on target.
 ## Attacks can hit anyone standing in range, allies included: that's friendly fire.
-## Heals, revives and guards only help u's own side. Nothing revives the undead.
+## Healing, revival and guard skills help allies, including undead allies.
 func can_target(u: BattleUnit, target: BattleUnit, ab: Dictionary, from: Vector2i = NOWHERE) -> bool:
 	var origin := u.cell if from == NOWHERE else from
 	if target == null or not u.is_alive() or is_submerged(origin):
@@ -297,10 +295,8 @@ func can_target(u: BattleUnit, target: BattleUnit, ab: Dictionary, from: Vector2
 		return false
 	match str(ab.get("kind", "physical")):
 		"revive":
-			return target.is_down() and not u.is_enemy_of(target) and not target.is_undead()
-		"guard":
-			return target.is_alive() and not u.is_enemy_of(target)
-		"heal":
+			return target.is_down() and not u.is_enemy_of(target)
+		"guard", "heal":
 			return target.is_alive() and not u.is_enemy_of(target)
 	return target.is_alive() and target != u
 
@@ -328,7 +324,7 @@ func saved_for_last(target: BattleUnit) -> bool:
 # --- menus -----------------------------------------------------------------
 
 ## u's command menu this turn: [{"id", "label", "enabled", "reason"}]. Skill and Shield only
-## appear once the unit has learned something for them, Item and Throw once its job has taught
+## appear once the unit has learned something for them, Item and Throw Item once its job has taught
 ## them (a passive with that `command`). Swap stays greyed out until the story unlocks it, and
 ## always for special characters.
 func commands_for(u: BattleUnit, moved: bool, acted: bool) -> Array[Dictionary]:
@@ -359,9 +355,9 @@ static func _command(id: String, label: String, enabled: bool, reason: String) -
 	return {"id": id, "label": label, "enabled": enabled, "reason": "" if enabled else reason}
 
 
-## Entries for the Skill, Shield, Item or Throw submenu: [{"id", "label", "enabled", "reason",
-## "ability", "description"}]. Item lists the party's potions, Throw everything it can throw
-## (Items.fits_command). Items cost no MP.
+## Entries for the Skill, Shield, Item or Throw Item submenu: [{"id", "label", "enabled", "reason",
+## "ability", "description"}]. Item lists potions. Throw Item lists everything the party can
+## throw (Items.fits_command). Items cost no MP.
 func options_for(u: BattleUnit, menu: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not u.is_alive() or is_submerged(u.cell):
@@ -535,7 +531,7 @@ func perform(u: BattleUnit, target: BattleUnit, ability_id: String) -> Dictionar
 
 
 ## Rolls a forecast against target and applies it: {"valid", "unit", "outcome", "kind", "hit",
-## "crit", "amount", "change" (signed HP change), "ko", "revived", "guard", "friendly", "note",
+## "crit", "amount", "change" (signed HP change), "mp_change", "ko", "revived", "guard", "friendly", "note",
 ## "side"}.
 func _resolve(target: BattleUnit, f: Dictionary) -> Dictionary:
 	var r := Combat.roll(f, rng)
@@ -543,10 +539,13 @@ func _resolve(target: BattleUnit, f: Dictionary) -> Dictionary:
 		"valid": true, "unit": target, "outcome": r.outcome,
 		"kind": f.kind, "hit": r.hit, "crit": r.crit, "amount": r.amount, "change": 0, "ko": false,
 		"revived": false, "guard": false, "friendly": f.friendly, "note": f.note,
-		"side": f.side,
+		"side": f.side, "mp_change": 0,
 	}
 	if not r.hit:
 		return out
+	if f.restore_mp > 0:
+		out.mp_change = mini(f.restore_mp, target.max_mp - target.mp)
+		target.mp += out.mp_change
 	match str(f.kind):
 		"revive":
 			if target.is_down():
@@ -589,7 +588,7 @@ func item_area(center: Vector2i, item_id: String) -> Array[Vector2i]:
 
 ## The ability an item acts with, at no MP cost. A potion or flask uses its own `ability`. A
 ## thrown weapon or throwing item without one hits as if the thrower wielded it: physical, with
-## the Throw passive's power and outcome chances. Empty when the item can't act this way.
+## the Throw Item passive's power and outcome chances. Empty when the item can't act this way.
 func item_effect(u: BattleUnit, item_id: String, command: String) -> Dictionary:
 	var item := db.get_record("items", item_id)
 	var learned := u.command_ability(db, command)
@@ -602,6 +601,10 @@ func item_effect(u: BattleUnit, item_id: String, command: String) -> Dictionary:
 	if effect_id == "":
 		ab["kind"] = "physical"
 		ab["offense"] = thrown_offense(u, item)
+	elif ab.kind in ["heal", "revive"]:
+		# Keep the effect's outcome chances, but the bottle supplies the amounts.
+		ab["restore_hp"] = int(item.restore_hp)
+		ab["restore_mp"] = int(item.restore_mp)
 	ab["mp_cost"] = 0
 	return ab
 
@@ -954,7 +957,7 @@ static func _validate_loot(data: GameData, def: Dictionary, m: BattleMap) -> Pac
 			errors.append("chests: cell %s is not a walkable tile on the map" % cell)
 	if not chests is Array:
 		errors.append("chests must be a list")
-	var lucky := str(def.get("lucky", DEFAULT_LUCKY))
+	var lucky := str(def.get("lucky", ""))
 	if lucky != "" and data.get_record("loot", lucky).is_empty():
 		errors.append("lucky: unknown loot table '%s'" % lucky)
 	for table_id: Variant in def.get("rewards", []):

@@ -35,7 +35,7 @@ func test_what_each_item_can_do() -> void:
 	check_eq(Items.discard_verb(db.get_record("items", "iron_blade")), "Drop", "gear is dropped")
 	check_eq(Items.discard_verb(db.get_record("items", "fire_flask")), "Destroy", "a lit flask is destroyed")
 	check_eq(Items.discard_verb(db.get_record("items", "grandfathers_sword")), "", "the heirloom stays")
-	check_eq(Items.command_problem(db.get_record("items", "elixir_potion"), "item"), "No effect in battle yet.")
+	check_eq(Items.command_problem(db.get_record("items", "anti_poison_potion"), "item"), "No effect in battle yet.")
 	check_eq(Items.command_problem(db.get_record("items", "iron_blade"), "throw"), "", "a weapon needs no ability to be thrown")
 	check(Items.command_problem(db.get_record("items", "iron_blade"), "item") != "", "but it isn't a potion")
 	check(not Items.fits_command(db.get_record("items", "grandfathers_sword"), "throw"), "keep items are never thrown")
@@ -86,6 +86,18 @@ func test_bad_loot_tables_and_item_fields_are_reported() -> void:
 	var errors := "\n".join(db.validate())
 	for expected in ["unknown item 'no_such_item'", "revive: expected a whole percent", "over 100%", "healing_potion.area", "'burn' is not one of", "only a passive can grant a command", "unknown loot id 'nowhere'"]:
 		check(expected in errors, "reports: " + expected)
+
+
+func test_invalid_restoration_and_job_levels_are_reported() -> void:
+	var db := GameData.load_all()
+	db.get_record("units", "pip").job_level = 0
+	db.get_record("items", "healing_potion").restore_hp = -1
+	db.get_record("items", "elixir_potion").restore_mp = 3.5
+	db.get_record("items", "rejuvenation_potion").ability = ""
+	db.get_record("items", "revive").restore_hp = 0
+	var errors := "\n".join(db.validate())
+	for field in ["pip.job_level", "healing_potion.restore_hp", "elixir_potion.restore_mp", "rejuvenation_potion: restoration", "revive: a revival item"]:
+		check(field in errors, field + " missing from " + errors)
 
 
 func test_discard_drops_empties_or_destroys_stash_copies() -> void:

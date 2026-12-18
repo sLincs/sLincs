@@ -99,11 +99,16 @@ func test_pause_keeps_the_tile_and_escape_first_cancels_aiming() -> void:
 	battle._enter_target(battle.actor.attack)
 	_press(KEY_ESCAPE)
 	check_eq(battle.phase, Battle.Phase.MENU)
-	battle._on_command("item")
-	_press(KEY_ESCAPE)
-	check(not battle.hud.options_open() and not _root().get_tree().paused)
-	check_eq(_focused(), "Item")
-	check_eq(battle.hud._commands.get_child(3).focus_mode, Control.FOCUS_NONE, "skip disabled Swap")
+	check_eq(battle.hud._commands.get_child(2).focus_mode, Control.FOCUS_NONE, "skip disabled Swap")
+	battle.actor = BattleUnit.from_data(battle.db, "practice_chemist")
+	battle._enter_menu()
+	for command in ["item", "throw"]:
+		var label := "Item" if command == "item" else "Throw Item"
+		battle._on_command(command)
+		check_eq(battle.hud._options_title.text, label)
+		_press(KEY_ESCAPE)
+		check(not battle.hud.options_open() and not _root().get_tree().paused)
+		check_eq(_focused(), label)
 	battle.free()
 
 

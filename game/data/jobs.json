@@ -89,7 +89,7 @@
     "jump": 3,
     "move_pattern": "free",
     "attack": "strike",
-    "abilities": ["twin_cut", "throw"],
+    "abilities": ["twin_cut"],
     "weapons": [],
     "shields": true,
     "undead": false
@@ -127,7 +127,7 @@
     "jump": 1,
     "move_pattern": "line",
     "attack": "strike",
-    "abilities": ["item", "two_handed"],
+    "abilities": ["two_handed"],
     "weapons": ["dagger", "long_sword"],
     "shields": false,
     "undead": false
@@ -175,6 +175,25 @@
     "move_pattern": "line",
     "attack": "strike",
     "abilities": [],
+    "weapons": [],
+    "shields": true,
+    "undead": false
+  },
+  "chemist": {
+    "name": "Chemist",
+    "description": "Uses potions up close and learns to throw items from a distance.",
+    "hp": 30,
+    "mp": 10,
+    "atk": 5,
+    "def": 5,
+    "mag": 5,
+    "res": 5,
+    "spd": 8,
+    "move": 4,
+    "jump": 2,
+    "move_pattern": "free",
+    "attack": "strike",
+    "abilities": ["item", "throw"],
     "weapons": [],
     "shields": true,
     "undead": false

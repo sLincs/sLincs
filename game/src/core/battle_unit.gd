@@ -16,6 +16,7 @@ var display_name := ""
 var team := "enemy"
 var job := ""
 var level := 1
+var job_level := 1  # unlocks abilities independently of character stats and item level
 var max_hp := 1
 var hp := 1
 var max_mp := 0
@@ -68,6 +69,7 @@ static func from_record(db: GameData, rec: Dictionary, unit_id: String, instance
 	u.team = str(rec.get("team", "enemy"))
 	u.job = str(rec.get("job", ""))
 	u.level = maxi(1, int(rec.get("level", 1)))
+	u.job_level = maxi(1, int(rec.get("job_level", u.level)))
 	u.special = bool(rec.get("special", false))
 	u.ai_controlled = bool(rec.get("ai_controlled", false))
 	var mult := 1.0 + GROWTH_PER_LEVEL * (u.level - 1)
@@ -81,7 +83,7 @@ static func from_record(db: GameData, rec: Dictionary, unit_id: String, instance
 	u.move_pattern = str(job_rec.get("move_pattern", "free"))
 	u.undead = bool(job_rec.get("undead", false))
 	u.attack = str(job_rec.get("attack", "strike"))
-	u.skills = learned_skills(db, u.job, u.level)
+	u.skills = learned_skills(db, u.job, u.job_level)
 	u.abilities = PackedStringArray([u.attack])
 	for s in u.skills:
 		if not u.abilities.has(s) and db.get_record("abilities", s).get("kind") != "passive":
@@ -93,11 +95,11 @@ static func from_record(db: GameData, rec: Dictionary, unit_id: String, instance
 	return u
 
 
-static func learned_skills(db: GameData, job_id: String, at_level: int) -> PackedStringArray:
+static func learned_skills(db: GameData, job_id: String, at_job_level: int) -> PackedStringArray:
 	var learned := PackedStringArray()
 	for id in db.get_record("jobs", job_id).get("abilities", []):
 		var ability := db.get_record("abilities", str(id))
-		if not ability.is_empty() and int(ability.get("unlock_level", 1)) <= at_level and not id in learned:
+		if not ability.is_empty() and int(ability.get("unlock_level", 1)) <= at_job_level and not id in learned:
 			learned.append(str(id))
 	return learned
 
@@ -129,7 +131,7 @@ func command_ability(db: GameData, command: String) -> String:
 	return ""
 
 
-## Undead by nature (the job) or under the "undead" battle effect: healing and reviving hurt.
+## Undead by nature (the job) or under the "undead" battle effect. Only restorative items burn.
 func is_undead() -> bool:
 	return undead or status_effects.get("undead", false)
 

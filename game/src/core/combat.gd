@@ -59,8 +59,13 @@ static func clear_path(map: BattleMap, terrain_db: Dictionary, from: Vector2i, t
 ## Damage (positive) or healing amount for an ability.
 ## height_diff = attacker height - defender height. side = "front" | "side" | "back".
 ## An "offense" entry in the ability replaces the attacker's ATK or MAG (a thrown weapon).
+## A restorative item's fixed HP replaces the skill formula, including zero for MP-only potions.
 static func compute(attacker: BattleUnit, defender: BattleUnit, ability: Dictionary, height_diff: int = 0, side: String = "front") -> int:
 	var kind := str(ability.get("kind", "physical"))
+	if ability.has("restore_hp"):
+		return int(ability.restore_hp)
+	if kind == "revive":
+		return maxi(1, roundi(defender.max_hp * float(ability.get("power", 0.5))))
 	var power := float(ability.get("power", 1.0))
 	if kind == "heal":
 		return maxi(1, roundi(attacker.mag * power * HEAL_SCALE))
@@ -95,8 +100,7 @@ static func change_hp(defender: BattleUnit, amount: int, heal: bool) -> int:
 
 
 ## What an ability will do to a target, before any dice: the numbers the HUD shows and the AI scores.
-## Healing and reviving an undead target (BattleUnit.is_undead) hurt it for the same amount
-## instead: the forecast's kind becomes "harm".
+## Only HP from restorative items becomes damage against undead targets. Skills work normally.
 ## rules: scripted damage rules from a battle file; the first matching rule wins. A rule can set
 ## "hit" (0-100), "pct" ([min, max] damage as % of the target's max HP), "crit" (chance 0-100),
 ## "crit_pct" and a "note" for the forecast. An ordinary hit always stays below crit_pct's amount.
@@ -106,7 +110,7 @@ static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, a
 	var side := facing_side(attacker.cell, target.cell, target.facing)
 	var f := {
 		"kind": kind, "hit": 100, "min": 0, "max": 0, "crit": 0, "crit_amount": 0, "note": "",
-		"side": side,
+		"side": side, "restore_mp": 0,
 		"friendly": attacker != target and not attacker.is_enemy_of(target),
 	}
 	# One mutually exclusive percentage per outcome. The remainder is a successful hit.
@@ -117,10 +121,12 @@ static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, a
 		f[outcome] = clampi(chance, 0, f.hit)
 		f.hit -= f[outcome]
 	match kind:
-		"heal":
+		"heal", "revive":
 			f["min"] = compute(attacker, target, ability)
-		"revive":
-			f["min"] = maxi(1, roundi(target.max_hp * float(ability.get("power", 0.5))))
+			f.restore_mp = int(ability.get("restore_mp", 0))
+			if int(ability.get("restore_hp", 0)) > 0 and target.is_undead():
+				f.kind = "harm"
+				f.note = "Restorative items hurt the undead."
 		"guard":
 			pass
 		_:
@@ -142,10 +148,6 @@ static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, a
 					if f.crit_amount > f["min"]:  # rounding must not let an ordinary hit equal a critical
 						f["max"] = mini(int(f["max"]), f.crit_amount - 1)
 				f.note = str(rule.get("note", ""))
-	if (kind == "heal" or kind == "revive") and target.is_undead():
-		f.kind = "harm"
-		if f.note == "":
-			f.note = "Healing hurts the undead."
 	f["max"] = maxi(int(f["max"]), int(f["min"]))
 	if f.crit > 0 and f.crit_amount <= 0:
 		f.crit_amount = f["max"]

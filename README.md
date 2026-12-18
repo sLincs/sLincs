@@ -9,7 +9,7 @@ An original tactical RPG in the style of classic isometric tactics games, with a
 - **Playable opening battle** (`game/`, Godot 4.8): four Lv 1 squires ambushed by goblins on a forest road, with dialogue, friendly fire, knockout countdowns and a Lv 50 White Knight ally. Move, act, rotate (Q/E), zoom, enemy AI, win and lose.
 - **[Pause](docs/screenshots/pause.png) and [Settings](docs/screenshots/settings.png)** let you check party HP, choose keyboard and mouse or a PC controller, rebind actions and adjust gameplay, display and sound.
 - **Party and equipment screens** (`scripts/play.sh party`): the roster with faces, levels, HP and MP, then gear with a before-and-after stat comparison and a live preview drawn from the gear being tried. Keyboard, mouse and gamepad. See `docs/design/party-and-equipment.md`.
-- **Items** (`scripts/play.sh items`): one stash with filters (Potions, Head, Necklace, Chest, Belt, Gloves, Ring, Legs, Boots), and Drop, Empty or Destroy. In battle the Squire's Item command and the Skirmisher's Throw use potions with a splash, and throw weapons and potions up to 4 tiles. Fallen units leave loot gems, chests and a hidden lucky tile wait on the map, and victories pay spoils. Healing hurts the undead. See `docs/design/items.md`.
+- **[Items](docs/design/items.md)** (`scripts/play.sh items`). Filter the stash and drop, empty or destroy items. Chemists learn Item at job level 3 and Throw Item at 6. Potions splash adjacent tiles and have fixed strengths. Healing and revival items damage undead units. Skills heal and revive them. Units that perish leave loot gems. Battles can also award chests, hidden tiles and victory spoils.
 - **Tactics tab in the Godot editor**, built for this game:
   - **Map Editor:** paint heights, terrain and spawns on a grid, with a live 3D preview, undo, validation and one-click **Playtest**.
   - **Game Data:** forms for jobs, abilities, items, units and terrain, with dropdowns for references and validation across all data and maps.
@@ -43,6 +43,7 @@ scripts/play.sh                  # play the opening battle
 scripts/play.sh broken_causeway  # play a map as a plain skirmish
 scripts/play.sh party            # party and equipment screens (opening stash; --sample for the dev sample)
 scripts/play.sh items            # the Items screen
+scripts/play.sh --battle=res://dev/chemist.json  # practice both commands and every potion size
 scripts/format-data.sh           # tidy JSON after hand edits
 ```
 

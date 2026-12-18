@@ -33,6 +33,33 @@ func test_data_editor_unit_form() -> void:
 	ed.free()
 
 
+func test_chemist_job_level_and_restoration_round_trip_through_the_editor() -> void:
+	var ed: Control = _mount(DataEditor.new())
+	ed._select_table("units")
+	ed._select_record("practice_chemist")
+	(_field(ed._form, "job_level") as SpinBox).value = 5
+	ed._select_table("items")
+	ed._select_record("rejuvenation_potion")
+	(_field(ed._form, "restore_hp") as SpinBox).value = 12
+	(_field(ed._form, "restore_mp") as SpinBox).value = 8
+	check(ed.db.validate().is_empty())
+	var dir := "user://test-chemist-%d" % OS.get_process_id()
+	check_eq(DirAccess.make_dir_absolute(dir), OK)
+	for table in ["units", "items"]:
+		check(ed._dirty_tables.has(table))
+		check_eq(ed.db.save_table(table, dir), OK)
+		var path := dir.path_join(table + ".json")
+		var saved: Dictionary = JsonUtil.load_file(path)
+		if table == "units":
+			check_eq(saved.practice_chemist.job_level, 5)
+		else:
+			check_eq(saved.rejuvenation_potion.restore_hp, 12)
+			check_eq(saved.rejuvenation_potion.restore_mp, 8)
+		DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(dir)
+	ed.free()
+
+
 func test_terrain_prop_and_lighting() -> void:
 	var ed: Control = _mount(DataEditor.new())
 	ed._select_table("terrain")

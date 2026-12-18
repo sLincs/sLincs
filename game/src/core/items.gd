@@ -2,10 +2,10 @@
 class_name Items
 extends RefCounted
 ## What an item can do and where the Items screen lists it, read from its record in
-## data/items.json. Battles (the Item and Throw commands) and the party screens share these rules.
+## data/items.json. Battles (the Item and Throw Item commands) and the party screens share these rules.
 ##
 ## Use: a potion (slot consumable) with the Item command. Throw: any potion, any weapon and any
-## throwing item with the Throw command, except items the party must keep. Equip: anything that
+## throwing item with the Throw Item command, except items the party must keep. Equip: anything that
 ## goes in a gear slot (Party.GEAR_SLOTS). Discard: the Items screen drops, empties or destroys
 ## stash copies, as the item's `discard` says. "keep" items can't be discarded or thrown.
 

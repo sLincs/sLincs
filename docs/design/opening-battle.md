@@ -23,7 +23,7 @@ The only objective shown is **Defeat all Enemies**. The last enemy falling or fl
 
 Before the closing dialogue, all surviving party members regain full HP and MP. Knocked-out allies stand up even if their counters show zero. Temporary effects and guarding clear, and stats reflect the equipment still worn. No extra turns, items or revival spells are needed. Permanent losses, stolen equipment and spent items stay lost. Defeat and draw grant no recovery.
 
-A victory also rolls the battle's spoils: Forest Road Spoils (always a Healing Potion) and Forest Road Bonus (30% Hatchet, 20% Iron Dagger, 10% Silver Ruby Ring). Two Forest Road Chests and a hidden lucky tile lie on random free tiles picked by the seed, and goblins that perish leave gems. Any party member who walks over or onto one picks it up. See `docs/design/items.md`.
+A victory also rolls the battle's spoils: Forest Road Spoils (always a Healing Potion) and Forest Road Bonus (30% Hatchet, 20% Iron Dagger, 10% Silver Ruby Ring). The seed places two Forest Road Chests on free tiles. This battle has no hidden lucky tile. Goblins that perish leave gems. Any party member who walks over or onto one picks it up. See `docs/design/items.md`.
 
 ## Rules in this battle
 
@@ -44,20 +44,20 @@ End a player turn by choosing Map North, East, South or West after Skip or after
 
 An ordinary physical attack deals 25% more damage from the side and 50% more from behind. It has a 5% miss chance. Dodge and block are each 10% from the front, 8% from the side and 5% from behind. Ordinary magic has a 5% miss chance and a 10% resist chance. Scripted hit rates and damage percentages above take priority.
 
-Each ability sets the chances of Miss, Dodge, Block and Resist. A single roll picks one result, with any remaining chance going to success. A failed attempt still spends MP or the item. Healing, reviving and guarding are reliable by default. The Healing Tonic and Healing Potion use Mend without spending MP, and splash the tiles north, south, east and west of the target, friend or foe (see `docs/design/items.md`).
+Each ability sets the chances of Miss, Dodge, Block and Resist. A single roll picks one result, with any remaining chance going to success. A failed attempt still spends MP or the item. Healing, reviving and guarding are reliable by default.
 
 Deep water costs two movement points to enter. A submerged unit can take damage and only has Move. Select its current tile to tread water. A unit that moves into water chooses its facing immediately. Reaching dry ground restores any unused action.
 
 ## Menus
 
-- Squires: Move, Attack, Item, Swap, Skip. Swap is greyed out ("Unlocks later in the story.").
-- Knight (AI-controlled; the menu shows what he picks): Move, Attack, Skill, Shield, Swap, Skip. Swap is greyed out ("Special characters can't be swapped out."). Item belongs to the Squire job now.
-- Skill and Shield show only learned abilities. Item lists the party's potions. Potions without a battle effect yet stay greyed out.
+- Squires can Move, Attack or Skip. Swap is greyed out ("Unlocks later in the story.").
+- The AI-controlled Knight can Move, Attack, use Skill or Shield, or Skip. Swap is greyed out ("Special characters can't be swapped out.").
+- Skill and Shield show only learned abilities. The party carries potions, but the opening roster has no Chemist. Nobody here has Item or Throw Item.
 
 ## Knockout
 
 - At 0 HP a character is knocked out, not dead. The countdown appears showing 5.
-- It ticks after each of that character's own turns: 5, 4, 3, 2, 1, 0. At 0 they can still be revived. The tick after 0 is the end: the character and the gear they wear are gone for good.
+- It ticks after each of that character's own turns: 5, 4, 3, 2, 1, 0. At 0 they can still be revived. The tick after 0 is the end: the character and the gear they wear are gone for good. The body turns to smoke and a gem appears on the tile.
 - Imani, Pip and Lys can perish without ending the battle. If Lincs or Odran perishes, the result is Game Over. Even the last special character gets the full countdown.
 - Battles may list event flags in `required_flags`. If any are missing when the last enemy falls or flees, the result is Game Over. The opening requires no event flags.
 - The timer is live in this battle. Odran has enough MP for eight casts of Second Dawn. A long chase can still cost a party member if Odran runs out of MP or cannot reach them in time.
@@ -67,7 +67,7 @@ Deep water costs two movement points to enter. A submerged unit can take damage 
 - White Knight, Lv 50 of 99. Special, AI-controlled for the whole game, friend of Lincs' father.
 - Gear: Dawnsworn set. The blade and plate are Epic, the shield, helm, gauntlets and greaves Rare.
 - Lv 50 stats: HP 256, MP 98, ATK 60, DEF 69, MAG 33, RES 44, SPD 11, Move 4, Jump 2.
-- Skills learned by Lv 50: Radiant Cleave (Lv 10), Mending Light (15), Dawn Lance (20), Second Dawn (revive, 30) and Verdict (40). Shield: Bulwark (5) and Shield Bash. Sanctuary unlocks at 60, so it doesn't show yet. All names and numbers are placeholders to tune.
+- Skills learned by job Lv 50 include Radiant Cleave (Lv 10), Mending Light (15), Dawn Lance (20), Second Dawn (revive, 30) and Verdict (40). Shield: Bulwark (5) and Shield Bash. Sanctuary unlocks at 60, so it doesn't show yet. All names and numbers are placeholders to tune.
 - Later: grows to 99 with better gear. The first time we see him at 99 his job is Master White Knight (not built yet). Chat-bubble portraits age with level for him and the party (not built yet).
 
 ## Decisions to confirm (owner)
@@ -84,4 +84,4 @@ Settled: the name Odran; straight-line movement only; goblins leave Lincs for la
 
 ## Not built yet
 
-AI use of Item and Throw, Swap, Master White Knight, aged portraits, the sword quest, attack and hurt animations (sprites walk, turn with the camera and lie down when knocked out, but strike with a lunge).
+AI use of Item and Throw Item, Swap, Master White Knight, aged portraits, the sword quest, attack and hurt animations (sprites walk, turn with the camera and lie down when knocked out, but strike with a lunge).

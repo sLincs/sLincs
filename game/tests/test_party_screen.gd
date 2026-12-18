@@ -102,10 +102,25 @@ func test_detail_lists_stats_gear_and_only_learned_abilities() -> void:
 	check_eq(_frames(screen._figure), "05-odran.tres")
 	screen._select(2)
 	var pip := _texts(screen._abilities)
-	check("Strike" in pip and pip.find("Item") > pip.find("Command") and pip.find("Command") >= 0 and not "Passive" in pip, "a Lv 1 squire knows the attack and the Item command: " + pip)
+	check("Strike" in pip and "None learned yet" in pip and not "Item" in pip, "Squires start with Strike: " + pip)
 	check(screen._move_note.visible, "squires move in straight lines")
 	check_eq(screen._look.text, "Level 1")
 	check(not "Two Handed!" in _texts(screen._abilities))
+	screen.free()
+
+
+func test_party_lists_chemist_commands_as_the_job_learns_them() -> void:
+	var screen := _mount(true, ["practice_chemist"])
+	var m := screen.party.member("practice_chemist")
+	for level in [2, 3, 5, 6]:
+		m.job_level = level
+		screen._select(0)
+		var abilities := _texts(screen._abilities)
+		check("Job Lv %d" % level in screen._job.text)
+		check_eq("Command" in abilities, level >= 3)
+		check_eq(_label(screen._abilities, "Item") != null, level >= 3)
+		check_eq("Throw Item" in abilities, level >= 6)
+		check(not "Passive" in abilities)
 	screen.free()
 
 
@@ -118,7 +133,9 @@ func test_rarity_colors_come_from_the_art_manifest() -> void:
 	check_eq(MenuStyle.rarity_color(art, "common"), MenuStyle.COMMON, "readable plain text")
 	var rare := MenuStyle.rarity_color(art, "rare")
 	check(rare.b > rare.r and rare.get_luminance() > art.rarity_accent("rare").get_luminance(), "Rare stays blue, lifted for dark panels")
-	check_eq(MenuStyle.pips(art, {"rarity": "legendary"}).count, 4, "one pip per tier above Common")
+	var pips := MenuStyle.pips(art, {"rarity": "legendary"})
+	check_eq(pips.count, 4, "one pip per tier above Common")
+	pips.free()
 
 
 func test_unavailable_actions_are_greyed_with_the_reason() -> void:
@@ -345,7 +362,8 @@ func test_items_screen_filters_the_stash_and_asks_before_discarding() -> void:
 	check("throwing_knife" in items.items_in("weapons") and not "throwing_knife" in items.items_in("potions"))
 	_press("menu_next")
 	check_eq([items.filter, items._item, items._action.text], ["potions", "healing_tonic", "Empty"], "E steps to the next filter")
-	check("Use with Item" in _texts(items._info) and "Throw up to 4 tiles" in _texts(items._info))
+	for phrase in ["HP +7", "Use with Item (Chemist Lv 3)", "Throw up to 4 tiles with Throw Item (Chemist Lv 6)"]:
+		check(phrase in _texts(items._info), phrase)
 	_press("ui_accept")
 	check(items._confirm.visible, "Enter asks first")
 	check_eq([items._confirm_buttons[0].text, items._confirm_buttons[1].text], ["Empty 1", "Empty all 3"])

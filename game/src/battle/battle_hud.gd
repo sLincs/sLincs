@@ -17,6 +17,7 @@ const TEAM_COLORS := {"player": Color(0.55, 0.75, 1.0), "enemy": Color(1.0, 0.5,
 const HIGHLIGHT := Color(1.0, 0.85, 0.35)
 const PANEL_BG := Color(0.07, 0.08, 0.11, 0.86)
 const MENU_WIDTH := 170
+const OPTIONS_HEIGHT := 236.0  # six rows above the map controls
 const SCREEN_ARROWS := ["↓", "↘", "→", "↗", "↑", "↖", "←", "↙"]
 const COMPASS := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 
@@ -38,7 +39,9 @@ var _menu_title := Label.new()
 var _commands := VBoxContainer.new()
 var _options_panel: PanelContainer
 var _options_title := Label.new()
+var _options_scroll := ScrollContainer.new()
 var _options := VBoxContainer.new()
+var _options_menu := ""
 var _forecast_panel: PanelContainer
 var _forecast := RichTextLabel.new()
 var _dialog_panel: PanelContainer
@@ -96,7 +99,11 @@ func _ready() -> void:
 	menus.add_theme_constant_override("separation", 8)
 	root.add_child(menus)
 	_menu_panel = _box(menus, _menu_title, _commands)
-	_options_panel = _box(menus, _options_title, _options)
+	_options_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_options_scroll.follow_focus = true
+	_options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_options_scroll.add_child(_options)
+	_options_panel = _box(menus, _options_title, _options_scroll)
 	_menu_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_options_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
@@ -222,7 +229,7 @@ func _panel(parent: Control, preset: Control.LayoutPreset, offset: Vector2) -> P
 	return p
 
 
-func _box(parent: Control, title: Label, list: VBoxContainer) -> PanelContainer:
+func _box(parent: Control, title: Label, list: Control) -> PanelContainer:
 	var p := PanelContainer.new()
 	parent.add_child(p)
 	var col := VBoxContainer.new()
@@ -339,6 +346,8 @@ func set_actor(u: BattleUnit, db: GameData, submerged: bool = false) -> void:
 		tags.append("★ Special")
 	if u.ai_controlled:
 		tags.append("AI ally")
+	if u.job_level != u.level:
+		tags.append("Job Lv %d" % u.job_level)
 	if submerged and u.is_alive():
 		tags.append("Submerged · Move only")
 	var lines := PackedStringArray()
@@ -409,14 +418,21 @@ func show_commands(title: String, commands: Array[Dictionary], ai_mode: bool = f
 		_focus_first(_commands)
 
 
-## A submenu (Skill, Shield, Item or Throw): [{"id", "label", "enabled", "reason", "description"}].
+## A submenu (Skill, Shield, Item or Throw Item). The title follows the learned command's label.
 func show_options(menu: String, options: Array[Dictionary], ai_mode: bool = false) -> void:
+	_options_menu = menu
 	_options_title.text = menu.capitalize()
+	for button in _commands.get_children():
+		if button.get_meta("id") == menu:
+			_options_title.text = button.get_meta("label")
+			break
 	if options.is_empty():
 		var empty := {"item": "No potions", "throw": "Nothing to throw"}
 		options = [{"id": "", "label": str(empty.get(menu, "Nothing learned yet")), "enabled": false, "reason": ""}]
 	_fill(_options, options, func(id: String) -> void: option_chosen.emit(menu, id))
 	_options_panel.visible = true
+	_options_scroll.custom_minimum_size.y = minf(_options.get_combined_minimum_size().y, OPTIONS_HEIGHT)
+	_options_scroll.scroll_vertical = 0
 	if not ai_mode:
 		_focus_first(_options)
 
@@ -424,7 +440,7 @@ func show_options(menu: String, options: Array[Dictionary], ai_mode: bool = fals
 func hide_options() -> void:
 	if _options_panel.visible and not _ai_mode:
 		for button in _commands.get_children():
-			if button.get_meta("id") == _options_title.text.to_lower():
+			if button.get_meta("id") == _options_menu:
 				button.grab_focus()
 	_options_panel.visible = false
 
@@ -442,7 +458,7 @@ func hide_menus() -> void:
 func highlight(entry_id: String) -> void:
 	for list in [_commands, _options]:
 		for b in list.get_children():
-			var picked: bool = b.get_meta("id", "") == entry_id and list.get_parent().get_parent().visible
+			var picked: bool = b.get_meta("id", "") == entry_id and list.is_visible_in_tree()
 			b.add_theme_color_override("font_color", HIGHLIGHT if picked else Color.WHITE)
 			b.text = ("▶ " if picked else "") + str(b.get_meta("label", b.text))
 			if picked:
@@ -535,9 +551,13 @@ func show_item_forecast(user: BattleUnit, label: String, entries: Array[Dictiona
 		var what := ""
 		match str(f.kind):
 			"heal":
-				what = "+%d HP  (%d → %d)" % [f["min"], t.hp, mini(t.max_hp, t.hp + int(f["min"]))]
+				if f["min"] > 0:
+					var gain := mini(f["min"], t.max_hp - t.hp)
+					what = "+%d HP" % gain
+					if f.restore_mp == 0:
+						what += "  (%d → %d)" % [t.hp, t.hp + gain]
 			"revive":
-				what = "Revives with %d HP" % f["min"]
+				what = "Revives with %d HP" % mini(t.max_hp, f["min"])
 			"guard":
 				what = "Shield up"
 			_:
@@ -546,6 +566,9 @@ func show_item_forecast(user: BattleUnit, label: String, entries: Array[Dictiona
 				var ko := Combat.ko_chance(f, t.hp)
 				if ko > 0:
 					what += "  [color=#ff7766]KO %d%%[/color]" % roundi(ko * 100)
+		if f.restore_mp > 0:
+			var mp := mini(f.restore_mp, t.max_mp - t.mp)
+			what += "  ·  +%d MP" % mp if what != "" else "+%d MP  (%d → %d)" % [mp, t.mp, t.mp + mp]
 		var tag := ""
 		if str(f.kind) == "harm":
 			tag = "  [color=#d9a0ff]Undead[/color]"

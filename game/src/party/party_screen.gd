@@ -346,7 +346,7 @@ func _show(m: Party.Member) -> void:
 	MenuStyle.clear(_badges)
 	for tag in _tags(u):
 		_badges.add_child(tag)
-	var job_line := "%s · Lv %d" % [_job_name(m), u.level]
+	var job_line := "%s · Lv %d · Job Lv %d" % [_job_name(m), u.level, u.job_level]
 	if u.ai_controlled:
 		job_line += " · AI-controlled in battle"
 	_job.text = job_line
@@ -386,7 +386,7 @@ func _show(m: Party.Member) -> void:
 	_on_action_focus(get_viewport().gui_get_focus_owner() if is_inside_tree() else null)
 
 
-## Learned abilities for a menu. Passives that unlock a battle command (Item, Throw) list under
+## Learned abilities for a menu. Passives that unlock a battle command (Item, Throw Item) list under
 ## "command" instead of "passive".
 func _learned(u: BattleUnit, menu: String) -> PackedStringArray:
 	var source := "passive" if menu == "command" else menu

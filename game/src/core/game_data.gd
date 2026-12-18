@@ -20,7 +20,7 @@ const SCHEMA := {
 		"hp": 30, "mp": 10, "atk": 5, "def": 5, "mag": 5, "res": 5, "spd": 6,
 		"move": 4, "jump": 2, "move_pattern": "free", "attack": "strike", "abilities": [],
 		"weapons": [], "shields": true,  # weapon classes the job wields (empty: any); shield use
-		"undead": false,  # healing and reviving hurt this job (see Combat.forecast)
+		"undead": false,  # HP restoration from items hurts this job (see Combat.forecast)
 	},
 	"abilities": {
 		"name": "", "description": "", "kind": "physical", "target": "enemy", "menu": "skill",
@@ -33,6 +33,7 @@ const SCHEMA := {
 	"items": {
 		"name": "", "description": "", "slot": "weapon", "rarity": "common", "level": 1,
 		"atk": 0, "def": 0, "mag": 0, "res": 0, "spd": 0, "price": 0, "ability": "",
+		"restore_hp": 0, "restore_mp": 0,  # fixed amounts for healing and reviving items
 		"weapon_class": "", "jobs": [],
 		"area": 0,  # tiles around the target an item also reaches when used or thrown (potions: 1)
 		"discard": "drop",  # how the Items screen removes it: drop, empty, destroy or keep (never)
@@ -41,7 +42,7 @@ const SCHEMA := {
 	"equipment_sets": {"name": "", "job": "", "pieces": []},
 	"loot": {"name": "", "items": {}},  # items: {"item_id": percent}; see Loot
 	"units": {
-		"name": "", "team": "player", "job": "", "level": 1, "equipment": [],
+		"name": "", "team": "player", "job": "", "level": 1, "job_level": 1, "equipment": [],
 		"special": false, "ai_controlled": false,
 		"loot": "",  # what the gem holds when this unit perishes in battle
 	},
@@ -194,10 +195,15 @@ func validate() -> PackedStringArray:
 				errors.append("%s: only a passive can grant a weapon class" % where)
 			if t == "abilities" and rec.get("command", "") != "" and rec.get("kind") != "passive":
 				errors.append("%s: only a passive can grant a command" % where)
+			if t == "units":
+				var rank: Variant = rec.get("job_level")
+				if (rank is float or rank is int) and (rank < 1 or rank > Party.MAX_LEVEL or rank != int(rank)):
+					errors.append("%s.job_level: expected a whole level from 1 to %d" % [where, Party.MAX_LEVEL])
 			if t == "items":
 				var area: Variant = rec.get("area", 0)
 				if (area is float or area is int) and (area < 0 or area != int(area)):
 					errors.append("%s.area: expected a whole number of tiles from 0 up" % where)
+				_validate_restoration(rec, where, errors)
 			if t == "loot" and rec.get("items") is Dictionary:
 				for problem in Loot.problems(self, rec.items):
 					errors.append("%s.items: %s" % [where, problem])
@@ -223,6 +229,23 @@ func validate() -> PackedStringArray:
 						errors.append("%s.%s: unknown %s id '%s'" % [where, field, target, ref])
 	_validate_sets(errors)
 	return errors
+
+
+func _validate_restoration(item: Dictionary, where: String, errors: PackedStringArray) -> void:
+	for field in ["restore_hp", "restore_mp"]:
+		var amount: Variant = item.get(field)
+		if not (amount is float or amount is int):
+			return  # type error reported above
+		if amount < 0 or amount != int(amount):
+			errors.append("%s.%s: expected a whole amount from 0 up" % [where, field])
+	var effect: Variant = table("abilities").get(str(item.get("ability", "")))
+	var kind := str(effect.get("kind", "")) if effect is Dictionary else ""
+	if kind == "revive" and item.restore_hp <= 0:
+		errors.append("%s: a revival item needs positive HP" % where)
+	elif kind == "heal" and item.restore_hp + item.restore_mp <= 0:
+		errors.append("%s: a healing item needs HP or MP" % where)
+	elif kind not in ["heal", "revive"] and (item.restore_hp != 0 or item.restore_mp != 0):
+		errors.append("%s: restoration needs a heal or revive ability" % where)
 
 
 func _validate_sets(errors: PackedStringArray) -> void:

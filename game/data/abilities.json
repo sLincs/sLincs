@@ -350,7 +350,7 @@
     "min_range": 0,
     "vertical": 2,
     "mp_cost": 0,
-    "unlock_level": 1,
+    "unlock_level": 3,
     "miss": 0,
     "dodge": 0,
     "block": 0,
@@ -360,8 +360,8 @@
     "clear_path": false
   },
   "throw": {
-    "name": "Throw",
-    "description": "Unlocks the Throw command: throw a potion, a weapon or a throwing item up to 4 tiles away. Trees, rocks and steep ground block it. Thrown items are used up.",
+    "name": "Throw Item",
+    "description": "Unlocks the Throw Item command. Throw a potion, a weapon or a throwing item up to 4 tiles away. Trees, rocks and steep ground block it. Thrown items are used up.",
     "kind": "passive",
     "target": "enemy",
     "menu": "passive",
@@ -370,7 +370,7 @@
     "min_range": 1,
     "vertical": 3,
     "mp_cost": 0,
-    "unlock_level": 1,
+    "unlock_level": 6,
     "miss": 5,
     "dodge": 10,
     "block": 10,
