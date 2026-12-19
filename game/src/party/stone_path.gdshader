@@ -1,6 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
-// The Job Assignment dais: a raised oval built of individual fieldstones, like an old stone
+// The Job Assignment dais: a raised turntable built of individual fieldstones, like an old stone
 // bridge. Rough stones of mixed grey and tan, each lit from the upper left, set in deep dark
 // joints across the top and down a masonry wall.
 
@@ -8,6 +8,7 @@ uniform vec2 rect_size = vec2(1000.0, 450.0);
 uniform vec2 center = vec2(500.0, 220.0);
 uniform vec2 radii = vec2(450.0, 180.0);
 uniform float height = 36.0;  // the wall below the rim
+uniform float spin = 0.0;  // how far the turntable has turned, in radians
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -69,7 +70,9 @@ void fragment() {
 	float shadow = length((px - center - vec2(0.0, height + 12.0)) / (radii * 1.03));
 	vec4 col = vec4(0.0);
 	if (top <= 1.0) {
-		vec2 q = (px - center) * vec2(1.0, 2.0) / 30.0;
+		vec2 n = (px - center) / radii;  // on the unit disc, turned with the table
+		n = mat2(vec2(cos(spin), -sin(spin)), vec2(sin(spin), cos(spin))) * n;
+		vec2 q = n * radii.x / 32.0;
 		float rim = smoothstep(0.9, 1.0, top);
 		col = vec4(masonry(stones(q), px, 1.0 - 0.15 * rim), 1.0);
 		// The worn front edge catches the light where the top turns down into the wall.
@@ -77,7 +80,8 @@ void fragment() {
 	} else if (side <= 1.0) {
 		// The wall: the same stonework standing upright, flatter stones, darker toward the base.
 		float down = (px.y - (center.y + radii.y * sqrt(max(0.0, 1.0 - pow((px.x - center.x) / radii.x, 2.0))))) / height;
-		vec2 q = vec2(px.x / 26.0, px.y / 15.0);
+		float around = acos(clamp((px.x - center.x) / radii.x, -1.0, 1.0)) - spin;  // turns with the table
+		vec2 q = vec2(around * radii.x / 26.0, px.y / 15.0);
 		float face = 0.55 + 0.25 * (1.0 - abs(px.x - center.x) / radii.x);  // the curve turns away at the ends
 		col = vec4(masonry(stones(q), px, face * mix(1.0, 0.6, clamp(down, 0.0, 1.0))), 1.0);
 	} else if (shadow <= 1.0) {

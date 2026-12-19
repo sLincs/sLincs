@@ -203,3 +203,24 @@ func test_member_keys_skip_story_locked_members() -> void:
 	_press("ui_cancel")
 	check_eq(screen._index, 3, "the party screen shows whoever Job Assignment ended on")
 	screen.free()
+
+
+func test_the_dais_turns_the_chosen_job_to_the_front() -> void:
+	var screen := _mount()
+	var jobs := _open(screen, 0)
+	var ring := jobs._ring
+	check_eq(ring.spin, 0.0, "opens with the current job in front")
+	_press("ui_right")
+	check(_focus() == jobs._row_of("chemist") and ring.selected == jobs._row_of("chemist"))
+	check(ring.spin < 1.0, "turns over a few frames, not at once")
+	for i in 60:
+		ring._process(1.0 / 60.0)
+	check_eq(ring.spin, 1.0, "Chemist ends at the front")
+	check(ring.tiles[1].scale.x > ring.tiles[0].scale.x, "the front job stands largest")
+	_press("ui_left")
+	_press("ui_left")
+	for i in 60:
+		ring._process(1.0 / 60.0)
+	check_eq(fposmod(ring.spin, 3.0), 2.0, "Priest, the last job, ends at the front")
+	check(absf(ring.spin - 1.0) <= 1.5, "turned the short way round")
+	screen.free()

@@ -67,7 +67,7 @@ Debug builds (the editor and debug exports) open in **dev view**: every job is l
 
 ## Controls
 
-Up and down choose a job. Enter, Space or gamepad A assigns it. Esc, gamepad B or right-click goes back. Q/E, PageUp/PageDown or LB/RB switch members, skipping guests. Debug builds add F2 and − / =.
+Left and right (or up and down) turn the stone turntable to bring the next job to the front. Enter, Space or gamepad A assigns it. Esc, gamepad B or right-click goes back. Q/E, PageUp/PageDown or LB/RB switch members, skipping guests. Debug builds add F2 and − / =.
 
 ## Open
 

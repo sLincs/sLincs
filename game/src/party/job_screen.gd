@@ -11,7 +11,7 @@ extends Control
 ## between dev view and player view, and - and = lower or raise the chosen job's level so you can
 ## walk the tree. Release exports have neither, so the job tree always decides.
 ##
-## The arrow keys walk round the dais. Enter or A assigns it. Esc, B or right-click goes back. Q/E,
+## The arrow keys turn the dais to bring the next job to the front. Enter or A assigns it. Esc, B or right-click goes back. Q/E,
 ## PageUp/PageDown or LB/RB move to the previous or next member whose job can change.
 
 signal closed(member_index: int)
@@ -359,7 +359,7 @@ func _show_job(job_id: String) -> void:
 	for b in _rows:
 		(b.get_meta("caption") as Control).modulate.a = 1.0 if not crowded or b == tile else 0.0
 	if tile != null:
-		_pointer.follow(tile, Vector2(30, FEET * 0.5) * tile.scale)
+		_pointer.follow(tile, JobRing.point_at())
 	var level := m.level_in(job_id)
 	_plate_level.text = "Job Lv %d%s" % [level, " · Mastered" if level >= Party.MAX_LEVEL else ""]
 	_plate_job.text = Jobs.job_name(db, job_id)
@@ -586,13 +586,20 @@ func _input(event: InputEvent) -> void:
 		back()
 
 
-## The stone dais the jobs stand round: a raised oval of cobblestones (stone_path.gdshader), the
-## tiles laid out on it with the nearest one in front, and a gold glow under the chosen job.
+## The turntable the jobs stand round: a raised oval of fieldstones (stone_path.gdshader) that
+## turns to bring the chosen job to the front, with the nearer jobs larger and drawn over the
+## farther ones, and a gold glow under the chosen job.
 class JobRing:
 	extends Control
+	const FRONT := 1.22  # scale of the job at the front of the turntable
+	const BACK := 0.7  # scale at the back
+	const TURN := 7.0  # how quickly the turntable catches up with the choice
 	var tiles: Array[Button] = []
 	var selected: Button
-	var _stones := ColorRect.new()  # the cobbled dais, under everything
+	var spin := 0.0  # slots turned: the tile with this index stands at the front
+	var _goal := 0.0
+	var _snap := true  # the next choice jumps straight to the front (new list or member)
+	var _stones := ColorRect.new()  # the stone turntable, under everything
 	var _marks := Control.new()  # the glow under the chosen job, over the stones
 
 	func _init() -> void:
@@ -605,45 +612,72 @@ class JobRing:
 			add_child(layer)
 			layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		_marks.draw.connect(_draw_marks)
-		resized.connect(func() -> void: arrange(tiles))
+		resized.connect(_layout)
 
+	## Turns the turntable until `tile` stands at the front, the short way round.
 	func select(tile: Button) -> void:
 		selected = tile
-		_marks.queue_redraw()
+		var i := tiles.find(tile)
+		if i < 0:
+			return
+		var n := float(tiles.size())
+		_goal = spin + wrapf(i - spin, -n * 0.5, n * 0.5)
+		if _snap:
+			spin = _goal
+			_snap = false
+		_layout()
 
-	## Spreads `list` round the oval from the front, then on round to the right. An even count
-	## starts half a step round, so the jobs stand in rows that overlap less. Tiles further back
-	## stand a little smaller and draw behind the nearer ones; a crowded dais shrinks them all.
+	## Puts `list` on the turntable in order round it, the first after the current choice.
 	func arrange(list: Array[Button]) -> void:
 		tiles = list
+		_snap = true
+		_layout()
+
+	## Where a tile at turntable slot `index` stands now and how large: the front is straight
+	## toward the viewer, and the next slots run round to the right.
+	func _layout() -> void:
 		var n := tiles.size()
 		var radii := _radii()
 		var crowd := clampf(8.0 / maxf(1, n), 0.72, 1.0)
 		var order: Array[Button] = []
 		for i in n:
 			var tile := tiles[i]
-			var angle := PI * 0.5 - (i + (0.5 if n % 2 == 0 else 0.0)) * TAU / maxf(1, n)
+			var angle := PI * 0.5 - (i - spin) * TAU / maxf(1, n)
 			var depth := (sin(angle) + 1.0) * 0.5  # 0 at the back, 1 at the front
-			tile.scale = Vector2.ONE * lerpf(0.78, 1.0, depth) * crowd
+			tile.scale = Vector2.ONE * lerpf(BACK, FRONT, depth * depth) * lerpf(crowd, 1.0, depth * depth)
 			tile.pivot_offset = Vector2(TILE.x * 0.5, FEET)
 			tile.position = center() + Vector2(cos(angle), sin(angle)) * radii - tile.pivot_offset
 			tile.set_meta("depth", depth)
 			order.append(tile)
 		order.sort_custom(func(a: Button, b: Button) -> bool: return a.get_meta("depth") < b.get_meta("depth"))
 		for i in order.size():
-			move_child(order[i], 2 + i)  # after the stones and the marks
+			if order[i].get_index() != 2 + i:
+				move_child(order[i], 2 + i)  # after the stones and the marks
 		var m := _stones.material as ShaderMaterial
 		m.set_shader_parameter("rect_size", size)
 		m.set_shader_parameter("center", center())
-		m.set_shader_parameter("radii", _radii() + Vector2(TILE.x * 0.5, 16))
+		m.set_shader_parameter("radii", radii + Vector2(TILE.x * 0.45, 22))
+		m.set_shader_parameter("spin", spin * TAU / maxf(1, n))
 		_marks.queue_redraw()
 
-	func center() -> Vector2:
-		return Vector2(size.x * 0.5, (size.y + FEET * 0.78 - (TILE.y - FEET)) * 0.5)
+	func _process(delta: float) -> void:
+		if is_equal_approx(spin, _goal):
+			return
+		spin = _goal if absf(_goal - spin) < 0.002 else lerpf(spin, _goal, minf(1.0, delta * TURN))
+		_layout()
 
-	## Where the boots stand: wide enough to part the side jobs, tall enough to part the rows.
+	## Where the front job's pointer goes, from the tile's own top left corner.
+	static func point_at() -> Vector2:
+		var pivot := Vector2(TILE.x * 0.5, FEET)
+		return pivot + (Vector2(34, FEET * 0.5) - pivot) * FRONT
+
+	func center() -> Vector2:
+		return Vector2(size.x * 0.5, FEET * BACK + _radii().y)
+
+	## Where the boots stand: as wide as the stage allows, and tall enough that the back job's
+	## head and the front job's name both fit.
 	func _radii() -> Vector2:
-		return Vector2(clampf(size.x * 0.5 - TILE.x * 0.6, 120, 420), maxf(50, size.y * 0.5 - (FEET * 0.78 + TILE.y - FEET) * 0.5))
+		return Vector2(clampf(size.x * 0.5 - TILE.x * 0.45, 120, 540), maxf(50, (size.y - FEET * BACK - (TILE.y - FEET) * FRONT) * 0.5))
 
 	func _draw_marks() -> void:
 		if is_instance_valid(selected):
