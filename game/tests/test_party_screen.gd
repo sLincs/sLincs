@@ -246,7 +246,7 @@ func test_tabs_skip_chronicle_and_preserve_unit_action_and_inventory_filter() ->
 	check(screen.tab == "options" and _focus() == gameplay)
 	_key(KEY_TAB, true)
 	check_eq(screen.tab, "inventory")
-	check_eq([items.filter, items._item], ["potions", "fire_flask"])
+	check_eq([items.filter, items._item], ["items", "fire_flask"])
 	check(not items._confirm.visible and _focus() == items._row_of("fire_flask"), "a pending discard is cancelled")
 	check_eq(screen.party.owned("fire_flask"), 2)
 	screen._tabs.units.pressed.emit()
@@ -480,7 +480,7 @@ func test_default_screen_uses_opening_party_and_its_stash() -> void:
 	check_eq([screen._gp.text, screen._qp.text], ["0", "0"])
 	check("56 gear" in screen._counts.text and "792 supplies" in screen._counts.text)
 	var inventory := screen.open_items()
-	inventory.show_filter("potions")
+	inventory.show_filter("items")
 	check_eq(inventory._rows.size(), 8)
 	check("Charm-Reversal" in _texts(inventory._list) and "×99" in _texts(inventory._list))
 	screen.show_tab("units")
@@ -511,16 +511,36 @@ func test_default_screen_uses_opening_party_and_its_stash() -> void:
 	screen.free()
 
 
+func test_items_filter_includes_misc_and_quest_items_without_potion_actions() -> void:
+	var screen := _mount()
+	for slot: String in ["misc", "quest"]:
+		var item: Dictionary = GameData.SCHEMA.items.duplicate(true)
+		item.merge({"name": slot.capitalize(), "slot": slot, "discard": "keep" if slot == "quest" else "drop"}, true)
+		screen.db.tables.items[slot] = item
+		screen.party.add_item(slot)
+		check(Items.uses(item).is_empty(), slot + " has no battle or equipment actions")
+	check(screen.db.validate().is_empty(), "both inventory types are valid game data")
+	var inventory := screen.open_items()
+	inventory.show_filter("items")
+	check_eq(Array(inventory.items_in("items")), ["healing_tonic", "misc", "quest", "fire_flask"])
+	check_eq(inventory._tabs.items.text, "Items  4")
+	inventory._row_of("misc").grab_focus()
+	check("miscellaneous" in _texts(inventory._info) and not "USES" in _texts(inventory._info))
+	inventory._row_of("quest").grab_focus()
+	check("quest item" in _texts(inventory._info) and inventory._action.disabled)
+	screen.free()
+
+
 func test_items_screen_filters_the_stash_and_asks_before_discarding() -> void:
 	var screen := _mount()
 	var items := screen.open_items()
 	check_eq(items.filter, "all")
 	var tabs: Array = items._tabs.values().map(func(b: Button) -> String: return b.text)
-	check_eq(tabs.slice(0, 10), ["All  13", "Potions  2", "Head  1", "Necklace  0", "Chest  2", "Belt  0", "Gloves  0", "Ring  0", "Legs  1", "Boots  1"])
-	check_eq(Array(items.items_in("potions")), ["healing_tonic", "fire_flask"], "a fire flask also counts as a potion")
-	check("throwing_knife" in items.items_in("weapons") and not "throwing_knife" in items.items_in("potions"))
+	check_eq(tabs.slice(0, 10), ["All  13", "Items  2", "Head  1", "Necklace  0", "Chest  2", "Belt  0", "Gloves  0", "Ring  0", "Legs  1", "Boots  1"])
+	check_eq(Array(items.items_in("items")), ["healing_tonic", "fire_flask"], "the flask also appears under Items")
+	check("throwing_knife" in items.items_in("weapons") and not "throwing_knife" in items.items_in("items"))
 	_press("menu_next")
-	check_eq([items.filter, items._item, items._action.text], ["potions", "healing_tonic", "Empty"], "E steps to the next filter")
+	check_eq([items.filter, items._item, items._action.text], ["items", "healing_tonic", "Empty"], "E steps to the next filter")
 	for phrase in ["HP +7", "Use with Item (Chemist Lv 3)", "Throw up to 4 tiles with Throw Item (Chemist Lv 6)"]:
 		check(phrase in _texts(items._info), phrase)
 	_press("ui_accept")

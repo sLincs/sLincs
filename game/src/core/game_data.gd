@@ -65,10 +65,10 @@ const OPTIONAL_REFS := {"items": ["ability"], "units": ["loot"]}
 const WEAPON_CLASSES := ["dagger", "long_sword", "two_handed_sword", "bow", "staff"]
 const WEAPON_CLASS_OR_NONE := ["", "dagger", "long_sword", "two_handed_sword", "bow", "staff"]
 ## Item types. The gear slots are Party.GEAR_SLOTS. A consumable (potion) is used with the Item
-## command; a throwing item is only thrown. Neither can be worn.
-const ITEM_SLOTS := ["weapon", "shield", "head", "armor", "hands", "legs", "feet", "amulet", "ring", "belt", "consumable", "throwing"]
+## command. Throwing items can only be thrown. Misc and quest items stay in the stash.
+const ITEM_SLOTS := ["weapon", "shield", "head", "armor", "hands", "legs", "feet", "amulet", "ring", "belt", "consumable", "throwing", "misc", "quest"]
 ## Items screen filters an item can join through `categories` (see Items.FILTERS for the rest).
-const ITEM_CATEGORIES := ["potions", "head", "necklace", "chest", "belt", "gloves", "ring", "legs", "boots", "weapons", "shields"]
+const ITEM_CATEGORIES := ["items", "head", "necklace", "chest", "belt", "gloves", "ring", "legs", "boots", "weapons", "shields"]
 
 ## Fields limited to a fixed set of values. On a list field, every entry must be one of them.
 const ENUMS := {

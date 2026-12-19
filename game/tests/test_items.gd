@@ -6,7 +6,7 @@ extends TestCase
 func test_filters_follow_the_slots_and_extra_categories() -> void:
 	var db := GameData.load_all()
 	var cases := {
-		"healing_potion": "potions", "leather_cap": "head", "ember_amulet": "necklace",
+		"healing_potion": "items", "leather_cap": "head", "ember_amulet": "necklace",
 		"cloth_tunic": "chest", "ash_belt": "belt", "leather_gloves": "gloves", "copper_ruby_ring": "ring",
 		"bronze_greaves": "legs", "leather_boots": "boots", "iron_blade": "weapons",
 		"throwing_knife": "weapons", "bronze_square_shield": "shields",
@@ -18,9 +18,9 @@ func test_filters_follow_the_slots_and_extra_categories() -> void:
 		var others := Items.FILTERS.keys().filter(func(f: String) -> bool: return f != "all" and f != cases[id] and Items.in_filter(item, f))
 		check_eq(others, [], "%s only under %s" % [id, cases[id]])
 	var flask := db.get_record("items", "fire_flask")
-	check(Items.in_filter(flask, "weapons") and Items.in_filter(flask, "potions"), "an item can fall into two categories")
+	check(Items.in_filter(flask, "weapons") and Items.in_filter(flask, "items"), "an item can fall into two categories")
 	check_eq(Array(GameData.ITEM_CATEGORIES), Items.FILTERS.keys().slice(1), "every filter but All can be an extra category")
-	check_eq(Items.FILTERS.keys().slice(1, 10), ["potions", "head", "necklace", "chest", "belt", "gloves", "ring", "legs", "boots"], "the requested filters, in order")
+	check_eq(Items.FILTERS.keys().slice(1, 10), ["items", "head", "necklace", "chest", "belt", "gloves", "ring", "legs", "boots"], "the requested filters, in order")
 
 
 func test_what_each_item_can_do() -> void:

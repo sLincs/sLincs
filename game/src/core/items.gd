@@ -13,7 +13,7 @@ extends RefCounted
 ## also shows under every filter in its `categories` (GameData.ITEM_CATEGORIES).
 const FILTERS := {
 	"all": ["All", []],
-	"potions": ["Potions", ["consumable"]],
+	"items": ["Items", ["consumable", "misc", "quest"]],
 	"head": ["Head", ["head"]],
 	"necklace": ["Necklace", ["amulet"]],
 	"chest": ["Chest", ["armor"]],
@@ -29,7 +29,7 @@ const FILTERS := {
 const SLOT_NAMES := {
 	"weapon": "Weapon", "shield": "Shield", "head": "Head", "armor": "Chest", "hands": "Gloves",
 	"legs": "Legs", "feet": "Boots", "amulet": "Necklace", "ring": "Ring", "belt": "Belt",
-	"consumable": "Potion", "throwing": "Throwing",
+	"consumable": "Potion", "throwing": "Throwing", "misc": "Miscellaneous", "quest": "Quest item",
 }
 const DISCARD_VERBS := {"drop": "Drop", "empty": "Empty", "destroy": "Destroy", "keep": ""}
 const THROWN_SLOTS: PackedStringArray = ["consumable", "weapon", "throwing"]

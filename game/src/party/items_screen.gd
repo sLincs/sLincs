@@ -14,8 +14,8 @@ signal closed
 signal stash_changed
 
 const NOTHING := "-"  # the placeholder row when nothing matches the filter
-## List order: potions and throwing items, then gear in slot order.
-const SLOT_ORDER: PackedStringArray = ["consumable", "throwing", "weapon", "shield", "head", "armor", "hands", "legs", "feet", "amulet", "ring", "belt"]
+## List order: potions, miscellaneous items, quest items, throwing items, then gear.
+const SLOT_ORDER: PackedStringArray = ["consumable", "misc", "quest", "throwing", "weapon", "shield", "head", "armor", "hands", "legs", "feet", "amulet", "ring", "belt"]
 
 var db: GameData
 var art: CharacterArt
@@ -269,8 +269,10 @@ func _show_item(id: String) -> void:
 			bonuses.append("%s %s%d" % [stat.to_upper(), "+" if v > 0 else "-", absi(v)])
 	if not bonuses.is_empty():
 		_info.add_child(MenuStyle.label("   ".join(bonuses), "", MenuStyle.GOLD))
-	_info.add_child(MenuStyle.heading("Uses"))
-	for line in use_lines(item):
+	var lines := use_lines(item)
+	if not lines.is_empty():
+		_info.add_child(MenuStyle.heading("Uses"))
+	for line in lines:
 		var l := MenuStyle.label("•  " + line)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_info.add_child(l)

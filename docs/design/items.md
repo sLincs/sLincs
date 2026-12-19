@@ -38,14 +38,15 @@ A job with `undead` set or the `undead` battle effect makes a unit undead.
 
 ## Other items
 
-- **Throwing items** can only be thrown. Throwing Knife, Hatchet and Javelin hit as physical weapons. Fire Flask casts Flame Burst and can burn allies in its splash. Its extra `potions` category lists it under both Potions and Weapons.
+- **Throwing items** can only be thrown. Throwing Knife, Hatchet and Javelin hit as physical weapons. Fire Flask casts Flame Burst and can burn allies in its splash. Its extra `items` category lists it under both Items and Weapons.
 - **Equipment** goes in Weapon, Shield, Head, Chest, Gloves, Legs, Boots, Necklace, Ring or Belt. Greaves use the boot art for now.
 - A thrown weapon uses the thrower’s ATK with its own ATK in place of the worn weapon’s. Throw Item has a 5% miss chance. Dodge and block are each 10% from the front and lower from the side and back.
 - Each item’s `discard` sets the action for removing loose copies. Gear and throwing items use Drop, potions use Empty, and Fire Flask uses Destroy. Grandfather’s Sword is marked `keep`, which prevents discarding or throwing it.
 
 ## Inventory tab
 
-- Filter by All, Potions, Head, Necklace, Chest, Belt, Gloves, Ring, Legs, Boots, Weapons or Shields. Each tab counts distinct items.
+- Filter by All, Items, Head, Necklace, Chest, Belt, Gloves, Ring, Legs, Boots, Weapons or Shields. Each tab counts distinct items.
+- **Items** groups potions (`consumable`), miscellaneous items (`misc`) and quest items (`quest`). Use `discard: keep` for items the player must retain. Only potions qualify for the battle Item command.
 - Each row shows the name in its rarity color, available actions and quantity. Details include bonuses, potion strength and the commands used in battle.
 - Drop, Empty and Destroy ask whether to remove one copy or the entire stack. Cancel leaves the stash unchanged.
 - Tab and Shift+Tab or RT/LT switch party tabs. Returning to Inventory restores the filter and selected item. Q/E, PageUp/PageDown or LB/RB change filters. Up and down choose an item. Enter or A starts the discard. Esc, B or right-click backs out one step.

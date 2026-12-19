@@ -2034,6 +2034,6 @@
     "jobs": [],
     "area": 1,
     "discard": "destroy",
-    "categories": ["potions"]
+    "categories": ["items"]
   }
 }
