@@ -1,0 +1,23 @@
+{
+  "forest_road": {
+    "name": "Goblin scouts",
+    "map": "res://maps/forest_road.json",
+    "enemies": ["goblin", "goblin"],
+    "rewards": ["forest_road_spoils", "forest_road_bonus"],
+    "chest": "forest_chest"
+  },
+  "training_grounds": {
+    "name": "Goblin foragers",
+    "map": "res://maps/training_grounds.json",
+    "enemies": ["goblin", "goblin"],
+    "rewards": ["forest_road_spoils", "forest_road_bonus"],
+    "chest": "forest_chest"
+  },
+  "broken_causeway": {
+    "name": "A lone Ashfang",
+    "map": "res://maps/broken_causeway.json",
+    "enemies": ["ashfang"],
+    "rewards": ["forest_road_spoils", "forest_road_bonus"],
+    "chest": "forest_chest"
+  }
+}

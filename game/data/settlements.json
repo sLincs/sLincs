@@ -1,0 +1,18 @@
+{
+  "westhaven": {"name": "Westhaven", "kingdom": "valdenhien", "x": 107, "y": 610, "major": false},
+  "barleyford": {"name": "Barleyford", "kingdom": "valdenhien", "x": 335, "y": 633, "major": false},
+  "highmere": {"name": "Highmere", "kingdom": "valdenhien", "x": 501, "y": 514, "major": true},
+  "larkmill": {"name": "Larkmill", "kingdom": "valdenhien", "x": 583, "y": 693, "major": false},
+  "briarwick": {"name": "Briarwick", "kingdom": "orrenwald", "x": 304, "y": 376, "major": false},
+  "hartsbay": {"name": "Hartsbay", "kingdom": "orrenwald", "x": 189, "y": 252, "major": false},
+  "alderspire": {"name": "Alderspire", "kingdom": "orrenwald", "x": 563, "y": 243, "major": true},
+  "flintgate": {"name": "Flintgate", "kingdom": "orrenwald", "x": 680, "y": 438, "major": false},
+  "snowmelt": {"name": "Snowmelt", "kingdom": "threnmark", "x": 1057, "y": 387, "major": false},
+  "bellscar": {"name": "Bellscar", "kingdom": "threnmark", "x": 1160, "y": 232, "major": false},
+  "veyrcourt": {"name": "Veyrcourt", "kingdom": "threnmark", "x": 1354, "y": 350, "major": true},
+  "rimeport": {"name": "Rimeport", "kingdom": "threnmark", "x": 1535, "y": 212, "major": false},
+  "copperwash": {"name": "Copperwash", "kingdom": "serevain", "x": 1366, "y": 515, "major": false},
+  "sunstep": {"name": "Sunstep", "kingdom": "serevain", "x": 1401, "y": 686, "major": false},
+  "marrowick": {"name": "Marrowick", "kingdom": "serevain", "x": 1133, "y": 552, "major": true},
+  "ochreford": {"name": "Ochreford", "kingdom": "serevain", "x": 1015, "y": 699, "major": false}
+}

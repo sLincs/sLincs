@@ -58,6 +58,7 @@ var _result_panel: PanelContainer
 var _result_title := Label.new()
 var _result_text := Label.new()
 var _replay_hint := Label.new()
+var _return_button := Button.new()
 var _combat_ended := false
 var _ai_mode := false
 
@@ -175,6 +176,8 @@ func _ready() -> void:
 	_replay_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_replay_hint.hide()
 	result_box.add_child(_replay_hint)
+	_return_button.hide()
+	result_box.add_child(_return_button)
 
 	for p in [_unit_panel, _menu_panel, _options_panel, _forecast_panel, _dialog_panel, _result_panel]:
 		p.visible = false
@@ -662,3 +665,10 @@ func show_result(title: String, lines: PackedStringArray, color: Color) -> void:
 	_result_title.add_theme_color_override("font_color", color)
 	_result_text.text = "\n".join(lines)
 	_result_panel.visible = true
+
+
+func offer_return(caption: String, action: Callable) -> void:
+	_return_button.text = caption
+	_return_button.pressed.connect(action, CONNECT_ONE_SHOT)
+	_return_button.show()
+	_return_button.grab_focus()

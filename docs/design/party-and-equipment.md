@@ -66,4 +66,4 @@ Still open:
 
 ## Not built yet
 
-Battles still build units from `data/units.json`, so gear changed here doesn't carry into a battle yet, and losses, found items, spoils and JP in battle don't carry back. Fielding the party from `Party` is the next step (`Party.unit_record` is the bridge). Also not built: save slots and files, EXP and character level-ups, Master White Knight, and status effects.
+[World map](world-map.md) battles after the opening field the current party. Losses, found items, spoils and JP carry back on victory. Road wins also grant a character level every three victories as a draft rule. Standalone party and battle launches still use separate starting rosters. Save slots, EXP, Master White Knight and status effects remain future work.

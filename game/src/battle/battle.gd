@@ -32,6 +32,8 @@ static var last_map_path := ""
 static var last_battle_path := ""
 static var watch_index := 0  # persists as the scene reloads between seeds
 
+var journey: WorldTravel  # supplied by the world screen for campaign battles
+var _opening := false
 var db: GameData
 var state: BattleState
 var map: BattleMap
@@ -98,10 +100,10 @@ func _ready() -> void:
 		autoplay = true
 		rng_seed = watch_seeds[watch_index]
 		print("Watching seed %d (%d/%d)" % [rng_seed, watch_index + 1, watch_seeds.size()])
-	db = GameData.load_all()
+	db = journey.db if journey != null else GameData.load_all()
 	for e in db.validate():
 		push_warning("data: %s" % e)
-	state = _load_state(rng_seed)
+	state = journey.make_battle() if journey != null else _load_state(rng_seed)
 	if state == null:
 		return
 	map = state.map
@@ -168,6 +170,7 @@ func _open_pause() -> void:
 	add_child(menu)
 	menu.settings_applied.connect(_apply_settings)
 	menu.resumed.connect(_configure_input)
+	menu.restart_requested.connect(_restart)
 	menu.open(hud, settings, state, art, turn_count)
 
 
@@ -200,6 +203,7 @@ func _load_state(rng_seed: int) -> BattleState:
 			push_warning("%s: %s" % [last_map_path, e])
 		return BattleState.from_map(db, m, maxi(rng_seed, 0))
 	var path := last_battle_path if last_battle_path != "" else DEFAULT_BATTLE
+	_opening = path == DEFAULT_BATTLE
 	print("Battle: ", path)
 	var def := BattleState.load_battle(path)
 	for e in BattleState.validate_battle(db, def):
@@ -500,6 +504,8 @@ func _finish(result: String) -> void:
 		lines.append("Back on their feet: %s" % ", ".join(summary.recovered))
 	if not summary.jp.is_empty():
 		lines.append(jp_line(db, summary.jp))
+		if journey != null and journey.level_up_on_win():
+			lines.append("Road victories · Surviving party members gain a level (max 99)")
 	if not summary.perished.is_empty():
 		lines.append("Lost for good: %s" % ", ".join(summary.perished))
 	if result == "defeat":
@@ -518,6 +524,11 @@ func _finish(result: String) -> void:
 		lines.append("\nPress R to replay from the first seed")
 	hud.show_message("")
 	hud.show_result(RESULT_TITLES.get(result, result), lines, GOLD if result == "victory" else Color(1, 0.45, 0.4))
+	if not autoplay and (journey != null or (_opening and result == "victory")):
+		var caption := "World map" if result == "victory" else "Return to settlement"
+		if journey != null and result == "victory" and not journey.steps.is_empty():
+			caption = "Continue journey"
+		hud.offer_return(caption, _return_to_map.bind(summary))
 	print("BATTLE OVER: %s after %d turns" % ["Draw (turn limit)" if result == "draw" else result.capitalize(), turn_count])
 	if has_next:
 		await _pause(4.0)
@@ -525,6 +536,25 @@ func _finish(result: String) -> void:
 		get_tree().reload_current_scene()
 	elif autoplay and watch_seeds.is_empty():
 		get_tree().quit(0)
+
+
+func _return_to_map(summary: Dictionary) -> void:
+	if journey == null:
+		journey = WorldTravel.new(db, state.rng.seed)
+	var screen := load("res://scenes/world.tscn").instantiate() as WorldScreen
+	screen.journey = journey
+	screen.reveal_from = journey.completed
+	journey.accept_result(state, summary)
+	get_tree().change_scene_to_node(screen)
+
+
+func _restart() -> void:
+	if journey == null:
+		get_tree().reload_current_scene()
+	else:
+		var battle: Node = load("res://scenes/battle.tscn").instantiate()
+		battle.journey = journey
+		get_tree().change_scene_to_node(battle)
 
 
 # --- player turn -----------------------------------------------------------
@@ -1197,7 +1227,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if phase == Phase.OVER and event.is_action_pressed("replay"):
 		watch_index = 0
-		get_tree().reload_current_scene()
+		_restart()
 		return
 	if phase == Phase.DIALOG:
 		var click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT

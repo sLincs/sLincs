@@ -1,0 +1,56 @@
+{
+  "opening_ambush": {
+    "name": "Opening Ambush",
+    "place": "westhaven",
+    "order": 1,
+    "text": "Four brothers wear the four crowns of this continent. Lincs, son of the King of Valdenhien, leaves Westhaven with three fellow squires."
+  },
+  "ford_report": {
+    "name": "The ford keeper",
+    "place": "barleyford",
+    "order": 2,
+    "text": "“A goblin stole your grandfather’s sword?” The keeper sets down his cup. “Best tell your father yourself. Take the high road to Highmere.”"
+  },
+  "royal_seal": {
+    "name": "The king’s seal",
+    "place": "highmere",
+    "order": 3,
+    "text": "“My brother in Orrenwald knows every trail through the mountains,” says the king. He presses his seal into the wax. “Show him this at Alderspire.”"
+  },
+  "north_pass": {
+    "name": "The northern court",
+    "place": "alderspire",
+    "order": 4,
+    "text": "Lincs’ uncle turns the letter over. “I’d know that seal in the dark. Fetch my charts. My nephew will need them at Flintgate.”"
+  },
+  "pass_watch": {
+    "name": "Over the divide",
+    "place": "flintgate",
+    "order": 5,
+    "text": "At dawn the watch raises the eastern gate. Across Brothers’ Pass lies Threnmark, the snow country of Lincs’ second uncle. The descent ends at Snowmelt."
+  },
+  "snow_bridge": {
+    "name": "The thaw",
+    "place": "snowmelt",
+    "order": 6,
+    "text": "The last of the ice breaks free of the piers. A courier rides over the bridge with an invitation for Lincs to join his uncle at Veyrcourt."
+  },
+  "river_writ": {
+    "name": "A letter south",
+    "place": "veyrcourt",
+    "order": 7,
+    "text": "“Your father and I used to race the riverboats down to Copperwash.” The king hands Lincs a writ of passage. “Give my brother in Serevain my regards.”"
+  },
+  "red_road": {
+    "name": "The red roads",
+    "place": "copperwash",
+    "order": 8,
+    "text": "A ferryman taps three smudges of red clay on the chart. “Those are the caravan roads. The king keeps his court in Marrowick, just west of here.”"
+  },
+  "homeward": {
+    "name": "The fourth crown",
+    "place": "marrowick",
+    "order": 9,
+    "text": "The last of Lincs’ three uncles unrolls a survey of the southern mountains. A passage above Ochreford leads back into Valdenhien."
+  }
+}

@@ -5,6 +5,7 @@ extends CanvasLayer
 
 signal settings_applied(settings: GameSettings)
 signal resumed
+signal restart_requested
 
 var _settings: GameSettings
 var _hud: BattleHud
@@ -144,7 +145,7 @@ func _leave(quit: bool) -> void:
 	if quit:
 		get_tree().quit()
 	else:
-		get_tree().reload_current_scene()
+		restart_requested.emit()
 
 
 func _resume() -> void:

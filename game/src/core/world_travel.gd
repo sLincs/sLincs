@@ -1,0 +1,292 @@
+@tool
+class_name WorldTravel
+extends RefCounted
+## One journey. The chart, route preview and walking all use the same road vertices.
+## Only finishing the next story event can expand the network. Passing through a
+## settlement or winning a repeatable encounter never completes its story event.
+
+const OPENING := "res://battles/opening_ambush.json"
+const START := "westhaven"
+const SIZE := Vector2(1672, 941)  # pixels in the chart, before zoom
+const WINS_PER_LEVEL := 3
+
+var db: GameData
+var party: Party
+var completed := 0
+var current := START  # most recent settlement, including intermediate stops
+var position: Vector2
+var steps: Array[Dictionary] = []
+var encounter := {}  # held unchanged through a restart, until the result is accepted
+var road_wins := 0
+var rng := RandomNumberGenerator.new()
+
+
+func _init(data: GameData, world_seed: int = 1) -> void:
+	db = data
+	party = Party.load_start(db, OPENING)
+	position = point(current)
+	rng.seed = world_seed
+
+
+func point(id: String) -> Vector2:
+	var place := db.get_record("settlements", id)
+	return Vector2(place.x, place.y)
+
+
+func unlocked(event: String) -> bool:
+	return event == "" or db.get_record("world_story", event).order <= completed
+
+
+func kingdoms() -> PackedStringArray:
+	var ids := PackedStringArray()
+	for id: String in db.table("kingdoms"):
+		if unlocked(db.get_record("kingdoms", id).after):
+			ids.append(id)
+	return ids
+
+
+func settlements() -> PackedStringArray:
+	var known := kingdoms()
+	var ids := PackedStringArray()
+	for id: String in db.table("settlements"):
+		if db.get_record("settlements", id).kingdom in known:
+			ids.append(id)
+	return ids
+
+
+func roads() -> PackedStringArray:
+	var ids := PackedStringArray()
+	for id: String in db.table("roads"):
+		if unlocked(db.get_record("roads", id).after):
+			ids.append(id)
+	return ids
+
+
+func next_event() -> Dictionary:
+	for event: Dictionary in db.table("world_story").values():
+		if event.order == completed + 1:
+			return event
+	return {}
+
+
+func story_here() -> bool:
+	return steps.is_empty() and encounter.is_empty() and next_event().get("place", "") == current
+
+
+## The opening requires a victory. The following scenes finish when the player
+## reads and confirms them at the right settlement, in order.
+func complete_scene() -> bool:
+	if completed == 0 or not story_here():
+		return false
+	completed += 1
+	return true
+
+
+## Endpoints are settlements. Interior vertices are [x, y] bends or [x, y, chance]
+## battle spots. The position of a spot is the same in either direction.
+func vertices(id: String) -> Array[Dictionary]:
+	var road := db.get_record("roads", id)
+	var points: Array[Dictionary] = [{"at": point(road.from), "place": road.from, "chance": 0, "road": id}]
+	for v: Array in road.path:
+		points.append({"at": Vector2(v[0], v[1]), "place": "", "chance": int(v[2]) if v.size() == 3 else 0, "road": id})
+	points.append({"at": point(road.to), "place": road.to, "chance": 0, "road": id})
+	return points
+
+
+## Dijkstra by distance along the painted road, not by hops or encounter count.
+## A stable iteration order breaks ties without consuming an encounter roll.
+func route_to(target: String) -> Array[Dictionary]:
+	var pending := settlements()
+	if target == current or target not in pending:
+		return []
+	var edges := {}
+	var lengths := {}
+	for id in roads():
+		var path := vertices(id)
+		edges[id] = path
+		var length := 0.0
+		for i in range(1, path.size()):
+			length += path[i - 1].at.distance_to(path[i].at)
+		lengths[id] = length
+	var distance := {current: 0.0}
+	var previous := {}
+	while not pending.is_empty():
+		var best := ""
+		for id in pending:
+			if distance.get(id, INF) < distance.get(best, INF):
+				best = id
+		if best == "":
+			return []
+		if best == target:
+			break
+		pending.remove_at(pending.find(best))
+		for id: String in edges:
+			var path: Array = edges[id]
+			var other: String = path.back().place if path.front().place == best else path.front().place
+			if other not in pending or (path.front().place != best and path.back().place != best):
+				continue
+			var cost: float = distance[best] + lengths[id]
+			if cost < distance.get(other, INF):
+				distance[other] = cost
+				previous[other] = id
+	var result: Array[Dictionary] = []
+	while target != current:
+		var part: Array[Dictionary] = edges[previous[target]]
+		if part.front().place == target:
+			part.reverse()
+		target = part.pop_front().place
+		part.append_array(result)
+		result = part
+	return result
+
+
+func depart(target: String) -> bool:
+	if not steps.is_empty() or not encounter.is_empty():
+		return false
+	steps = route_to(target)
+	return not steps.is_empty()
+
+
+## Consume before rolling. Returning from a battle resumes at the next bend.
+func reach_vertex(rolls: RandomNumberGenerator) -> void:
+	if steps.is_empty() or not encounter.is_empty():
+		return
+	var step: Dictionary = steps.pop_front()
+	position = step.at
+	if step.place != "":
+		current = step.place
+	elif step.chance > 0 and rolls.randi_range(1, 100) <= step.chance:
+		var road := db.get_record("roads", step.road)
+		var battle := db.get_record("road_battles", road.battle)
+		encounter = {
+			"name": "%s · %s" % [road.name, battle.name], "map": battle.map, "seed": rolls.randi(),
+			"enemies": battle.enemies, "rewards": battle.rewards, "chests": [{"loot": battle.chest}],
+		}
+
+
+func make_battle() -> BattleState:
+	if completed == 0 and story_here():
+		return BattleState.from_battle(db, BattleState.load_battle(OPENING), rng.seed)
+	if encounter.is_empty():
+		return null
+	return BattleState.from_battle(db, encounter, -1, party)
+
+
+## Road wins count toward a party level separately from job progress.
+func level_up_on_win() -> bool:
+	return not encounter.is_empty() and (road_wins + 1) % WINS_PER_LEVEL == 0
+
+
+## BattleState has already rolled loot and restored survivors. Commit only on
+## accepting the result so a replay cannot duplicate spoils or change the roster.
+func accept_result(state: BattleState, summary: Dictionary) -> void:
+	var opening := completed == 0
+	if not opening and encounter.is_empty():
+		return
+	var level_up := level_up_on_win()
+	encounter = {}
+	if summary.result != "victory":
+		steps.clear()
+		position = point(current)
+		return
+	if opening:
+		completed += 1
+	else:
+		road_wins += 1
+	party.inventory.assign(state.inventory)
+	for lost in state.perished:
+		if lost.team == "player":
+			party.perish(lost.data_id)
+	for member in party.members:
+		var u := state.find_unit(member.unit_id)
+		if u == null:
+			continue
+		for slot: String in member.gear.keys():
+			if member.gear[slot] not in u.equipment:
+				member.gear.erase(slot)
+		if level_up and not u.ai_controlled:
+			member.level = mini(member.level + 1, Party.MAX_LEVEL)
+	party.award_jp(summary.jp)
+
+
+## Called after GameData's field types and references pass.
+static func problems(data: GameData) -> PackedStringArray:
+	var errors := PackedStringArray()
+	var orders := {}
+	var quarters := {}
+	for id: String in data.table("kingdoms"):
+		var quarter: String = data.get_record("kingdoms", id).quarter
+		if quarters.has(quarter):
+			errors.append("kingdoms.%s: two rulers in %s" % [id, quarter])
+		quarters[quarter] = id
+	for id: String in data.table("world_story"):
+		var n: float = data.get_record("world_story", id).order
+		if n < 1 or n > data.table("world_story").size() or n != int(n) or orders.has(int(n)):
+			errors.append("world_story.%s: need unique consecutive orders starting at 1" % id)
+		orders[int(n)] = id
+	for table in ["settlements", "kingdoms"]:
+		for id: String in data.table(table):
+			var rec := data.get_record(table, id)
+			if not Rect2(Vector2.ZERO, SIZE).has_point(Vector2(rec.x, rec.y)):
+				errors.append("%s.%s: outside the world chart" % [table, id])
+	for id: String in data.table("road_battles"):
+		var battle := data.get_record("road_battles", id)
+		if not FileAccess.file_exists(battle.map):
+			errors.append("road_battles.%s: missing map" % id)
+			continue
+		var map := BattleMap.load_file(battle.map)
+		if map == null or battle.enemies.is_empty() or battle.enemies.size() > map.enemies.size():
+			errors.append("road_battles.%s: enemy group must fit the map" % id)
+		for unit: String in battle.enemies:
+			if data.get_record("units", unit).team != "enemy":
+				errors.append("road_battles.%s: %s is not an enemy" % [id, unit])
+	for id: String in data.table("roads"):
+		var road := data.get_record("roads", id)
+		if road.from == road.to:
+			errors.append("roads.%s: need distinct endpoints" % id)
+		for place: String in [road.from, road.to]:
+			var kingdom := data.get_record("kingdoms", data.get_record("settlements", place).kingdom)
+			if kingdom.after != "" and data.get_record("world_story", kingdom.after).order > data.get_record("world_story", road.after).order:
+				errors.append("roads.%s: opens before %s is visible" % [id, place])
+		var spots := 0
+		for v: Variant in road.path:
+			if not v is Array or v.size() not in [2, 3] or not v.all(func(n: Variant) -> bool: return n is float or n is int):
+				errors.append("roads.%s: expected [x, y] or [x, y, chance]" % id)
+				continue
+			if not Rect2(Vector2.ZERO, SIZE).has_point(Vector2(v[0], v[1])):
+				errors.append("roads.%s: outside the world chart" % id)
+			if v.size() == 3:
+				spots += 1
+				if v[2] < 1 or v[2] > 100 or v[2] != int(v[2]):
+					errors.append("roads.%s: expected a whole chance from 1 to 100" % id)
+		if spots == 0:
+			errors.append("roads.%s: needs a battle spot" % id)
+	if errors.is_empty() and not orders.is_empty():
+		_check_progression(data, orders, errors)
+	return errors
+
+
+## Check for circular gates such as a court opening its own only access road.
+static func _check_progression(data: GameData, orders: Dictionary, errors: PackedStringArray) -> void:
+	var start := data.get_record("settlements", START)
+	if start.is_empty() or data.get_record("kingdoms", start.kingdom).after != "":
+		errors.append("settlements.%s: missing or hidden starting settlement" % START)
+	var open := {START: []}
+	var reached := {START: true}
+	for i in range(1, orders.size() + 1):
+		var event := data.get_record("world_story", orders[i])
+		if not reached.has(event.place):
+			errors.append("world_story.%s: no road to %s before this event" % [orders[i], event.place])
+		for road: Dictionary in data.table("roads").values():
+			if road.after == orders[i]:
+				open.get_or_add(road.from, []).append(road.to)
+				open.get_or_add(road.to, []).append(road.from)
+		var queue := reached.keys()
+		while not queue.is_empty():
+			for other: String in open[queue.pop_back()]:
+				if not reached.has(other):
+					reached[other] = true
+					queue.append(other)
+	for place: String in data.table("settlements"):
+		if not reached.has(place):
+			errors.append("settlements.%s: never reachable" % place)

@@ -85,7 +85,7 @@ static func load_battle(path: String) -> Dictionary:
 
 
 ## A scripted battle from a battle file's contents. Null if its map can't load.
-static func from_battle(data: GameData, def: Dictionary, seed_override: int = -1) -> BattleState:
+static func from_battle(data: GameData, def: Dictionary, seed_override: int = -1, travelers: Party = null) -> BattleState:
 	var m := BattleMap.load_file(str(def.get("map", "")))
 	if m == null:
 		return null
@@ -97,7 +97,7 @@ static func from_battle(data: GameData, def: Dictionary, seed_override: int = -1
 	st.rules = def.get("rules", [])
 	st.events = def.get("events", [])
 	st.required_flags = PackedStringArray(def.get("required_flags", []))
-	var inv: Dictionary = def.get("inventory", {})
+	var inv: Dictionary = travelers.inventory if travelers != null else def.get("inventory", {})
 	for item_id in inv:
 		st.inventory[str(item_id)] = int(inv[item_id])
 	var ai: Dictionary = def.get("ai", {})
@@ -107,7 +107,12 @@ static func from_battle(data: GameData, def: Dictionary, seed_override: int = -1
 	st.rng.seed = seed_override if seed_override >= 0 else int(def.get("seed", 0))
 	st.ai_rng.seed = st.rng.seed + 1
 	st.loot_rng.seed = st.rng.seed + 2
-	st._spawn(PackedStringArray(def.get("party", [])))
+	# Road battles keep the terrain and spawn positions but field smaller patrols.
+	if travelers != null and def.has("enemies"):
+		m.enemies.resize(def.enemies.size())
+		for i in m.enemies.size():
+			m.enemies[i].unit = def.enemies[i]
+	st._spawn(PackedStringArray(def.get("party", [])), travelers)
 	st._place_pickups(def.get("chests", []), str(def.get("lucky", "")))
 	return st
 
@@ -129,9 +134,13 @@ static func from_map(data: GameData, m: BattleMap, rng_seed: int = 0) -> BattleS
 	return st
 
 
-func _spawn(party: PackedStringArray) -> void:
-	for i in mini(party.size(), map.player_spawns.size()):
-		add_unit(BattleUnit.from_data(db, party[i], _instance_id(party[i])), map.player_spawns[i])
+func _spawn(party: PackedStringArray, travelers: Party = null) -> void:
+	if travelers != null:
+		for i in mini(travelers.members.size(), map.player_spawns.size()):
+			add_unit(travelers.battle_unit(db, travelers.members[i]), map.player_spawns[i])
+	else:
+		for i in mini(party.size(), map.player_spawns.size()):
+			add_unit(BattleUnit.from_data(db, party[i], _instance_id(party[i])), map.player_spawns[i])
 	for e in map.enemies:
 		var u := BattleUnit.from_data(db, e.unit, "%s_%d" % [e.unit, _count_data_id(e.unit) + 1])
 		u.team = "enemy"

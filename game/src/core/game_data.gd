@@ -9,11 +9,19 @@ extends RefCounted
 const DATA_DIR := "res://data"
 const MAP_DIR := "res://maps"
 const BATTLE_DIR := "res://battles"
-const TABLES: PackedStringArray = ["terrain", "jobs", "abilities", "items", "equipment_sets", "loot", "units"]
+const TABLES: PackedStringArray = [
+	"terrain", "jobs", "abilities", "items", "equipment_sets", "loot", "units",
+	"kingdoms", "settlements", "world_story", "road_battles", "roads",
+]
 const FAILED_OUTCOMES: PackedStringArray = ["miss", "dodge", "block", "resist"]
 
 ## Field -> default value. The type of the default is the type the field must have.
 const SCHEMA := {
+	"kingdoms": {"name": "", "quarter": "sw", "after": "", "x": 0, "y": 0},
+	"settlements": {"name": "", "kingdom": "", "x": 0, "y": 0, "major": false},
+	"world_story": {"name": "", "place": "", "order": 1, "text": ""},
+	"roads": {"name": "", "from": "", "to": "", "after": "", "path": [], "battle": ""},
+	"road_battles": {"name": "", "map": "", "enemies": [], "rewards": [], "chest": ""},
 	"terrain": {"name": "", "color": "#808080", "move_cost": 1, "walkable": true, "prop": "", "submerges": false},
 	"jobs": {
 		"name": "", "description": "",
@@ -52,6 +60,11 @@ const SCHEMA := {
 
 ## Fields that hold ids from another table (a string or an array of strings).
 const REFS := {
+	"kingdoms": {"after": "world_story"},
+	"settlements": {"kingdom": "kingdoms"},
+	"world_story": {"place": "settlements"},
+	"roads": {"from": "settlements", "to": "settlements", "after": "world_story", "battle": "road_battles"},
+	"road_battles": {"enemies": "units", "rewards": "loot", "chest": "loot"},
 	"jobs": {"attack": "abilities", "abilities": "abilities"},
 	"items": {"ability": "abilities", "jobs": "jobs"},
 	"equipment_sets": {"job": "jobs", "pieces": "items"},
@@ -59,7 +72,7 @@ const REFS := {
 }
 
 ## Reference fields that may be left empty ("" means none).
-const OPTIONAL_REFS := {"items": ["ability"], "units": ["loot"]}
+const OPTIONAL_REFS := {"items": ["ability"], "units": ["loot"], "kingdoms": ["after"]}
 
 ## Weapon classes for jobs.weapons, plus "" (none) for items and abilities.
 const WEAPON_CLASSES := ["dagger", "long_sword", "two_handed_sword", "bow", "staff"]
@@ -72,6 +85,7 @@ const ITEM_CATEGORIES := ["items", "head", "necklace", "chest", "belt", "gloves"
 
 ## Fields limited to a fixed set of values. On a list field, every entry must be one of them.
 const ENUMS := {
+	"kingdoms": {"quarter": ["sw", "nw", "ne", "se"]},
 	"terrain": {"prop": ["", "tree"]},  # model drawn on top of the tile
 	"jobs": {"move_pattern": ["free", "line"], "weapons": WEAPON_CLASSES},
 	"abilities": {
@@ -231,6 +245,8 @@ func validate() -> PackedStringArray:
 						errors.append("%s.%s: unknown %s id '%s'" % [where, field, target, ref])
 	_validate_sets(errors)
 	errors.append_array(Jobs.problems(self))
+	if errors.is_empty():
+		errors.append_array(WorldTravel.problems(self))
 	return errors
 
 

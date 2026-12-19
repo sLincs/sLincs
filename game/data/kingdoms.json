@@ -1,0 +1,6 @@
+{
+  "valdenhien": {"name": "Valdenhien", "quarter": "sw", "after": "", "x": 320, "y": 741},
+  "orrenwald": {"name": "Orrenwald", "quarter": "nw", "after": "royal_seal", "x": 430, "y": 162},
+  "threnmark": {"name": "Threnmark", "quarter": "ne", "after": "pass_watch", "x": 1290, "y": 137},
+  "serevain": {"name": "Serevain", "quarter": "se", "after": "river_writ", "x": 1215, "y": 741}
+}
