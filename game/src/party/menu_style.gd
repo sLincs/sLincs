@@ -62,6 +62,7 @@ static func make_theme() -> Theme:
 	var serif := SystemFont.new()
 	serif.font_names = PackedStringArray(["Georgia", "Liberation Serif", "DejaVu Serif", "Times New Roman"])
 	serif.font_weight = 600
+	pixel_text(serif)
 	t.set_font("font", "MenuTab", serif)
 	t.set_font_size("font_size", "MenuTab", 24)
 	_label_variation(t, "CardName", 31, Color("fff3dc"))
@@ -105,6 +106,14 @@ static func use_skin(skin_name: String, root: Node = null) -> void:
 ## The current theme's color for LEATHER, CARD or 2 (the rim).
 static func skin_color(role: int) -> Color:
 	return SKINS[skin][role]
+
+
+## Hard-edged glyphs to match the pixel panels: no smoothing, snapped to whole pixels. The
+## project's default font gets the same from the [gui] settings in project.godot.
+static func pixel_text(font: SystemFont) -> void:
+	font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	font.hinting = TextServer.HINTING_NORMAL
+	font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 
 
 ## A dark drop shadow under every label so text reads on mottled leather.

@@ -20,6 +20,7 @@ func _init() -> void:
 	set_constant("separation", "HBoxContainer", 12)
 	var serif := SystemFont.new()
 	serif.font_names = PackedStringArray(["Georgia", "Liberation Serif", "DejaVu Serif", "Times New Roman"])
+	MenuStyle.pixel_text(serif)
 	for kind: String in ["Title", "Heading"]:
 		set_type_variation(kind, "Label")
 		set_font("font", kind, serif)
