@@ -2,13 +2,12 @@ shader_type canvas_item;
 render_mode unshaded;
 // The Job Assignment dais: a raised oval built of individual fieldstones, like an old stone
 // bridge. Rough stones of mixed grey and tan, each lit from the upper left, set in deep dark
-// joints across the top and down a masonry wall. Drawn in chunky pixels.
+// joints across the top and down a masonry wall.
 
 uniform vec2 rect_size = vec2(1000.0, 450.0);
 uniform vec2 center = vec2(500.0, 220.0);
 uniform vec2 radii = vec2(450.0, 180.0);
 uniform float height = 36.0;  // the wall below the rim
-uniform float pixel = 3.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -64,7 +63,7 @@ vec3 masonry(vec4 s, vec2 px, float light) {
 }
 
 void fragment() {
-	vec2 px = floor(UV * rect_size / pixel) * pixel + pixel * 0.5;
+	vec2 px = UV * rect_size;
 	float top = length((px - center) / radii);
 	float side = length((px - center - vec2(0.0, height)) / radii);
 	float shadow = length((px - center - vec2(0.0, height + 12.0)) / (radii * 1.03));
@@ -84,6 +83,5 @@ void fragment() {
 	} else if (shadow <= 1.0) {
 		col = vec4(0.0, 0.0, 0.0, 0.5);
 	}
-	col.rgb = floor(col.rgb * 28.0 + 0.5) / 28.0;
 	COLOR = col;
 }

@@ -1,10 +1,9 @@
 shader_type canvas_item;
 render_mode unshaded;
 // Job Assignment's floor: worn flagstones in running bond, seen at the battle maps' isometric
-// angle, lit from above the dais and drawn in chunky pixels to match the leather panels.
+// angle, lit from above the dais.
 
 uniform vec2 rect_size = vec2(1600.0, 900.0);
-uniform float pixel = 3.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -18,7 +17,7 @@ float noise(vec2 p) {
 }
 
 void fragment() {
-	vec2 px = floor(UV * rect_size / pixel) * pixel;
+	vec2 px = UV * rect_size;
 	vec2 c = px - rect_size * vec2(0.36, 0.55);  // light pools over the dais
 	vec2 p = c * vec2(1.0, 2.0);
 	vec2 g = vec2(p.x + p.y, p.y - p.x) / vec2(230.0, 150.0);
@@ -35,13 +34,12 @@ void fragment() {
 	stone *= 1.0 - 0.35 * crack;
 	vec2 edge = vec2(f.x, f.y) * vec2(230.0, 150.0) / 150.0;
 	vec2 far = (1.0 - f) * vec2(230.0, 150.0) / 150.0;
-	float mortar = step(min(min(edge.x, edge.y), min(far.x, far.y)), 0.035);
-	float lit = step(min(edge.x, edge.y), 0.075) * (1.0 - mortar);
-	float shade = step(min(far.x, far.y), 0.075) * (1.0 - mortar);
+	float mortar = smoothstep(0.045, 0.028, min(min(edge.x, edge.y), min(far.x, far.y)));
+	float lit = smoothstep(0.085, 0.065, min(edge.x, edge.y)) * (1.0 - mortar);
+	float shade = smoothstep(0.085, 0.065, min(far.x, far.y)) * (1.0 - mortar);
 	vec3 col = stone * (1.0 + 0.16 * lit - 0.2 * shade);
 	col = mix(col, vec3(0.1, 0.09, 0.08), mortar);
 	float light = 1.0 - smoothstep(150.0, 1250.0, length(p));
 	col *= mix(0.22, 1.05, light);
-	col = floor(col * 28.0 + 0.5) / 28.0;
 	COLOR = vec4(col, 1.0);
 }
