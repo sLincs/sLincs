@@ -80,7 +80,7 @@ func member() -> Party.Member:
 ## in it, beside the chosen job's details. Under the dais a plate names the chosen job and shows
 ## what it does to each stat.
 func _build() -> void:
-	var column := MenuStyle.page(self)
+	var column := MenuStyle.page(self, true)
 	var top := HBoxContainer.new()
 	column.add_child(top)
 	top.add_child(_tab("◀  Q", -1))
@@ -582,8 +582,8 @@ func _input(event: InputEvent) -> void:
 ## out on it with the nearest one in front, and a gold glow under the chosen job.
 class JobRing:
 	extends Control
-	const STONE := Color(0.2, 0.19, 0.2)
-	const SEAM := Color(0.08, 0.07, 0.08)
+	const STONE := Color(0.4, 0.38, 0.35)
+	const SEAM := Color(0.2, 0.18, 0.16)
 	const BRASS := Color(0.66, 0.52, 0.3)
 	var tiles: Array[Button] = []
 	var selected: Button
@@ -630,8 +630,8 @@ class JobRing:
 	func _draw() -> void:
 		var center := center()
 		var radii := _radii() + Vector2(TILE.x * 0.5, 34)
-		_oval(center + Vector2(0, 18), radii * 1.02, Color(0, 0, 0, 0.35))
-		_oval(center + Vector2(0, 10), radii, STONE.darkened(0.35))
+		_oval(center + Vector2(0, 26), radii * 1.03, Color(0, 0, 0, 0.45))
+		_oval(center + Vector2(0, 16), radii, STONE.darkened(0.45))
 		_oval(center, radii, STONE)
 		for k: float in [0.72, 0.42]:
 			_ring(center, radii * k, SEAM, 2.0)

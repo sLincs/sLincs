@@ -140,9 +140,10 @@ static func _box(bg: Color, radius: int, margin: int, border := Color.TRANSPAREN
 	return s
 
 
-## The page frame: the backdrop and a centered column at most MAX_WIDTH wide.
-static func page(parent: Control) -> VBoxContainer:
-	var bg := Backdrop.new()
+## The page frame: the backdrop (the stone floor when `stone`) and a centered column at most
+## MAX_WIDTH wide.
+static func page(parent: Control, stone: bool = false) -> VBoxContainer:
+	var bg := Backdrop.new(stone)
 	parent.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
@@ -488,11 +489,11 @@ class Leather:
 class Backdrop:
 	extends ColorRect
 
-	func _init() -> void:
+	func _init(stone: bool = false) -> void:
 		color = BG
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var m := ShaderMaterial.new()
-		m.shader = preload("res://src/party/party_backdrop.gdshader")
+		m.shader = preload("res://src/party/stone_floor.gdshader") if stone else preload("res://src/party/party_backdrop.gdshader")
 		material = m
 		resized.connect(func() -> void: m.set_shader_parameter("rect_size", size))
 
