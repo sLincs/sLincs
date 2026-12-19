@@ -138,6 +138,26 @@ func test_world_encounters_can_miss_and_a_loss_returns_to_last_settlement() -> v
 	check_eq(w.road_wins, 0)
 
 
+## The owner's rate: every battle spot starts a fight on 40% of crossings.
+func test_world_battle_spots_start_a_fight_on_forty_percent_of_crossings() -> void:
+	var w := WorldTravel.new(GameData.load_all())
+	for id: String in w.db.table("roads"):
+		for v: Array in w.db.get_record("roads", id).path:
+			if v.size() == 3:
+				check_eq(int(v[2]), 40, id)
+	w.completed = 1
+	w.db.get_record("roads", "salt_road").path = [[212, 619, 40]]
+	var fights := 0
+	for i in 1000:
+		w.steps = w.route_to("barleyford" if w.current == "westhaven" else "westhaven")
+		w.reach_vertex(w.rng)
+		if not w.encounter.is_empty():
+			fights += 1
+			w.encounter = {}
+		w.reach_vertex(w.rng)
+	check(fights >= 360 and fights <= 440, "%d fights in 1000 crossings" % fights)
+
+
 func test_world_data_rejects_hidden_endpoints_bad_spots_and_invalid_story_order() -> void:
 	var db := GameData.load_all()
 	db.get_record("roads", "greenway").after = "opening_ambush"
@@ -179,7 +199,7 @@ func test_world_screen_mouse_keys_pad_and_lock_feedback() -> void:
 	root.push_input(key)
 	screen.journey.completed = 1
 	screen._suggest()
-	check(not screen._action.disabled and "35%" in screen._detail.text)
+	check(not screen._action.disabled and "40%" in screen._detail.text)
 	screen._action.pressed.emit()
 	check(screen._busy and screen._party.disabled)
 	check_eq(chart.hero.animation, &"NE")

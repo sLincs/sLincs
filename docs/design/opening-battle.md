@@ -1,6 +1,6 @@
 # Opening battle: Opening Ambush
 
-The first fight, right after the opening scenes and credits. It teaches commands, forecasts and the Job system, then introduces Lincs' mentor, a Lv 50 White Knight. Play it with `scripts/play.sh` (no argument).
+The first fight, right after the opening scenes and credits. It teaches commands, forecasts and the Job system, then introduces Lincs' mentor, a Lv 50 White Knight. Play it on its own with `scripts/play.sh opening_ambush`. In the full game, New Game on the title screen starts it from Westhaven on the world map.
 
 Watch both sides play with `scripts/play.sh --watch=1,3`. The camera shows the entire field before zooming in. Space or the playback button pauses and resumes. The next seed starts automatically. Press R on the final result to replay the list.
 

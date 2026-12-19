@@ -7,7 +7,7 @@ config_version=5
 
 config/name="Tactics Project"
 config/description="Original tactical RPG (working title). Height-grid battles, modern isometric camera."
-run/main_scene="res://scenes/battle.tscn"
+run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [display]

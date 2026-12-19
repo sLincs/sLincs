@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # shellcheck source-path=SCRIPTDIR
-# Runs a battle.  scripts/play.sh [name] [--watch=1,3]
-#   no name: the opening battle (battles/opening_ambush.json)
+# Runs the game or one screen.  scripts/play.sh [name] [--watch=1,3]
+#   no arguments: the title screen (New Game, Continue, Load Game, Options)
 #   a battle name plays battles/<name>.json; otherwise maps/<name>.json as a plain skirmish
+#   options only (such as --watch=1,3): the opening battle (battles/opening_ambush.json)
 #   world: the campaign from Westhaven (--atlas: debug preview with every road)
 #   party: Units with the opening roster and stash (--sample: dev balances and stash, --no-stash: empty)
 #   party --options: open the Options tab
@@ -11,6 +12,9 @@
 set -euo pipefail
 # shellcheck source=godot-env.sh
 . "$(dirname "$0")/godot-env.sh"
+if [ $# -eq 0 ]; then
+  exec "$GODOT" --path .
+fi
 if [ "${1:-}" = world ]; then
   exec "$GODOT" --path . res://scenes/world.tscn -- "${@:2}"
 fi
@@ -30,4 +34,4 @@ if [ $# -gt 0 ] && [[ "$1" != --* ]]; then
     set -- "--map=res://maps/$1.json" "${@:2}"
   fi
 fi
-exec "$GODOT" --path . -- "$@"
+exec "$GODOT" --path . res://scenes/battle.tscn -- "$@"

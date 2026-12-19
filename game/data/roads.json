@@ -4,7 +4,7 @@
     "from": "westhaven",
     "to": "barleyford",
     "after": "opening_ambush",
-    "path": [[147, 592], [176, 598], [212, 619, 35], [256, 612], [283, 614]],
+    "path": [[147, 592], [176, 598], [212, 619, 40], [256, 612], [283, 614]],
     "battle": "forest_road"
   },
   "kings_road": {
@@ -28,7 +28,7 @@
     "from": "larkmill",
     "to": "highmere",
     "after": "ford_report",
-    "path": [[610, 644], [590, 616, 35], [548, 592], [543, 552]],
+    "path": [[610, 644], [590, 616, 40], [548, 592], [543, 552]],
     "battle": "forest_road"
   },
   "greenway": {
@@ -36,7 +36,7 @@
     "from": "highmere",
     "to": "briarwick",
     "after": "royal_seal",
-    "path": [[472, 479], [435, 459], [396, 455, 30], [361, 419], [325, 414]],
+    "path": [[472, 479], [435, 459], [396, 455, 40], [361, 419], [325, 414]],
     "battle": "forest_road"
   },
   "bracken": {
@@ -52,7 +52,7 @@
     "from": "briarwick",
     "to": "alderspire",
     "after": "royal_seal",
-    "path": [[368, 343], [409, 341], [451, 321, 35], [511, 291], [540, 286]],
+    "path": [[368, 343], [409, 341], [451, 321, 40], [511, 291], [540, 286]],
     "battle": "forest_road"
   },
   "old_hunt": {
@@ -60,7 +60,7 @@
     "from": "hartsbay",
     "to": "alderspire",
     "after": "north_pass",
-    "path": [[246, 228], [311, 254, 35], [391, 245], [441, 255, 35], [522, 239]],
+    "path": [[246, 228], [311, 254, 40], [391, 245], [441, 255, 40], [522, 239]],
     "battle": "forest_road"
   },
   "cliff": {
@@ -68,7 +68,7 @@
     "from": "alderspire",
     "to": "flintgate",
     "after": "north_pass",
-    "path": [[596, 286], [601, 323, 30], [585, 352], [607, 382], [639, 414]],
+    "path": [[596, 286], [601, 323, 40], [585, 352], [607, 382], [639, 414]],
     "battle": "training_grounds"
   },
   "quarry": {
@@ -76,7 +76,7 @@
     "from": "highmere",
     "to": "flintgate",
     "after": "north_pass",
-    "path": [[541, 501], [586, 463, 45], [629, 446]],
+    "path": [[541, 501], [586, 463, 40], [629, 446]],
     "battle": "broken_causeway"
   },
   "brothers_pass": {
@@ -84,7 +84,7 @@
     "from": "flintgate",
     "to": "snowmelt",
     "after": "pass_watch",
-    "path": [[737, 457], [804, 472, 45], [870, 474], [924, 446], [962, 440, 45], [1004, 414]],
+    "path": [[737, 457], [804, 472, 40], [870, 474], [924, 446], [962, 440, 40], [1004, 414]],
     "battle": "broken_causeway"
   },
   "icefield": {
@@ -92,7 +92,7 @@
     "from": "snowmelt",
     "to": "bellscar",
     "after": "snow_bridge",
-    "path": [[1072, 339], [1110, 309, 35], [1144, 283]],
+    "path": [[1072, 339], [1110, 309, 40], [1144, 283]],
     "battle": "training_grounds"
   },
   "thaw": {
@@ -108,7 +108,7 @@
     "from": "bellscar",
     "to": "rimeport",
     "after": "snow_bridge",
-    "path": [[1222, 245], [1286, 215, 30], [1340, 216], [1404, 246, 35], [1470, 230]],
+    "path": [[1222, 245], [1286, 215, 40], [1340, 216], [1404, 246, 40], [1470, 230]],
     "battle": "training_grounds"
   },
   "saltwind": {
@@ -116,7 +116,7 @@
     "from": "rimeport",
     "to": "veyrcourt",
     "after": "snow_bridge",
-    "path": [[1493, 262], [1447, 276, 35], [1394, 307]],
+    "path": [[1493, 262], [1447, 276, 40], [1394, 307]],
     "battle": "forest_road"
   },
   "delta": {
@@ -124,7 +124,7 @@
     "from": "veyrcourt",
     "to": "copperwash",
     "after": "river_writ",
-    "path": [[1395, 391], [1380, 435, 30], [1348, 475]],
+    "path": [[1395, 391], [1380, 435, 40], [1348, 475]],
     "battle": "forest_road"
   },
   "sun_track": {
@@ -140,7 +140,7 @@
     "from": "copperwash",
     "to": "marrowick",
     "after": "red_road",
-    "path": [[1307, 506], [1255, 531, 35], [1200, 519]],
+    "path": [[1307, 506], [1255, 531, 40], [1200, 519]],
     "battle": "training_grounds"
   },
   "kilns": {
@@ -148,7 +148,7 @@
     "from": "sunstep",
     "to": "ochreford",
     "after": "red_road",
-    "path": [[1345, 710], [1274, 690, 40], [1209, 705], [1152, 679, 35], [1094, 700]],
+    "path": [[1345, 710], [1274, 690, 40], [1209, 705], [1152, 679, 40], [1094, 700]],
     "battle": "broken_causeway"
   },
   "red_bank": {
@@ -164,7 +164,7 @@
     "from": "ochreford",
     "to": "larkmill",
     "after": "homeward",
-    "path": [[951, 663], [902, 606, 45], [839, 574], [804, 554], [762, 568], [697, 651, 40], [630, 669]],
+    "path": [[951, 663], [902, 606, 40], [839, 574], [804, 554], [762, 568], [697, 651, 40], [630, 669]],
     "battle": "broken_causeway"
   }
 }

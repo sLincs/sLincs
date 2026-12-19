@@ -17,12 +17,14 @@ game/                      Godot project. Open this folder in Godot.
                            TurnQueue, Combat, BattleUnit, BattleState, BattleAI, JsonUtil,
                            Party (roster, shared stash, GP, QP, equip rules, save data),
                            Items (what an item can do, screen filters), Loot (loot rolls),
-                           Jobs (job tree: unlocks, visibility, JP)
+                           Jobs (job tree: unlocks, visibility, JP), WorldTravel (story,
+                           roads, encounters), SaveGame (five save slots, safe writes)
   src/shared/              Shared by the game and the editor: MapBuilder (3D terrain),
                            CharacterArt (walks and faces for the gear a unit wears)
   src/battle/              Battle scene logic (battle.gd) and HUD (battle_hud.gd)
   src/party/               Party tabs (Units, Inventory, Chronicle, Options), equipment,
                            Job Assignment and MenuStyle
+  src/world/               Title screen (the main scene), world map, town menu, save slots
   addons/tactics_tools/    Editor "Tactics" tab: Map Editor, Game Data, Balance Lab, Squires
   tests/                   Headless tests: tests/test_*.gd, methods named test_*
   cli/                     Headless helper scripts
@@ -36,7 +38,7 @@ omarchy/                   Workstation installer + Tactics Studio launcher
 - `scripts/test.sh` runs everything: import, tests, an AI-vs-AI battle on every map and battle file. It must pass before every commit.
 - `scripts/test.sh --only=pathfinder` runs just the matching tests.
 - `scripts/format-data.sh` reformats JSON after hand edits. Tests fail on unformatted data.
-- `scripts/play.sh [name]` runs `battles/<name>.json`, else `maps/<name>.json`. No name: the opening battle. `scripts/play.sh party` opens Units with the opening roster and stash. Add `--sample` for sample gear, GP and QP or `--options` for Options. `scripts/play.sh items` opens Inventory and `scripts/play.sh jobs` opens Job Assignment.
+- `scripts/play.sh` opens the title screen (New Game, Continue, Load Game, Options), the game's main scene. `scripts/play.sh [name]` runs `battles/<name>.json`, else `maps/<name>.json`; options alone (such as `--watch=1,3`) run the opening battle. `scripts/play.sh world` starts the world map at Westhaven. `scripts/play.sh party` opens Units with the opening roster and stash. Add `--sample` for sample gear, GP and QP or `--options` for Options. `scripts/play.sh items` opens Inventory and `scripts/play.sh jobs` opens Job Assignment.
 - No Godot on this machine (cloud sandbox)? Run `scripts/get-godot.sh` once. The other scripts find it.
 
 ## Rules

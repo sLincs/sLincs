@@ -7,7 +7,7 @@ An original tactical RPG in the style of classic isometric tactics games, with a
 ## What's in the box
 
 - **Playable opening battle** (`game/`, Godot 4.8): four Lv 1 squires ambushed by goblins on a forest road, with dialogue, friendly fire, knockout countdowns and a Lv 50 White Knight ally. Move, act, rotate (Q/E), zoom, enemy AI, win and lose.
-- **[World map](docs/design/world-map.md)** starts Lincs on the west coast of Valdenhien. Follow the story across four kingdoms, choose routes between 16 settlements and fight repeatable road battles with your party.
+- **[Title screen and world map](docs/design/world-map.md)** (`scripts/play.sh`): New Game starts Lincs on the west coast of Valdenhien. Follow the story across four kingdoms, choose routes between 16 settlements and fight road battles, with a 40% chance at each battle spot. Enter a town for its options: save to one of five slots (large towns only), load, open the party menu or return to the title. Continue and Load Game on the title screen pick up a saved journey.
 - **[3D characters](docs/screenshots/characters.png)** wear their current gear and turn, move and attack on the grid. [Export animated GLBs](game/art/squires/README.md#3d-battle-models) for use in a 3D editor.
 - **[Pause](docs/screenshots/pause.png) and [Settings](docs/screenshots/settings.png)** let you check party HP, choose keyboard and mouse or a PC controller, rebind actions and adjust gameplay, display and sound.
 - **[Party menu](docs/design/party-and-equipment.md)** (`scripts/play.sh party`) shows a grid of units, the selected unit’s card and the party’s GP and Quest Points (QP). Open a unit to compare gear and preview the new look. Inventory and Options share the tab bar. Chronicle is reserved for story progress.
@@ -42,7 +42,8 @@ Useful options:
 
 ```bash
 scripts/test.sh                  # all checks (run before committing)
-scripts/play.sh                  # play the opening battle
+scripts/play.sh                  # the title screen: New Game, Continue, Load Game, Options
+scripts/play.sh opening_ambush   # play the opening battle on its own (--watch=1,3 to watch seeds)
 scripts/play.sh world             # depart from Westhaven (--atlas previews the full map in debug)
 scripts/play.sh broken_causeway  # play a map as a plain skirmish
 scripts/play.sh party            # party and equipment screens (opening stash; --sample for the dev sample)

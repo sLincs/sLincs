@@ -1,7 +1,9 @@
 class_name WorldScreen
 extends Control
-## Campaign map, also available directly with scripts/play.sh world.
-## The battle scene passes the same journey back, including any unfinished walk.
+## Campaign map, reached from the title screen (New Game, Continue, Load Game) or directly with
+## scripts/play.sh world. The battle scene passes the same journey back, including any unfinished
+## walk. Selecting the town the party stands in offers Enter town: the TownMenu saves (large towns
+## only), loads, opens the party or returns to the title screen.
 
 var journey: WorldTravel
 var reveal_from := -1
@@ -18,6 +20,7 @@ var _detail := MenuStyle.label("")
 var _action := Button.new()
 var _party := Button.new()
 var _menu: PartyScreen
+var _town: TownMenu
 var _busy := false
 var _atlas := false
 
@@ -181,10 +184,13 @@ func _refresh() -> void:
 		_detail.text = event.text
 		_action.text = ("Depart" if journey.completed == 0 else "Continue") + confirm
 	elif target == journey.current:
-		_title.text = "Choose a destination"
-		_detail.text = "Select a town or capital, or cycle with LB / RB." if pad else "Select a town or capital, or cycle with Q / E."
-		_action.disabled = true
-		_action.text = "Travel"
+		_title.text = here.name + ("   ·   Large town" if here.major else "")
+		var cycle := "LB / RB" if pad else "Q / E"
+		if here.major:
+			_detail.text = "Enter the town to save your journey, or choose a destination (%s cycles)." % cycle
+		else:
+			_detail.text = "Enter the town for its options, or choose a destination (%s cycles). Saving needs a large town." % cycle
+		_action.text = "Enter town" + confirm
 	elif chart.preview.is_empty():
 		_title.text = _name_of(target) + "   ·   Road closed"
 		_detail.text = "Continue the story at %s." % _name_of(event.place) if not event.is_empty() else "No open road."
@@ -208,7 +214,7 @@ func _refresh() -> void:
 
 
 func _confirm() -> void:
-	if _busy or _menu != null or _action.disabled:
+	if _busy or _menu != null or _town != null or _action.disabled:
 		return
 	if chart.selected == journey.current and journey.story_here():
 		if journey.completed == 0:
@@ -219,8 +225,34 @@ func _confirm() -> void:
 		var known := chart.visibility_mask()
 		if journey.complete_scene():
 			_reveal(prior, camera, known)
+	elif chart.selected == journey.current:
+		open_town()
 	elif journey.depart(chart.selected):
 		_walk()
+
+
+func open_town() -> TownMenu:
+	_town = TownMenu.new(journey, _art)
+	_town.closed.connect(_close_town)
+	_town.party_requested.connect(_open_party)
+	_town.loaded.connect(_resume)
+	_town.title_requested.connect(func() -> void: get_tree().change_scene_to_file(TitleScreen.SCENE))
+	add_child(_town)
+	return _town
+
+
+func _close_town() -> void:
+	_town.hide()  # it is still handling the input that closed it
+	_town.queue_free()
+	_town = null
+	_refresh()
+
+
+## Replaces this journey with a loaded save, on a fresh map.
+func _resume(loaded: WorldTravel) -> void:
+	var screen := load("res://scenes/world.tscn").instantiate() as WorldScreen
+	screen.journey = loaded
+	get_tree().change_scene_to_node(screen)
 
 
 func _reveal(prior: int, camera: Rect2, known: Vector4) -> void:
@@ -289,12 +321,17 @@ func _open_party() -> void:
 		_menu.queue_free()
 		_menu = null
 		_dress()
-		_refresh())
+		_refresh()
+		if _town != null:
+			_town.show()
+			_town.focus_party())
+	if _town != null:
+		_town.hide()  # the party menu opens over the town and returns to it
 	add_child(_menu)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _busy or _menu != null:
+	if _busy or _menu != null or _town != null:
 		return
 	if event.is_action_pressed("ui_accept"):
 		_confirm()

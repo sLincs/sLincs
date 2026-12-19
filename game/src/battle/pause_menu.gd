@@ -7,6 +7,13 @@ signal settings_applied(settings: GameSettings)
 signal resumed
 signal restart_requested
 
+## Each way out of the battle: the question, then the confirming button.
+const LEAVE := {
+	"restart": ["Restart battle?", "Restart"],
+	"title": ["Return to the title screen?", "Return to title"],
+	"quit": ["Quit to desktop?", "Quit to desktop"],
+}
+
 var _settings: GameSettings
 var _hud: BattleHud
 var _previous_focus: Control
@@ -46,8 +53,9 @@ func open(hud: BattleHud, settings: GameSettings, state: BattleState, art: Chara
 	PauseTheme.ornament(menu)
 	var resume := PauseTheme.button(menu, "Resume", _resume, "Choice")
 	PauseTheme.button(menu, "Settings", _show_settings, "Choice")
-	PauseTheme.button(menu, "Restart battle", _confirm.bind(false), "Choice")
-	PauseTheme.button(menu, "Quit to desktop", _confirm.bind(true), "Choice")
+	PauseTheme.button(menu, "Restart battle", _confirm.bind("restart"), "Choice")
+	PauseTheme.button(menu, "Return to title", _confirm.bind("title"), "Choice")
+	PauseTheme.button(menu, "Quit to desktop", _confirm.bind("quit"), "Choice")
 	var choices := menu.find_children("*", "Button", false, false)
 	for choice: Button in choices:
 		choice.custom_minimum_size.y = 54
@@ -125,27 +133,30 @@ func _show_settings() -> void:
 	_push(page)
 
 
-func _confirm(quit: bool) -> void:
+func _confirm(choice: String) -> void:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 18)
-	PauseTheme.label(page, "Quit to desktop?" if quit else "Restart battle?", "Heading", true)
-	PauseTheme.label(page, "All progress in this battle will be lost.", "", true)
+	PauseTheme.label(page, LEAVE[choice][0], "Heading", true)
+	PauseTheme.label(page, "All progress in this battle will be lost." if choice == "restart" else "Unsaved progress will be lost.", "", true)
 	PauseTheme.ornament(page)
 	var row := HBoxContainer.new()
 	row.custom_minimum_size.x = 450
 	page.add_child(row)
 	var cancel := PauseTheme.button(row, "Cancel", _back)
-	PauseTheme.button(row, "Quit to desktop" if quit else "Restart", _leave.bind(quit))
+	PauseTheme.button(row, LEAVE[choice][1], _leave.bind(choice))
 	_push(page)
 	cancel.grab_focus()
 
 
-func _leave(quit: bool) -> void:
+func _leave(choice: String) -> void:
 	_resume()
-	if quit:
-		get_tree().quit()
-	else:
-		restart_requested.emit()
+	match choice:
+		"quit":
+			get_tree().quit()
+		"title":
+			get_tree().change_scene_to_file(TitleScreen.SCENE)
+		_:
+			restart_requested.emit()
 
 
 func _resume() -> void:

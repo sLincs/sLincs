@@ -4,11 +4,14 @@ extends RefCounted
 ## One journey. The chart, route preview and walking all use the same road vertices.
 ## Only finishing the next story event can expand the network. Passing through a
 ## settlement or winning a repeatable encounter never completes its story event.
+## to_dict() and from_dict() hold what a save slot keeps (see SaveGame). Saving happens only
+## between trips in a large town, so the walk and any pending encounter are never saved.
 
 const OPENING := "res://battles/opening_ambush.json"
 const START := "westhaven"
 const SIZE := Vector2(1672, 941)  # pixels in the chart, before zoom
 const WINS_PER_LEVEL := 3
+const VERSION := 1  # the journey part of a save file
 
 var db: GameData
 var party: Party
@@ -19,6 +22,8 @@ var steps: Array[Dictionary] = []
 var encounter := {}  # held unchanged through a restart, until the result is accepted
 var road_wins := 0
 var rng := RandomNumberGenerator.new()
+var playtime := 0  # whole seconds played before this session's clock started
+var _clock := Time.get_ticks_msec()
 
 
 func _init(data: GameData, world_seed: int = 1) -> void:
@@ -164,6 +169,20 @@ func reach_vertex(rolls: RandomNumberGenerator) -> void:
 		}
 
 
+## Why the party can't save right now, or "" when it can. Only large towns keep records.
+func save_problem() -> String:
+	if not steps.is_empty() or not encounter.is_empty():
+		return "You can't save while traveling."
+	if not db.get_record("settlements", current).get("major", false):
+		return "You can only save in a large town."
+	return ""
+
+
+## Seconds played on this journey, counting menus and battles.
+func playtime_seconds() -> int:
+	return playtime + int((Time.get_ticks_msec() - _clock) / 1000.0)
+
+
 func make_battle() -> BattleState:
 	if completed == 0 and story_here():
 		return BattleState.from_battle(db, BattleState.load_battle(OPENING), rng.seed)
@@ -207,6 +226,73 @@ func accept_result(state: BattleState, summary: Dictionary) -> void:
 		if level_up and not u.ai_controlled:
 			member.level = mini(member.level + 1, Party.MAX_LEVEL)
 	party.award_jp(summary.jp)
+
+
+# --- saving ----------------------------------------------------------------
+
+## RNG values are text: JSON numbers are doubles and would round 64-bit states.
+func to_dict() -> Dictionary:
+	return {
+		"version": VERSION, "completed": completed, "current": current, "road_wins": road_wins,
+		"seed": str(rng.seed), "state": str(rng.state), "playtime": playtime_seconds(), "party": party.to_dict(),
+	}
+
+
+## A journey from to_dict() output, often parsed back from JSON. Null when validate_dict() finds
+## problems, so a bad save never half-loads. The seed is restored before the state it resets.
+static func from_dict(data: GameData, saved: Variant) -> WorldTravel:
+	if not validate_dict(data, saved).is_empty():
+		return null
+	var w := WorldTravel.new(data)
+	w.completed = int(saved.completed)
+	w.current = saved.current
+	w.position = w.point(w.current)
+	w.road_wins = int(saved.road_wins)
+	w.playtime = int(saved.playtime)
+	w.rng.seed = String(saved.seed).to_int()
+	w.rng.state = String(saved.state).to_int()
+	w.party = Party.from_dict(data, saved.party)
+	return w
+
+
+## Why saved data can't load as a journey. Empty means from_dict() accepts it.
+static func validate_dict(data: GameData, saved: Variant) -> PackedStringArray:
+	if not saved is Dictionary:
+		return PackedStringArray(["journey: expected an object"])
+	var errors := PackedStringArray()
+	var version: Variant = saved.get("version")
+	if not _whole(version) or version < 1:
+		errors.append("journey.version: expected a whole number")
+	elif version > VERSION:
+		errors.append("journey.version %d is newer than this game reads (%d)" % [version, VERSION])
+	var done: Variant = saved.get("completed")
+	if not _whole(done) or done < 0 or done > data.table("world_story").size():
+		errors.append("journey.completed: expected a story position from 0 to %d" % data.table("world_story").size())
+		done = 0
+	var place: Variant = saved.get("current")
+	var town := data.get_record("settlements", str(place)) if place is String else {}
+	if town.is_empty():
+		errors.append("journey.current: unknown settlement '%s'" % [place])
+	else:
+		var gate: String = data.get_record("kingdoms", town.kingdom).get("after", "")
+		if gate != "" and data.get_record("world_story", gate).order > done:
+			errors.append("journey.current: %s isn't visible yet" % place)
+		if done == 0 and place != START:
+			errors.append("journey.current: the journey starts at %s" % START)
+	for key: String in ["road_wins", "playtime"]:
+		if not _whole(saved.get(key)) or saved.get(key) < 0:
+			errors.append("journey.%s: expected a whole number from 0 up" % key)
+	for key: String in ["seed", "state"]:
+		if not saved.get(key) is String or not String(saved.get(key)).is_valid_int():
+			errors.append("journey.%s: expected a whole number as text" % key)
+	for e in Party.validate_dict(data, saved.get("party")):
+		errors.append("journey.party: " + e)
+	return errors
+
+
+## JSON numbers load as floats, so 3.0 counts as whole.
+static func _whole(v: Variant) -> bool:
+	return v is int or (v is float and is_finite(v) and v == floorf(v))
 
 
 ## Called after GameData's field types and references pass.

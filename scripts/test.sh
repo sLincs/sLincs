@@ -22,7 +22,7 @@ status=0
 if [ $# -eq 0 ]; then
   for file in maps/*.json battles/*.json; do
     kind="${file%%/*}"; kind="${kind%s}"
-    out="$("$GODOT" --headless --no-header --fixed-fps 60 --quit-after 40000 -- --autoplay "--$kind=res://$file" 2>&1)"
+    out="$("$GODOT" --headless --no-header --fixed-fps 60 --quit-after 40000 res://scenes/battle.tscn -- --autoplay "--$kind=res://$file" 2>&1)"
     if grep -q "BATTLE OVER" <<<"$out" && ! grep -qE "SCRIPT ERROR|^ERROR" <<<"$out"; then
       echo "ok   battle $file: $(grep -o 'BATTLE OVER.*' <<<"$out" | sed 's/BATTLE OVER: //')"
     else
