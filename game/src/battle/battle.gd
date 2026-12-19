@@ -10,6 +10,7 @@ extends Node3D
 
 signal _advance
 
+const BattleScenery := preload("res://src/battle/battle_scenery.gd")
 const DEFAULT_BATTLE := "res://battles/opening_ambush.json"
 const PLAYTEST_FILE := "res://.godot/tactics_playtest.cfg"
 const TEAM_COLORS := {"player": Color(0.3, 0.55, 1.0), "enemy": Color(0.95, 0.3, 0.25)}
@@ -18,8 +19,8 @@ const JOB_LOOKS := {
 	"white_knight": {"color": Color(0.93, 0.93, 0.97), "scale": 1.15, "shield": true},
 	"goblin": {"color": Color(0.45, 0.66, 0.27), "scale": 0.78},
 }
-const MOVE_COLOR := Color(0.35, 0.75, 1.0, 0.6)
-const TARGET_COLOR := Color(1.0, 0.35, 0.3, 0.6)
+const MOVE_COLOR := Color(0.18, 0.60, 1.0, 0.7)
+const TARGET_COLOR := Color(1.0, 0.21, 0.18, 0.7)
 const HOVER_COLOR := Color(1.0, 0.9, 0.3, 0.6)
 const AREA_COLOR := Color(1.0, 0.6, 0.2, 0.75)  # the tiles an item would splash
 const GOLD := Color(1.0, 0.85, 0.35)
@@ -58,6 +59,7 @@ var watch_seeds := PackedInt64Array()
 var skip_dialog := false
 var turn_count := 0
 
+var _scenery: BattleScenery
 var tiles_root := Node3D.new()
 var units_root := Node3D.new()
 var marks_root := Node3D.new()
@@ -69,6 +71,8 @@ var active_ring: MeshInstance3D
 var cam_pivot := Node3D.new()
 var camera := Camera3D.new()
 var cam_turns := 0
+var _overview_size := 0.0
+var _overview_center := Vector3.ZERO
 var focus_height := 0.0  # average tile top; the camera looks at this height
 var hud: BattleHud
 var art: CharacterArt
@@ -110,8 +114,8 @@ func _ready() -> void:
 		return
 	map = state.map
 	MapBuilder.build(tiles_root, map, db.table("terrain"), true)
-	MapBuilder.add_lighting(self)
 	_setup_camera()
+	_scenery = BattleScenery.new(self, tiles_root, camera)
 	hover_mark = _make_mark(HOVER_COLOR)
 	add_child(hover_mark)
 	hover_mark.visible = false
@@ -231,11 +235,17 @@ func _start() -> void:
 
 func _setup_camera() -> void:
 	var total := 0.0
+	var highest := 0.0
 	var cells := map.cells()
 	for c in cells:
-		total += MapBuilder.top_y(map.height_at(c))
+		var y := MapBuilder.top_y(map.height_at(c))
+		total += y
+		highest = maxf(highest, y)
 	focus_height = total / maxf(1.0, cells.size())
-	cam_pivot.position = _fight_center()
+	# At overview zoom, fit the whole diagonal plus the tallest ledge and its units.
+	var pitch := deg_to_rad(CAMERA_PITCH)
+	_overview_size = (map.width + map.depth) * sin(pitch) / sqrt(2.0) + highest * cos(pitch) + 2.0
+	_overview_center = MapBuilder.center(map) + Vector3.UP * (highest * 0.5 + 0.85)
 	# Start behind the player party: pick the 90° view closest to their side of the map.
 	var side := Vector2.ZERO
 	for c in map.player_spawns:
@@ -256,7 +266,8 @@ func _setup_camera() -> void:
 		lo = lo.min(u.cell)
 		hi = hi.max(u.cell)
 	var span := maxi(hi.x - lo.x, hi.y - lo.y)
-	camera.size = minf(maxi(span + 8, 12), maxf(map.width, map.depth) * 1.25)
+	camera.size = minf(maxf(span + 6.25, 11.0), maxf(map.width, map.depth) * 1.25)
+	cam_pivot.position = _overview_center if camera.size >= _overview_size else _fight_center()
 	camera.position = Vector3(0, 0, 40)
 	camera.far = 200.0
 	camera.current = true
@@ -275,13 +286,14 @@ func _add_unit_node(u: BattleUnit) -> void:
 		_add_sprite(body, u, frames)
 	else:
 		_add_capsule(body, u, look, s)
-	var ring := TorusMesh.new()  # team ring at the feet, so team never rests on body color alone
-	ring.inner_radius = 0.36
-	ring.outer_radius = 0.44
-	var ring_mat := StandardMaterial3D.new()
-	ring_mat.albedo_color = TEAM_COLORS.get(u.team, Color.WHITE)
-	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mesh(root, ring, Vector3(0, 0.02, 0), ring_mat)
+	var ring := PlaneMesh.new()
+	ring.size = Vector2.ONE
+	var ring_mat := ShaderMaterial.new()
+	ring_mat.shader = preload("res://src/battle/footing.gdshader")
+	ring_mat.set_shader_parameter("team", TEAM_COLORS.get(u.team, Color.WHITE))
+	ring_mat.render_priority = -1
+	var feet := _mesh(root, ring, Vector3(0, 0.025, 0), ring_mat)
+	feet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var label := Label3D.new()
 	label.name = "Label"
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -304,9 +316,19 @@ func _add_sprite(body: Node3D, u: BattleUnit, frames: SpriteFrames) -> void:
 	sprite.sprite_frames = frames
 	sprite.animation = &"S"
 	sprite.pixel_size = SPRITE_PIXEL * art.scale_of(u.data_id)
-	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://src/battle/unit.gdshader")
+	sprite.material_override = mat
+	_light_sheet(sprite)
 	sprite.speed_scale = WALK_SPEED
 	body.add_child(sprite)
+
+
+## A dressed walk shares one atlas across all its clips and frames.
+func _light_sheet(sprite: AnimatedSprite3D) -> void:
+	var frame := sprite.sprite_frames.get_frame_texture(&"S", 0) as AtlasTexture
+	sprite.material_override.set_shader_parameter("sheet", frame.atlas)
 
 
 ## Stand-in look for a unit without art: a capsule with a nose, colored by job.
@@ -348,6 +370,7 @@ func _refresh_unit(u: BattleUnit) -> void:
 		if frames != null and frames != sprite.sprite_frames:  # gear changed, e.g. a stolen sword
 			var clip := sprite.animation
 			sprite.sprite_frames = frames
+			_light_sheet(sprite)
 			sprite.animation = clip
 		_orient_sprite(u, sprite)
 	else:
@@ -402,16 +425,14 @@ func _orient_sprite(u: BattleUnit, sprite: AnimatedSprite3D) -> void:
 	if u.is_down():
 		sprite.stop()
 		sprite.animation = &"S"
-		sprite.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 		sprite.offset = Vector2.ZERO
 		sprite.position = Vector3.UP * 0.4
 		sprite.global_basis = view * Basis(Vector3.BACK, -PI * 0.5)  # head toward screen right
 		return
-	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	sprite.offset = SPRITE_FEET
 	sprite.position = Vector3.ZERO
-	# Undo the camera's downward tilt, so upright art keeps its proportions on screen.
-	sprite.basis = Basis.from_scale(Vector3(1, SPRITE_STRETCH, 1))
+	# Turn the plane itself so the sun sees the same silhouette as the camera.
+	sprite.global_basis = Basis(view.x, Vector3.UP * SPRITE_STRETCH, view.x.cross(Vector3.UP))
 	var clip := DIRECTIONS[_screen_direction(u.facing)]
 	if sprite.animation != clip:
 		var frame := sprite.frame
@@ -445,6 +466,7 @@ func _process(_delta: float) -> void:
 	if state == null:
 		return
 	hud.set_north(_screen_direction(Vector2i.UP))
+	_scenery.update(unit_nodes, hover_mark, marks_root)
 	for u in state.units:
 		var sprite := _sprite_of(u)
 		if sprite != null and u.on_field():
@@ -1398,12 +1420,13 @@ func _make_ring() -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.46
-	torus.outer_radius = 0.54
+	torus.outer_radius = 0.51
 	mi.mesh = torus
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = GOLD
 	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position.y = 0.04
 	add_child(mi)
 	return mi
@@ -1412,12 +1435,12 @@ func _make_ring() -> MeshInstance3D:
 func _make_mark(color: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(0.9, 0.9)
+	plane.size = Vector2(0.96, 0.96)
 	mi.mesh = plane
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = color
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://src/battle/tile_mark.gdshader")
+	mat.set_shader_parameter("tint", color)
 	mi.material_override = mat
 	return mi
 
@@ -1456,6 +1479,8 @@ func _focus_camera(c: Vector2i) -> void:
 	var subject := MapBuilder.cell_to_world(map, c) + Vector3.UP * 0.7
 	var offset := (_fight_center() - subject) * 0.5
 	var goal := subject + offset.limit_length(camera.size * 0.22)
+	if camera.size >= _overview_size:
+		goal = _overview_center
 	if settings.options.camera == "Instant":
 		cam_pivot.position = goal
 		_refresh_hover()
