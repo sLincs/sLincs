@@ -627,7 +627,7 @@ class JobRing:
 		var m := _stones.material as ShaderMaterial
 		m.set_shader_parameter("rect_size", size)
 		m.set_shader_parameter("center", center())
-		m.set_shader_parameter("radii", _radii() + Vector2(TILE.x * 0.5, 34))
+		m.set_shader_parameter("radii", _radii() + Vector2(TILE.x * 0.5, 16))
 		_marks.queue_redraw()
 
 	func center() -> Vector2:
