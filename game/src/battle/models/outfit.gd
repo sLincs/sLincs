@@ -66,7 +66,19 @@ func _part(key: String, parent: String, pivot: Vector3, mesh: ArrayMesh = null) 
 	parts[key] = part
 
 
-func build(db: GameData, art: CharacterArt, u: BattleUnit) -> Dictionary:
+## Simpler versions of a dense piece. Godot swaps one in only while it differs from the full
+## mesh by less than a pixel on screen, so zoomed-out views and the sun's shadow pass draw far
+## fewer triangles and close-ups keep every detail. Exports read the full mesh.
+static func with_lods(mesh: ArrayMesh) -> ArrayMesh:
+	var source := ImporterMesh.new()
+	source.add_surface(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(0))
+	source.generate_lods(60.0, 25.0, [])
+	return source.get_mesh()
+
+
+## `cache` keeps heads between outfits: a head full of curls is most of a figure's triangles,
+## so a new weapon or a stolen sword reuses the sculpted head and its simpler versions.
+func build(db: GameData, art: CharacterArt, u: BattleUnit, cache: Dictionary = {}) -> Dictionary:
 	id = u.data_id
 	job = u.job
 	if job == "beast":
@@ -98,7 +110,10 @@ func build(db: GameData, art: CharacterArt, u: BattleUnit) -> Dictionary:
 	if not Party.completed_set(db, job, u.equipment).is_empty():
 		plate = Color("#ffe19c")
 		edge = Color("#752e29")
-	var head := Head.new().sculpt(id, skin, Color(colors[1]), Color(colors[2]), gear.get("head", ""), trim.get("head", GOLD))
+	var head_key := "head:%s/%s/%s" % [id, gear.get("head", ""), trim.get("head", GOLD).to_html()]
+	if not cache.has(head_key):
+		cache[head_key] = with_lods(Head.new().sculpt(id, skin, Color(colors[1]), Color(colors[2]), gear.get("head", ""), trim.get("head", GOLD)))
+	var head: ArrayMesh = cache[head_key]
 	_torso()
 	_part("Head", "Torso", Vector3(0, 115, 1), head)
 	for side: int in [-1, 1]:

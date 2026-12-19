@@ -39,6 +39,12 @@ export GODOT="$(./scripts/get-godot.sh)"
 
 Choose the narrowest applicable filter, for example `scripts/test.sh --only=pathfinder`, `--only=content`, `--only=tools` or `--only=squire_preview`. Filters match file and method names. Check that at least one test ran.
 
+For a performance change, benchmark the opening battle before and after with `game/cli/profile_battle.gd`. It prints frame, script and render times (mean, p95, max), the slowest frames, and draw calls, objects and triangles. It needs a window (Xvfb in the cloud, where lavapipe only roughly stands in for a GPU; the counts are exact everywhere):
+
+```bash
+"$GODOT" --path game --fixed-fps 30 -s res://cli/profile_battle.gd -- --frames=900 --watch=1
+```
+
 For a visible change, exercise the affected view. On a machine without a screen, capture frames as described in `game-qa`. Before a project commit, run `scripts/test.sh` once for import, tests and a simulated battle on every map and battle file. Read each outcome. A draw can complete a simulation. Review the diff, include relevant script UIDs and import metadata, and keep `game/.godot/` out of Git.
 
 ## Keep these skills true

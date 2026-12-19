@@ -5,16 +5,26 @@ extends RefCounted
 var _camera: Camera3D
 var _sun: DirectionalLight3D
 var _trees: Array[Node]
+var _reach := PackedFloat32Array()  # per tree: no part of it rises higher on screen than this
 var _last_view: Basis
 var _last_subjects := PackedVector3Array()
 var _air := ShaderMaterial.new()
 var _valley := ShaderMaterial.new()
+var _fade := ShaderMaterial.new()  # the dithered pine, only while it would hide someone
+var _air_params := {}
 
 
 func _init(parent: Node3D, tiles: Node3D, camera: Camera3D) -> void:
 	_camera = camera
 	_sun = MapBuilder.add_lighting(parent)
 	_trees = tiles.find_children("Tree_*", "MeshInstance3D", false, false)
+	_fade.shader = preload("res://src/shared/terrain_detail_fade.gdshader")
+	for tree: MeshInstance3D in _trees:
+		var box := tree.get_aabb()
+		var reach := 0.0
+		for i in 8:
+			reach = maxf(reach, (tree.basis * box.get_endpoint(i)).length())
+		_reach.append(reach)
 	if not _trees.is_empty():
 		_add_pollen(parent)
 	var backdrop := MeshInstance3D.new()
@@ -60,8 +70,9 @@ func _add_pollen(parent: Node3D) -> void:
 func update(units: Dictionary, cursor: MeshInstance3D, marks: Node3D) -> void:
 	var view := _camera.global_basis.transposed()
 	var sun := view * _sun.global_basis.z
-	_air.set_shader_parameter("sunlight", Vector2(sun.x, -sun.y))
-	_valley.set_shader_parameter("drift", _camera.global_basis.x.z)
+	_set_air("sunlight", Vector2(sun.x, -sun.y))
+	if view != _last_view:
+		_valley.set_shader_parameter("drift", _camera.global_basis.x.z)
 	var center := view * _camera.global_position
 	var subjects := PackedVector3Array()
 	var span := _camera.size
@@ -75,8 +86,8 @@ func update(units: Dictionary, cursor: MeshInstance3D, marks: Node3D) -> void:
 			if head < 1.0 and feet > -1.0:
 				band.x = minf(band.x, head)
 				band.y = maxf(band.y, feet + 0.9 / span)
-	_air.set_shader_parameter("band", band)
-	_air.set_shader_parameter("focus", 1.0 - smoothstep(11.0, 16.0, span))
+	_set_air("band", band)
+	_set_air("focus", 1.0 - smoothstep(11.0, 16.0, span))
 	if cursor.visible:
 		subjects.append(view * cursor.global_position)
 	for mark: Node3D in marks.get_children():
@@ -87,14 +98,27 @@ func update(units: Dictionary, cursor: MeshInstance3D, marks: Node3D) -> void:
 		_last_subjects = subjects
 
 
+## Only send the screen pass what changed. Each change rewrites its uniforms.
+func _set_air(param: String, value: Variant) -> void:
+	if _air_params.get(param) != value:
+		_air_params[param] = value
+		_air.set_shader_parameter(param, value)
+
+
 ## Fade only the part of a foreground pine that would hide a unit or the cursor.
-## Camera-space distances work at every zoom and through a quarter turn.
+## Camera-space distances work at every zoom and through a quarter turn. A pine that can't
+## reach its clearance keeps the opaque material, which the GPU draws faster.
 func _clear_sightlines(view: Basis, subjects: PackedVector3Array) -> void:
-	for tree: MeshInstance3D in _trees:
+	for i in _trees.size():
+		var tree: MeshInstance3D = _trees[i]
 		var foot := view * tree.global_position
 		var clearance := 100.0
 		for pos in subjects:
 			var delta := pos - foot
 			if delta.z < -0.15 and delta.y > -1.7 and absf(delta.x) < 1.25:
 				clearance = minf(clearance, delta.y - 0.24 + smoothstep(0.68, 1.25, absf(delta.x)) * 3.0)
-		tree.set_instance_shader_parameter("clearance", clearance)
+		var fading := clearance - 0.4 < _reach[i]
+		if fading != (tree.material_override != null):
+			tree.material_override = _fade if fading else null
+		if fading:
+			tree.set_instance_shader_parameter("clearance", clearance)

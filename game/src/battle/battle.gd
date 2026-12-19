@@ -54,6 +54,7 @@ var skip_dialog := false
 var turn_count := 0
 
 var _scenery: BattleScenery
+var _ground: TriangleMesh  # the terrain's faces, for mouse picking
 var tiles_root := Node3D.new()
 var units_root := Node3D.new()
 var marks_root := Node3D.new()
@@ -61,6 +62,8 @@ var area_root := Node3D.new()  # an item's splash while aiming, over the range m
 var pickups_root := Node3D.new()
 var pickup_nodes := {}  # pickup id -> Node3D for gems and chests in sight
 var hover_mark: MeshInstance3D
+var _mark_mesh: PlaneMesh
+var _mark_materials := {}  # Color -> ShaderMaterial
 var active_ring: MeshInstance3D
 var cam_pivot := Node3D.new()
 var camera := Camera3D.new()
@@ -107,7 +110,7 @@ func _ready() -> void:
 	if state == null:
 		return
 	map = state.map
-	MapBuilder.build(tiles_root, map, db.table("terrain"), true)
+	_ground = MapBuilder.build(tiles_root, map, db.table("terrain")).mesh.generate_triangle_mesh()
 	_setup_camera()
 	_scenery = BattleScenery.new(self, tiles_root, camera)
 	hover_mark = _make_mark(HOVER_COLOR)
@@ -123,6 +126,12 @@ func _ready() -> void:
 	art = CharacterArt.load_manifest()
 	for u in state.units:
 		_add_unit_node(u)
+		art.dressed_face(art.dressed(db, u.data_id, u.job, u.equipment, false))  # load the chat faces now
+	# Build anyone the story brings in later now, so they drop in without a stall.
+	for ev: Dictionary in state.events:
+		for cmd: Dictionary in ev.get("do", []):
+			if cmd.has("arrive"):
+				BattleModel.outfit(db, art, BattleUnit.from_data(db, str(cmd.arrive)), _model_meshes)
 	_sync_pickups()
 	hud.set_map_name(state.name)
 	hud.set_objective(state.objective)
@@ -255,6 +264,9 @@ func _setup_camera() -> void:
 			cam_turns = k
 	cam_pivot.rotation_degrees = Vector3(-CAMERA_PITCH, 45.0 + 90.0 * cam_turns, 0)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	# Godot's LOD test is twice as strict for an orthographic camera. At 2, a head's simpler
+	# versions stay within the one-pixel error the default allows in perspective.
+	get_viewport().mesh_lod_threshold = 2.0
 	# Frame the starting units with room to move, even on a much larger map.
 	var lo := Vector2i(map.width, map.depth)
 	var hi := Vector2i(-1, -1)
@@ -927,7 +939,7 @@ func _play_command(cmd: Dictionary, ctx: Dictionary) -> void:
 		var face_id := u.data_id if u != null else who
 		var worn := u.equipment if u != null else PackedStringArray(db.get_record("units", who).get("equipment", []))
 		var job := u.job if u != null else str(db.get_record("units", who).get("job", ""))
-		var face := art.dressed_face(art.dressed(db, face_id, job, worn), str(cmd.get("mood", "neutral")))
+		var face := art.dressed_face(art.dressed(db, face_id, job, worn, false), str(cmd.get("mood", "neutral")))
 		await _say(speaker, str(cmd.get("text", "")), TEAM_COLORS.get(team, Color.WHITE).lightened(0.35), face)
 		return
 	if cmd.has("wait"):
@@ -1385,16 +1397,20 @@ func _make_ring() -> MeshInstance3D:
 	return mi
 
 
+## Marks of one color share a mesh and material, so a move range costs no new resources.
 func _make_mark(color: Color) -> MeshInstance3D:
+	if _mark_mesh == null:
+		_mark_mesh = PlaneMesh.new()
+		_mark_mesh.size = Vector2(0.96, 0.96)
+	if not _mark_materials.has(color):
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://src/battle/tile_mark.gdshader")
+		mat.set_shader_parameter("tint", color)
+		_mark_materials[color] = mat
 	var mi := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(0.96, 0.96)
-	mi.mesh = plane
+	mi.mesh = _mark_mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://src/battle/tile_mark.gdshader")
-	mat.set_shader_parameter("tint", color)
-	mi.material_override = mat
+	mi.material_override = _mark_materials[color]
 	return mi
 
 
@@ -1479,9 +1495,5 @@ func _cell_at(screen_pos: Vector2) -> Variant:
 			picked = u.cell
 	if picked != null:
 		return picked
-	var from := camera.project_ray_origin(screen_pos)
-	var query := PhysicsRayQueryParameters3D.create(from, from + camera.project_ray_normal(screen_pos) * 300.0)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty() or not hit.collider.has_meta("cell"):
-		return null
-	return hit.collider.get_meta("cell")
+	var hit := _ground.intersect_ray(camera.project_ray_origin(screen_pos), camera.project_ray_normal(screen_pos))
+	return MapBuilder.cell_at(map, hit)

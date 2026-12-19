@@ -136,10 +136,11 @@ func test_editor_removes_and_restores_tiles_with_undo() -> void:
 	restored.resize(3, 3)
 	check(not restored.in_bounds(c), "the cut survives a save and resize")
 	var world := Node3D.new()
-	MapBuilder.build(world, restored, ed.db.table("terrain"), true)
-	check(not world.has_node("Tile_0_0") and not world.has_node("Base"))
-	check_eq(world.find_children("Tile_*", "MeshInstance3D", false, false).size(), 8, "no tile in the cut")
-	check_eq(world.find_children("*", "CollisionShape3D", true, false).size(), 8, "only playable tiles have colliders")
+	var faces := MapBuilder.build(world, restored, ed.db.table("terrain")).mesh.generate_triangle_mesh()
+	check(not world.has_node("Base"))
+	for cell in [Vector2i(0, 0), Vector2i(2, 2)]:
+		var hit := faces.intersect_ray(Vector3(cell.x + 0.1, 9, cell.y + 0.2), Vector3.DOWN)
+		check_eq(MapBuilder.cell_at(restored, hit), null if cell == c else cell, "no tile or picking in the cut")
 	world.free()
 	ed._tool.select(MapEditor.Tool.PLAYER_SPAWN)
 	ed._on_paint(c, MOUSE_BUTTON_LEFT, false)
@@ -157,14 +158,25 @@ func test_editor_removes_and_restores_tiles_with_undo() -> void:
 func test_full_tiles_at_cut_edges() -> void:
 	var map := make_map(["000", "201", "000"], [".g.", "gww", ".t."])
 	var world := Node3D.new()
-	MapBuilder.build(world, map, GameData.load_all().table("terrain"), true)
+	var ground := MapBuilder.build(world, map, GameData.load_all().table("terrain"))
+	var meshes := world.find_children("*", "MeshInstance3D", false, false)
+	check(meshes.size() == 2 and ground in meshes and world.has_node("Tree_1_2"), "one terrain mesh beside the tree")
+	check_eq(ground.get_aabb(), AABB(Vector3(-0.5, 0, -0.5), Vector3(3, 1.5, 3)))
+	var faces := ground.mesh.generate_triangle_mesh()
 	for c in map.cells():
-		var tile := world.get_node("Tile_%d_%d" % [c.x, c.y]) as MeshInstance3D
-		var size := Vector3(1, MapBuilder.top_y(map.height_at(c)), 1)
-		check_eq(tile.get_aabb().size, size, "full block at %s" % c)
-		check_eq(tile.position, Vector3(c.x, size.y * 0.5, c.y))
-		var collision := tile.get_child(0).get_child(0) as CollisionShape3D
-		check_eq(collision.shape.size, size, "picking matches the block")
+		var top := MapBuilder.top_y(map.height_at(c))
+		var hit := faces.intersect_ray(Vector3(c.x + 0.1, 9, c.y + 0.2), Vector3.DOWN)
+		check(is_equal_approx(hit.position.y, top), "top of %s" % c)
+		check_eq(MapBuilder.cell_at(map, hit), c, "picking matches the block")
+		for dir in BattleMap.DIRS:
+			var next := c + dir
+			var bottom := MapBuilder.top_y(map.height_at(next)) if map.in_bounds(next) else 0.0
+			if bottom >= top:
+				continue
+			# Look back at the wall from just past it: walls reach the ground at holes and edges.
+			var out := Vector3(dir.x, 0, dir.y)
+			var from := Vector3(c.x, bottom + 0.05, c.y) + out * 0.9 + out.cross(Vector3.UP) * 0.2
+			check_eq(MapBuilder.cell_at(map, faces.intersect_ray(from, -out)), c, "wall of %s facing %s" % [c, dir])
 	world.free()
 
 

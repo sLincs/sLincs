@@ -111,3 +111,26 @@ func test_identical_outfits_share_meshes_and_pose_independently() -> void:
 	check(leg_a.rotation != leg_b.rotation)
 	a.free()
 	b.free()
+
+
+func test_only_a_pine_hiding_a_unit_uses_the_dithered_material() -> void:
+	var battle := Battle.new()
+	battle.settings = Defaults.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(battle)
+	for node: Node3D in battle.unit_nodes.values():
+		node.visible = false
+	battle._process(0.0)
+	var trees := battle.tiles_root.find_children("Tree_*", "MeshInstance3D", false, false)
+	check(trees.all(func(t: MeshInstance3D) -> bool: return t.material_override == null), "pines start opaque")
+	var tree: MeshInstance3D = trees[0]
+	var away := -battle.camera.global_basis.z.slide(Vector3.UP).normalized()
+	var unit: Node3D = battle.unit_nodes.values()[0]
+	unit.visible = true
+	unit.global_position = tree.global_position + away * 1.5
+	battle._process(0.0)
+	check(tree.material_override != null, "the pine in front of the unit fades")
+	check(float(tree.get_instance_shader_parameter("clearance")) < 2.0)
+	unit.global_position = tree.global_position - away * 3.0
+	battle._process(0.0)
+	check(tree.material_override == null, "opaque again once the unit is in front")
+	battle.free()

@@ -18,7 +18,7 @@ varying flat vec2 cell;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	face = NORMAL;
-	cell = MODEL_MATRIX[3].xz;
+	cell = round(UV);  // MapBuilder.terrain_mesh stores each block's cell
 }
 
 float hash(vec2 p) {

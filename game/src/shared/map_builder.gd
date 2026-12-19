@@ -22,33 +22,57 @@ static func center(map: BattleMap) -> Vector3:
 	return Vector3((map.width - 1) * 0.5, 0.0, (map.depth - 1) * 0.5)
 
 
-## Adds one block per cell under `parent`, plus the terrain's prop (a tree) on top. With
-## collision, each cell gets a StaticBody3D whose "cell" meta is its Vector2i, for mouse picking.
-static func build(parent: Node3D, map: BattleMap, terrain_db: Dictionary, with_collision: bool = false) -> void:
-	var meshes := {}
-	var terrain := terrain_material(map, terrain_db)
-	for c in map.cells():
-		var h := map.height_at(c)
-		if not meshes.has(h):
-			var box := BoxMesh.new()
-			box.size = Vector3(1.0, top_y(h), 1.0)
-			meshes[h] = box
-		var mi := MeshInstance3D.new()
-		mi.mesh = meshes[h]
-		mi.material_override = terrain
-		mi.position = Vector3(c.x, top_y(h) * 0.5, c.y)
-		mi.name = "Tile_%d_%d" % [c.x, c.y]
-		parent.add_child(mi)
-		if with_collision:
-			var body := StaticBody3D.new()
-			var shape := CollisionShape3D.new()
-			var box_shape := BoxShape3D.new()
-			box_shape.size = mi.mesh.size
-			shape.shape = box_shape
-			body.add_child(shape)
-			body.set_meta("cell", c)
-			mi.add_child(body)
+## Adds the whole field under `parent` as one "Terrain" mesh, plus the terrain's prop (a tree)
+## on top. Returns the terrain. For mouse picking, cast a ray at its mesh and pass the hit to
+## `cell_at`.
+static func build(parent: Node3D, map: BattleMap, terrain_db: Dictionary) -> MeshInstance3D:
+	var ground := MeshInstance3D.new()
+	ground.name = "Terrain"
+	ground.mesh = terrain_mesh(map)
+	ground.material_override = terrain_material(map, terrain_db)
+	parent.add_child(ground)
 	TerrainDetail.new().populate(parent, map, terrain_db)
+	return ground
+
+
+## Every cell is a block from the ground (y = 0) to its top. One surface holds each top and the
+## walls that show: a wall starts at the neighbour's top, or the ground beside a hole or the map
+## edge. The camera never looks up, so bases are left out. UV holds the cell for the shader.
+static func terrain_mesh(map: BattleMap) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var corners := 0
+	for c in map.cells():
+		var top := top_y(map.height_at(c))
+		surface.set_uv(Vector2(c))
+		corners = _face(surface, corners, Vector3(c.x, top, c.y), Vector3.UP, Vector3.RIGHT * 0.5, Vector3.FORWARD * 0.5)
+		for dir in BattleMap.DIRS:
+			var next := c + dir
+			var bottom := top_y(map.height_at(next)) if map.in_bounds(next) else 0.0
+			if bottom < top:
+				var out := Vector3(dir.x, 0, dir.y)
+				var wall := Vector3(c.x, (top + bottom) * 0.5, c.y) + out * 0.5
+				corners = _face(surface, corners, wall, out, Vector3.UP.cross(out) * 0.5, Vector3.UP * (top - bottom) * 0.5)
+	return surface.commit() if corners > 0 else ArrayMesh.new()
+
+
+## A rectangle around `center`, clockwise as seen from outside. Returns the vertex count.
+static func _face(surface: SurfaceTool, start: int, center: Vector3, normal: Vector3, right: Vector3, up: Vector3) -> int:
+	surface.set_normal(normal)
+	for corner in [center - right + up, center + right + up, center + right - up, center - right - up]:
+		surface.add_vertex(corner)
+	for i in [0, 1, 2, 0, 2, 3]:
+		surface.add_index(start + i)
+	return start + 4
+
+
+## The cell a picking ray hit on the terrain mesh: the block behind the face, or null.
+static func cell_at(map: BattleMap, hit: Dictionary) -> Variant:
+	if hit.is_empty():
+		return null
+	var inside: Vector3 = hit.position - hit.normal * 0.25
+	var c := Vector2i(roundi(inside.x), roundi(inside.z))
+	return c if map.in_bounds(c) else null
 
 
 ## One texel per cell lets the shader see the neighbouring banks and cliffs. Alpha

@@ -17,24 +17,36 @@ var _holstered := Vector3.ZERO
 var _upright_weapon := false
 var _time := 0.0
 var _stride := 0.0
-var _material := ShaderMaterial.new()
+static var _material: ShaderMaterial  # one for every figure, so matching joints draw together
 
 
 func _init() -> void:
 	_rig.name = "Rig"
 	add_child(_rig)
-	_material.shader = ENAMEL
+	if _material == null:
+		_material = ShaderMaterial.new()
+		_material.shader = ENAMEL
+
+
+## The articulated parts for a unit's job, team and gear, built once per battle in `cache`.
+static func outfit(db: GameData, art: CharacterArt, unit: BattleUnit, cache: Dictionary) -> Dictionary:
+	var key := _outfit_key(unit)
+	if not cache.has(key):
+		cache[key] = Outfit.new().build(db, art, unit, cache)
+	return cache[key]
+
+
+static func _outfit_key(unit: BattleUnit) -> String:
+	return "%s/%s/%s/%s" % [unit.data_id, unit.job, unit.team, ",".join(unit.equipment)]
 
 
 func dress(db: GameData, art: CharacterArt, unit: BattleUnit, cache: Dictionary) -> void:
 	down = unit.is_down()
-	var key := "%s/%s/%s/%s" % [unit.data_id, unit.job, unit.team, ",".join(unit.equipment)]
+	var key := _outfit_key(unit)
 	if key != _outfit:
 		_outfit = key
 		_beast = unit.job == "beast"
-		if not cache.has(key):
-			cache[key] = Outfit.new().build(db, art, unit)
-		_assemble(cache[key])
+		_assemble(outfit(db, art, unit, cache))
 		var size := art.scale_of(unit.data_id)
 		if unit.job == "goblin":
 			size = 0.74

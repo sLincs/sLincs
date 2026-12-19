@@ -87,7 +87,9 @@ class Look:
 	var frames: SpriteFrames
 
 
-func dressed(db: GameData, unit_id: String, job: String, worn: PackedStringArray) -> Look:
+## Without `with_walk`, the look only serves `dressed_face`: no walk sheet loads, so a battle
+## line or pause portrait never waits on a texture the 3D battle doesn't draw.
+func dressed(db: GameData, unit_id: String, job: String, worn: PackedStringArray, with_walk := true) -> Look:
 	var look := Look.new()
 	look.unit_id = unit_id
 	look.outfit = outfit_index(unit_id, worn)
@@ -111,6 +113,8 @@ func dressed(db: GameData, unit_id: String, job: String, worn: PackedStringArray
 				look.title = "%s gear" % db.get_record("jobs", job).name
 			elif worn.is_empty():
 				look.title = "No Armor"
+	if not with_walk:
+		return look
 	var previous: Look = _looks.get(unit_id)
 	if previous != null and previous.outfit == look.outfit and previous.layers == look.layers:
 		return previous

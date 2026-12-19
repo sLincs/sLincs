@@ -58,6 +58,9 @@ func populate(parent: Node3D, map: BattleMap, terrain: Dictionary) -> void:
 			batch.set_instance_transform(i, places[i])
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = batch
+		# Tufts, brush, reeds and pebbles are too small to cast a visible shadow. Skipping them
+		# takes thousands of blades out of the sun's shadow pass. They still receive shadows.
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(node)
 
 

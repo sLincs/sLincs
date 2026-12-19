@@ -279,9 +279,12 @@ func cells_in_range(from: Vector2i, ab: Dictionary) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	if is_submerged(from):
 		return out
-	for c in map.cells():
-		if in_reach(from, c, ab):
-			out.append(c)
+	# Only the square around `from` can be in range (Combat.in_range). Rows, then columns, like map.cells().
+	var r := int(ab.get("range", 1))
+	for z in range(maxi(0, from.y - r), mini(map.depth, from.y + r + 1)):
+		for x in range(maxi(0, from.x - r), mini(map.width, from.x + r + 1)):
+			if in_reach(from, Vector2i(x, z), ab):
+				out.append(Vector2i(x, z))
 	return out
 
 

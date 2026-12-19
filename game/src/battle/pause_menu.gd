@@ -81,7 +81,7 @@ func _build_summary(state: BattleState, art: CharacterArt, turn: int) -> void:
 		member.add_theme_constant_override("separation", 4)
 		party.add_child(member)
 		var portrait := MenuStyle.Face.new(90)
-		var gear := art.dressed(state.db, unit.data_id, unit.job, unit.equipment)
+		var gear := art.dressed(state.db, unit.data_id, unit.job, unit.equipment, false)
 		var face := art.dressed_face(gear, "worry" if unit.is_down() else "neutral", "portraits")
 		portrait.show_face(face, unit.display_name)
 		member.add_child(portrait)
