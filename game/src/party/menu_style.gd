@@ -81,6 +81,12 @@ static func make_theme() -> Theme:
 	t.set_type_variation("UnitTile", "Button")
 	for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 		t.set_stylebox(state, "UnitTile", StyleBoxEmpty.new())
+	# Scroll bars: a dark slot cut into the leather with a gold grip, shown only when needed.
+	t.set_stylebox("scroll", "VScrollBar", _box(Color(0, 0, 0, 0.3), 4, 5))
+	t.set_stylebox("grabber", "VScrollBar", _box(Color(GOLD, 0.55), 4, 5))
+	t.set_stylebox("grabber_highlight", "VScrollBar", _box(Color(GOLD, 0.8), 4, 5))
+	t.set_stylebox("grabber_pressed", "VScrollBar", _box(GOLD, 4, 5))
+	t.set_constant("scrollbar_h_separation", "ScrollContainer", 10)
 	_label_variation(t, "Title", 32, TEXT)
 	_label_variation(t, "Name", 30, TEXT)
 	_label_variation(t, "Heading", 16, Color(GOLD, 0.85))

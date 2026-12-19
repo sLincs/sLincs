@@ -224,3 +224,20 @@ func test_the_dais_turns_the_chosen_job_to_the_front() -> void:
 	check_eq(fposmod(ring.spin, 3.0), 2.0, "Priest, the last job, ends at the front")
 	check(absf(ring.spin - 1.0) <= 1.5, "turned the short way round")
 	screen.free()
+
+
+func test_long_details_scroll_inside_the_panel_instead_of_stretching_the_page() -> void:
+	var screen := _mount()
+	var jobs := _open(screen, 0, true)
+	var rec: Dictionary = jobs.db.get_record("jobs", "white_knight")
+	var before: String = rec.description
+	rec.description = "Guards allies, mends wounds and brings back the fallen. ".repeat(12)
+	jobs._row_of("white_knight").grab_focus()
+	check(jobs._detail.get_combined_minimum_size().y > 600, "the details are taller than the panel")
+	check(jobs._detail_scroll.get_combined_minimum_size().y < 100, "but the panel doesn't grow to fit them")
+	check_eq(jobs._detail_scroll.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_AUTO, "a bar only when needed")
+	jobs._detail_scroll.scroll_vertical = 200
+	jobs._row_of("squire").grab_focus()
+	check_eq(jobs._detail_scroll.scroll_vertical, 0, "the next job starts at the top")
+	rec.description = before
+	screen.free()

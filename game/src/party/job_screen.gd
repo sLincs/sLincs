@@ -48,6 +48,7 @@ var _view := Button.new()  # the dev view switch, debug builds only
 var _stats_title := MenuStyle.label("", "Heading")
 var _stat_cells := {}  # stat -> [before, arrow, after, change] labels
 var _detail := VBoxContainer.new()
+var _detail_scroll := ScrollContainer.new()  # holds _detail; scrolls only when it overflows
 var _status := MenuStyle.label("", "Small")
 var _hints := MenuStyle.label("", "Small")
 
@@ -144,9 +145,15 @@ func _build() -> void:
 	stage.add_child(_build_plate())
 
 	var info := MenuStyle.panel(body, 500)
-	_detail.size_flags_vertical = SIZE_EXPAND_FILL
+	# Long details scroll inside the panel instead of stretching the page; the bar shows only
+	# when they don't fit. The mouse wheel or the right stick scrolls it.
+	_detail_scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_detail_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	info.add_child(_detail_scroll)
+	_detail.size_flags_horizontal = SIZE_EXPAND_FILL
 	_detail.add_theme_constant_override("separation", 8)
-	info.add_child(_detail)
+	_detail_scroll.add_child(_detail)
 	info.add_child(HSeparator.new())
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size.y = 48
@@ -391,6 +398,7 @@ func _refresh_stats(m: Party.Member, trial: Party.Member) -> void:
 
 func _fill_detail(m: Party.Member, job_id: String) -> void:
 	MenuStyle.clear(_detail)
+	_detail_scroll.scroll_vertical = 0  # each job's details start at the top
 	var rec := db.get_record("jobs", job_id)
 	var state := Jobs.state(db, job_id, m.job_levels, m.job)
 	var title := HBoxContainer.new()
@@ -414,7 +422,8 @@ func _fill_detail(m: Party.Member, job_id: String) -> void:
 		jp_row.add_theme_constant_override("separation", 16)
 		jp_row.add_child(MenuStyle.label("Job Lv %d" % level))
 		var bar := MenuStyle.bar("JP", m.jp_in(job_id), Jobs.jp_to_next(level), "JpBar")
-		bar.custom_minimum_size.x = 340
+		bar.custom_minimum_size.x = 160
+		bar.size_flags_horizontal = SIZE_EXPAND_FILL
 		jp_row.add_child(bar)
 		jp_row.add_child(MenuStyle.label("to Job Lv %d" % (level + 1), "Small"))
 		_detail.add_child(jp_row)
@@ -568,6 +577,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("menu_prev") or event.is_action_pressed("menu_next"):
 		get_viewport().set_input_as_handled()
 		switch_member(-1 if event.is_action_pressed("menu_prev") else 1)
+	elif event is InputEventJoypadMotion and (event as InputEventJoypadMotion).axis == JOY_AXIS_RIGHT_Y:
+		var tilt := (event as InputEventJoypadMotion).axis_value
+		if absf(tilt) > 0.3:
+			get_viewport().set_input_as_handled()
+			_detail_scroll.scroll_vertical += int(tilt * 40)
 	elif dev_tools and event is InputEventKey and event.pressed:
 		var key := (event as InputEventKey).physical_keycode
 		if key == KEY_F2 and not event.is_echo():
