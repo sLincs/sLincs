@@ -18,8 +18,22 @@ Everyone starts as a Squire. A job's `requirements` in `jobs.json` list the job 
 | Wizard | Squire Lv 3, Chemist Lv 3 |
 | Knight | Squire Lv 5, Chemist Lv 5 |
 | White Knight | Priest Lv 6, Knight Lv 6, Chemist Lv 5, Squire Lv 5 |
+| Fletcher | Squire Lv 2 |
+| Shade | Squire Lv 3, Fletcher Lv 2 |
+| Brawler | Squire Lv 4, Priest Lv 2 |
+| Herbalist | Chemist Lv 4, Priest Lv 3 |
+| Stormcaller | Wizard Lv 5 |
+| Warden | Knight Lv 4, Priest Lv 3 |
+| Skyreaver | Knight Lv 3, Fletcher Lv 3 |
+| Runeblade | Knight Lv 5, Wizard Lv 4 |
+| Starseer | Priest Lv 5, Wizard Lv 3 |
+| Bladedancer | Shade Lv 4, Brawler Lv 3 |
 
-High-level jobs are still to come. Add each one to `jobs.json` with `assignable: true` and its `requirements`. Validation refuses unknown jobs, a job requiring itself or looping back to itself, requirements on jobs outside the tree, and levels outside 2 to 99 (Lv 1 is always met).
+The ten jobs from Fletcher down are first drafts: each has its own abilities (learned at Job Lv 1, then about Lv 3 to 5 and Lv 6 to 8), weapon classes and stats. They use only what battles support today (single-target attacks, spells, heals, revives and guards), so none has area attacks or status effects yet. None has art yet either.
+
+When more than ten jobs stand on the dais (dev view), only the chosen one shows its name; the plate and details always name it.
+
+More high-level jobs are still to come. Add each one to `jobs.json` with `assignable: true` and its `requirements`. Validation refuses unknown jobs, a job requiring itself or looping back to itself, requirements on jobs outside the tree, and levels outside 2 to 99 (Lv 1 is always met).
 
 ## What players see
 
@@ -57,7 +71,7 @@ Up and down choose a job. Enter, Space or gamepad A assigns it. Esc, gamepad B o
 
 ## Open
 
-1. **High-level jobs** and their requirements, from the owner.
+1. **High-level jobs** and their requirements, from the owner. The ten draft jobs need the owner's review: names, roles, numbers and art.
 2. **Knight, Priest and Wizard are placeholders:** stats borrowed from the prototype jobs, existing abilities (Shield Bash and Bulwark, Mend, Ember and Frost Lance), and no weapon limits. They have no art yet, so members keep their Squire look.
 3. **JP numbers** (100 per win, n × 100 per level) and whether battles should award different amounts.
 4. **Edge cases of the visibility rule:** requirements met in any order count, and single-requirement jobs skip the greyed-out state.

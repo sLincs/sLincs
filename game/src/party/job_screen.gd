@@ -18,6 +18,7 @@ signal closed(member_index: int)
 
 const TILE := Vector2(170, 226)  # one job on the dais: the figure, its name and tag
 const FEET := 162.0  # boots below the tile top
+const CROWDED := 10  # more jobs than this on the dais: only the chosen one shows its name
 
 var db: GameData
 var art: CharacterArt
@@ -301,11 +302,15 @@ func _add_row(job_id: String, state: Jobs.State) -> void:
 	job_label.add_theme_font_size_override("font_size", 18)
 	if state == Jobs.State.LOCKED and not dev_view:
 		job_label.modulate.a = 0.6
-	col.add_child(job_label)
+	var caption := VBoxContainer.new()  # name and tag, hidden off focus when the dais is crowded
+	caption.add_theme_constant_override("separation", 0)
+	col.add_child(caption)
+	b.set_meta("caption", caption)
+	caption.add_child(job_label)
 	var tags := HBoxContainer.new()
 	tags.alignment = BoxContainer.ALIGNMENT_CENTER
 	tags.custom_minimum_size.y = 24
-	col.add_child(tags)
+	caption.add_child(tags)
 	if job_id == m.job:
 		tags.add_child(MenuStyle.badge("CURRENT", MenuStyle.GOLD))
 	elif dev_view and state != Jobs.State.UNLOCKED:
@@ -350,6 +355,9 @@ func _show_job(job_id: String) -> void:
 	var m := member()
 	var tile := _row_of(job_id)
 	_ring.select(tile)
+	var crowded := _rows.size() > CROWDED
+	for b in _rows:
+		(b.get_meta("caption") as Control).modulate.a = 1.0 if not crowded or b == tile else 0.0
 	if tile != null:
 		_pointer.follow(tile, Vector2(30, FEET * 0.5) * tile.scale)
 	var level := m.level_in(job_id)
@@ -610,7 +618,7 @@ class JobRing:
 		tiles = list
 		var n := tiles.size()
 		var radii := _radii()
-		var crowd := clampf(8.0 / maxf(1, n), 0.6, 1.0)
+		var crowd := clampf(8.0 / maxf(1, n), 0.72, 1.0)
 		var order: Array[Button] = []
 		for i in n:
 			var tile := tiles[i]

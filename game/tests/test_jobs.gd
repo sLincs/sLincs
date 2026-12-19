@@ -22,17 +22,17 @@ func test_a_new_squire_sees_squire_chemist_and_priest() -> void:
 
 func test_developers_list_every_job_in_tree_order_with_its_player_state() -> void:
 	var db := GameData.load_all()
-	check_eq(Array(Jobs.tree_order(db)), ["squire", "chemist", "priest", "wizard", "knight", "white_knight"], "starting jobs first")
+	check_eq(Array(Jobs.tree_order(db)), ["squire", "chemist", "priest", "wizard", "knight", "fletcher", "brawler", "herbalist", "white_knight", "shade", "stormcaller", "warden", "skyreaver", "runeblade", "starseer", "bladedancer"], "starting jobs first")
 	var everything := Jobs.listed(db, {"squire": 3}, "squire", true)
 	check_eq(everything.map(func(e: Dictionary) -> String: return e.id), Array(Jobs.tree_order(db)))
-	check_eq(everything.map(func(e: Dictionary) -> Jobs.State: return e.state), [UNLOCKED, UNLOCKED, UNLOCKED, LOCKED, HIDDEN, HIDDEN])
+	check_eq(everything.map(func(e: Dictionary) -> Jobs.State: return e.state), [UNLOCKED, UNLOCKED, UNLOCKED, LOCKED, HIDDEN, UNLOCKED, HIDDEN, HIDDEN, HIDDEN, LOCKED, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN])
 
 
 func test_wizard_appears_at_squire_3_and_unlocks_at_chemist_3() -> void:
 	var db := GameData.load_all()
 	check_eq(Jobs.state(db, "wizard", {"squire": 2, "chemist": 2}), HIDDEN)
 	check_eq(Jobs.state(db, "wizard", {"squire": 3}), LOCKED, "visible, greyed out: only Chemist is short")
-	check_eq(_shown(db, {"squire": 3}), ["squire", "chemist", "priest", "wizard"])
+	check_eq(_shown(db, {"squire": 3}), ["squire", "chemist", "priest", "wizard", "fletcher", "shade"])
 	check_eq(Jobs.missing_text(db, "wizard", {"squire": 3}), "Chemist Job Lv 3")
 	check_eq(Jobs.state(db, "wizard", {"squire": 3, "chemist": 3}), UNLOCKED)
 	check_eq(Jobs.state(db, "wizard", {"chemist": 3}), LOCKED, "the same rule either way round")
@@ -43,7 +43,7 @@ func test_knight_needs_squire_5_and_chemist_5() -> void:
 	check_eq(Jobs.state(db, "knight", {"squire": 4, "chemist": 4}), HIDDEN)
 	check_eq(Jobs.state(db, "knight", {"squire": 5, "chemist": 4}), LOCKED)
 	check_eq(Jobs.state(db, "knight", {"squire": 5, "chemist": 5}), UNLOCKED)
-	check_eq(_shown(db, {"squire": 5, "chemist": 5}), ["squire", "chemist", "priest", "wizard", "knight"])
+	check_eq(_shown(db, {"squire": 5, "chemist": 5}), ["squire", "chemist", "priest", "wizard", "knight", "fletcher", "brawler", "herbalist", "shade"])
 
 
 func test_white_knight_shows_greyed_out_one_job_away() -> void:
