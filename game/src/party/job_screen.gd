@@ -578,24 +578,30 @@ func _input(event: InputEvent) -> void:
 		back()
 
 
-## The stone dais the jobs stand round: an oval of flagstones with a brass ring, the tiles laid
-## out on it with the nearest one in front, and a gold glow under the chosen job.
+## The stone dais the jobs stand round: a raised oval of cobblestones (stone_path.gdshader), the
+## tiles laid out on it with the nearest one in front, and a gold glow under the chosen job.
 class JobRing:
 	extends Control
-	const STONE := Color(0.4, 0.38, 0.35)
-	const SEAM := Color(0.2, 0.18, 0.16)
-	const BRASS := Color(0.66, 0.52, 0.3)
 	var tiles: Array[Button] = []
 	var selected: Button
+	var _stones := ColorRect.new()  # the cobbled dais, under everything
+	var _marks := Control.new()  # the glow under the chosen job, over the stones
 
 	func _init() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
-		clip_contents = false
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://src/party/stone_path.gdshader")
+		_stones.material = m
+		for layer: Control in [_stones, _marks]:
+			layer.mouse_filter = MOUSE_FILTER_IGNORE
+			add_child(layer)
+			layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		_marks.draw.connect(_draw_marks)
 		resized.connect(func() -> void: arrange(tiles))
 
 	func select(tile: Button) -> void:
 		selected = tile
-		queue_redraw()
+		_marks.queue_redraw()
 
 	## Spreads `list` round the oval from the front, then on round to the right. An even count
 	## starts half a step round, so the jobs stand in rows that overlap less. Tiles further back
@@ -617,8 +623,12 @@ class JobRing:
 			order.append(tile)
 		order.sort_custom(func(a: Button, b: Button) -> bool: return a.get_meta("depth") < b.get_meta("depth"))
 		for i in order.size():
-			move_child(order[i], i)
-		queue_redraw()
+			move_child(order[i], 2 + i)  # after the stones and the marks
+		var m := _stones.material as ShaderMaterial
+		m.set_shader_parameter("rect_size", size)
+		m.set_shader_parameter("center", center())
+		m.set_shader_parameter("radii", _radii() + Vector2(TILE.x * 0.5, 34))
+		_marks.queue_redraw()
 
 	func center() -> Vector2:
 		return Vector2(size.x * 0.5, (size.y + FEET * 0.78 - (TILE.y - FEET)) * 0.5)
@@ -627,35 +637,19 @@ class JobRing:
 	func _radii() -> Vector2:
 		return Vector2(clampf(size.x * 0.5 - TILE.x * 0.6, 120, 420), maxf(50, size.y * 0.5 - (FEET * 0.78 + TILE.y - FEET) * 0.5))
 
-	func _draw() -> void:
-		var center := center()
-		var radii := _radii() + Vector2(TILE.x * 0.5, 34)
-		_oval(center + Vector2(0, 26), radii * 1.03, Color(0, 0, 0, 0.45))
-		_oval(center + Vector2(0, 16), radii, STONE.darkened(0.45))
-		_oval(center, radii, STONE)
-		for k: float in [0.72, 0.42]:
-			_ring(center, radii * k, SEAM, 2.0)
-		for i in 16:
-			var a := i * TAU / 16.0
-			var dir := Vector2(cos(a), sin(a))
-			draw_line(center + dir * radii * 0.42, center + dir * radii * 0.98, SEAM, 2.0, true)
-		for i in 8:
-			var a := (i + 0.5) * TAU / 8.0
-			draw_line(center + Vector2(cos(a), sin(a)) * radii * 0.06, center + Vector2(cos(a), sin(a)) * radii * 0.42, SEAM, 1.5, true)
-		_ring(center, radii, BRASS, 3.0)
-		_ring(center, radii * 0.95, Color(BRASS, 0.45), 1.5)
+	func _draw_marks() -> void:
 		if is_instance_valid(selected):
 			var feet := selected.position + selected.pivot_offset
 			_oval(feet, Vector2(62, 19) * selected.scale.x, Color(MenuStyle.GOLD, 0.28))
 			_ring(feet, Vector2(62, 19) * selected.scale.x, MenuStyle.GOLD, 2.0)
 
 	func _oval(c: Vector2, r: Vector2, color: Color) -> void:
-		draw_colored_polygon(_points(c, r), color)
+		_marks.draw_colored_polygon(_points(c, r), color)
 
 	func _ring(c: Vector2, r: Vector2, color: Color, width: float) -> void:
 		var p := _points(c, r)
 		p.append(p[0])
-		draw_polyline(p, color, width, true)
+		_marks.draw_polyline(p, color, width, true)
 
 	static func _points(c: Vector2, r: Vector2) -> PackedVector2Array:
 		var out := PackedVector2Array()
