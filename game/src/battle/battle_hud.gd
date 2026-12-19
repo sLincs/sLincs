@@ -15,7 +15,6 @@ const RARITY_COLORS := {
 }
 const TEAM_COLORS := {"player": Color(0.55, 0.75, 1.0), "enemy": Color(1.0, 0.5, 0.45)}
 const HIGHLIGHT := Color(1.0, 0.85, 0.35)
-const PANEL_BG := Color(0.07, 0.08, 0.11, 0.86)
 const MENU_WIDTH := 170
 const OPTIONS_HEIGHT := 236.0  # six rows above the map controls
 const SCREEN_ARROWS := ["↓", "↘", "→", "↗", "↑", "↖", "←", "↙"]
@@ -122,6 +121,10 @@ func _ready() -> void:
 	help_box.add_child(_help)
 
 	_dialog_panel = _panel(root, Control.PRESET_CENTER_BOTTOM, Vector2(0, -24))
+	var bubble := MenuStyle.Leather.new(MenuStyle.CARD, 16, 14)  # the chat bubble: lighter hide
+	bubble.content_margin_left = 20
+	bubble.content_margin_right = 24
+	_dialog_panel.add_theme_stylebox_override("panel", bubble)
 	_dialog_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dialog_panel.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -182,20 +185,18 @@ func _ready() -> void:
 func _make_theme() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 17
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = PANEL_BG
-	panel.set_corner_radius_all(6)
-	panel.set_content_margin_all(12)
-	panel.border_color = Color(1, 1, 1, 0.12)
-	panel.set_border_width_all(1)
-	t.set_stylebox("panel", "PanelContainer", panel)
+	t.set_stylebox("panel", "PanelContainer", MenuStyle.Leather.new(MenuStyle.LEATHER, 12, 8))
+	MenuStyle.shade_text(t)
+	t.set_color("font_shadow_color", "RichTextLabel", Color(0.08, 0.04, 0.02, 0.85))
+	t.set_constant("shadow_offset_x", "RichTextLabel", 1)
+	t.set_constant("shadow_offset_y", "RichTextLabel", 2)
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(1, 1, 1, 0.06)
+	normal.bg_color = Color(0, 0, 0, 0.2)
 	normal.set_corner_radius_all(4)
 	normal.set_content_margin_all(6)
 	normal.content_margin_left = 12
 	var hover := normal.duplicate()
-	hover.bg_color = Color(1, 1, 1, 0.14)
+	hover.bg_color = Color(1, 0.9, 0.7, 0.12)
 	var focus := normal.duplicate()
 	focus.bg_color = Color(1, 0.85, 0.35, 0.18)
 	focus.border_color = HIGHLIGHT

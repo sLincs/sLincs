@@ -6,14 +6,16 @@ const INK := Color("101a2b")
 const PAPER := Color("fff3dc")
 const GOLD := Color("f5cb79")
 const BRASS := Color("a98b56")
-const MUTED := Color("b0c1d2")
-const LINE := Color("46556a")
+const MUTED := MenuStyle.SOFT
+const LINE := Color("7a5a3c")
+const SLOT := Color("2c1d12")  # controls sit in dark slots cut into the leather
 const TEAL := Color("6bdfc0")
 
 
 func _init() -> void:
 	default_font_size = 19
 	set_color("font_color", "Label", PAPER)
+	MenuStyle.shade_text(self)
 	set_constant("separation", "VBoxContainer", 8)
 	set_constant("separation", "HBoxContainer", 12)
 	var serif := SystemFont.new()
@@ -26,9 +28,7 @@ func _init() -> void:
 		set_type_variation(kind, "Label")
 		set_font_size("font_size", kind, 17)
 		set_color("font_color", kind, GOLD if kind == "Caption" else MUTED)
-	var frame := _box(INK, BRASS, 36)
-	frame.shadow_color = Color(0, 0, 0, 0.45)
-	frame.shadow_size = 18
+	var frame := MenuStyle.Leather.new(MenuStyle.LEATHER, 36, 18)
 	frame.content_margin_top = 28
 	frame.content_margin_bottom = 28
 	set_stylebox("panel", "PanelContainer", frame)
@@ -38,40 +38,40 @@ func _init() -> void:
 		line.vertical = kind == "VSeparator"
 		set_stylebox("separator", kind, line)
 		set_constant("separation", kind, 1)
-	set_stylebox("background", "ProgressBar", _box(Color("334259")))
+	set_stylebox("background", "ProgressBar", _box(SLOT))
 	set_stylebox("fill", "ProgressBar", _box(MenuStyle.BAR_FILLS.HpBar))
 	set_stylebox("slider", "HSlider", _box(LINE, Color.TRANSPARENT, 3))
 	set_stylebox("grabber_area", "HSlider", _box(BRASS))
 	set_stylebox("grabber_area_highlight", "HSlider", _box(GOLD))
 	set_stylebox("focus", "HSlider", _box(Color.TRANSPARENT, GOLD))
 
-	var normal := _box(Color("1d2a3e"), Color("34445a"), 4)
-	var hover := _box(Color("2a4256"), BRASS, 4)
-	var focus := _box(Color("29435a"), GOLD, 4)
+	var normal := _box(Color(SLOT, 0.85), Color("5a4029"), 4)
+	var hover := _box(Color("3b2818"), BRASS, 4)
+	var focus := _box(Color("3e2a19"), GOLD, 4)
 	focus.set_border_width_all(2)
 	set_stylebox("normal", "Button", normal)
-	set_stylebox("disabled", "Button", _box(Color("172134")))
+	set_stylebox("disabled", "Button", _box(Color(SLOT, 0.5)))
 	set_stylebox("hover", "Button", hover)
 	set_stylebox("focus", "Button", focus)
-	set_stylebox("pressed", "Button", _box(Color("31455a"), GOLD, 4))
+	set_stylebox("pressed", "Button", _box(Color("46301d"), GOLD, 4))
 	set_color("font_color", "Button", PAPER)
 	set_color("font_focus_color", "Button", GOLD)
 	set_color("font_hover_color", "Button", GOLD)
 	set_color("font_pressed_color", "Button", GOLD)
-	set_color("font_disabled_color", "Button", Color("8491a4"))
+	set_color("font_disabled_color", "Button", Color(PAPER, 0.45))
 	for kind: String in ["Choice", "Primary", "Tab", "Binding"]:
 		set_type_variation(kind, "Button")
 	set_font_size("font_size", "Binding", 17)
 	set_font_size("font_size", "Choice", 23)
-	set_stylebox("normal", "Choice", _box(Color("19273b")))
+	set_stylebox("normal", "Choice", _box(Color(SLOT, 0.8)))
 	var selected := _box(GOLD, PAPER, 4)
 	for state: String in ["focus", "hover", "pressed"]:
 		set_stylebox(state, "Choice", selected)
 		set_color("font_" + state + "_color", "Choice", INK)
-	set_stylebox("normal", "Primary", _box(Color("234753"), TEAL, 4))
+	set_stylebox("normal", "Primary", _box(Color("23362f"), TEAL, 4))
 	set_color("font_color", "Primary", PAPER)
-	set_stylebox("normal", "Tab", _box(INK))
-	var active := _box(Color("203248"))
+	set_stylebox("normal", "Tab", _box(Color(SLOT, 0.8)))
+	var active := _box(Color("3e2a19"))
 	active.border_color = GOLD
 	active.border_width_bottom = 2
 	set_stylebox("pressed", "Tab", active)

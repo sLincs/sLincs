@@ -301,7 +301,7 @@ func _build_units(page: Control) -> void:
 
 ## The card at the bottom: face, name, level, job, HP and MP, and stats of the unit the pointer is on.
 func _build_card() -> PanelContainer:
-	_frame(_card)
+	_frame(_card, MenuStyle.CARD)
 	_card.custom_minimum_size.x = 710
 	_card.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	var row := HBoxContainer.new()
@@ -331,18 +331,10 @@ func _build_card() -> PanelContainer:
 	return _card
 
 
-static func _frame(panel: PanelContainer) -> void:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color("101a2bf7")
-	s.border_color = Color(MenuStyle.GOLD, 0.3)
-	s.set_border_width_all(1)
-	s.set_corner_radius_all(10)
+static func _frame(panel: PanelContainer, tone: Color = MenuStyle.LEATHER) -> void:
+	var s := MenuStyle.Leather.new(tone, 18, 14)
 	s.content_margin_left = 24
 	s.content_margin_right = 26
-	s.content_margin_top = 18
-	s.content_margin_bottom = 18
-	s.shadow_color = Color(0, 0, 0, 0.4)
-	s.shadow_size = 14
 	panel.add_theme_stylebox_override("panel", s)
 	panel.draw.connect(PauseTheme.draw_frame.bind(panel))
 

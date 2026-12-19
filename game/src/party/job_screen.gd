@@ -11,12 +11,13 @@ extends Control
 ## between dev view and player view, and - and = lower or raise the chosen job's level so you can
 ## walk the tree. Release exports have neither, so the job tree always decides.
 ##
-## Up and down choose a job. Enter or A assigns it. Esc, B or right-click goes back. Q/E,
+## The arrow keys walk round the dais. Enter or A assigns it. Esc, B or right-click goes back. Q/E,
 ## PageUp/PageDown or LB/RB move to the previous or next member whose job can change.
 
 signal closed(member_index: int)
 
-const ROW_HEIGHT := 52
+const TILE := Vector2(170, 226)  # one job on the dais: the figure, its name and tag
+const FEET := 162.0  # boots below the tile top
 
 var db: GameData
 var art: CharacterArt
@@ -26,19 +27,22 @@ var index := 0  # party.members[index] is on screen
 var dev_tools := OS.is_debug_build()  # dev view and the level keys exist only in debug builds
 var dev_view := OS.is_debug_build()  # every job listed and assignable
 
-var _rows: Array[Button] = []
+var _rows: Array[Button] = []  # one tile per listed job, in tree order
 var _job := ""  # the job on show
 var _note := ""  # what the last change did, shown until another job is chosen
 var _note_color := MenuStyle.GOOD
-var _list := VBoxContainer.new()
-var _scroll := ScrollContainer.new()
+var _ring := JobRing.new()
+var _pointer := MenuStyle.Pointer.new()
 var _list_title := MenuStyle.label("", "Heading")
-var _portrait := MenuStyle.Face.new(96)
-var _figure := MenuStyle.Figure.new()
+var _portrait := MenuStyle.Face.new(116)
+var _level := MenuStyle.label("")
+var _bars := VBoxContainer.new()
 var _name := MenuStyle.label("", "Name")
-var _now := MenuStyle.label("", "Small")
-var _look := MenuStyle.label("", "Small")
+var _now := MenuStyle.label("")
 var _switcher := MenuStyle.label("", "Small")
+var _tabs: Array[Button] = []
+var _plate_level := MenuStyle.label("", "Small")
+var _plate_job := MenuStyle.label("")
 var _view := Button.new()  # the dev view switch, debug builds only
 var _stats_title := MenuStyle.label("", "Heading")
 var _stat_cells := {}  # stat -> [before, arrow, after, change] labels
@@ -71,15 +75,17 @@ func member() -> Party.Member:
 
 # --- layout ----------------------------------------------------------------
 
+## Top: member tabs in the corners, the member's level, HP, MP and JP on the left and their name
+## card on the right. Middle: every listed job stands on a stone dais as the member would look
+## in it, beside the chosen job's details. Under the dais a plate names the chosen job and shows
+## what it does to each stat.
 func _build() -> void:
 	var column := MenuStyle.page(self)
-	var header := HBoxContainer.new()
-	column.add_child(header)
-	header.add_child(MenuStyle.label("Job Assignment", "Title"))
-	var gap := Control.new()
-	gap.size_flags_horizontal = SIZE_EXPAND_FILL
-	header.add_child(gap)
-	header.add_child(_switcher)
+	var top := HBoxContainer.new()
+	column.add_child(top)
+	top.add_child(_tab("◀  Q", -1))
+	top.add_child(_gap())
+	top.add_child(MenuStyle.label("Job Assignment", "Title"))
 	_view.focus_mode = FOCUS_NONE
 	_view.visible = dev_tools
 	_view.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -87,59 +93,56 @@ func _build() -> void:
 	_view.add_theme_color_override("font_color", MenuStyle.DEV)
 	_view.add_theme_color_override("font_hover_color", MenuStyle.DEV)
 	_view.pressed.connect(func() -> void: set_dev_view(not dev_view))
-	header.add_child(_view)
+	top.add_child(_view)
 	if banner != "":
-		header.add_child(MenuStyle.badge("%s · not story content" % banner.to_upper(), MenuStyle.DEV))
+		top.add_child(MenuStyle.badge("%s · not story content" % banner.to_upper(), MenuStyle.DEV))
+	top.add_child(_gap())
+	top.add_child(_tab("E  ▶", 1))
+
+	var strip := HBoxContainer.new()
+	strip.add_theme_constant_override("separation", 22)
+	column.add_child(strip)
+	strip.add_child(_portrait)
+	var vitals := VBoxContainer.new()
+	vitals.alignment = BoxContainer.ALIGNMENT_CENTER
+	vitals.custom_minimum_size.x = 380
+	strip.add_child(vitals)
+	_level.add_theme_font_size_override("font_size", 26)
+	vitals.add_child(_level)
+	vitals.add_child(_bars)
+	strip.add_child(_gap())
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", MenuStyle.Leather.new(MenuStyle.CARD, 16, 10))
+	card.custom_minimum_size = Vector2(540, 0)
+	card.size_flags_vertical = SIZE_SHRINK_CENTER
+	strip.add_child(card)
+	var card_col := VBoxContainer.new()
+	card_col.add_theme_constant_override("separation", 2)
+	card.add_child(card_col)
+	var name_row := HBoxContainer.new()
+	card_col.add_child(name_row)
+	_name.theme_type_variation = "CardName"
+	name_row.add_child(_name)
+	name_row.add_child(_gap())
+	_switcher.size_flags_vertical = SIZE_SHRINK_CENTER
+	name_row.add_child(_switcher)
+	_now.add_theme_font_size_override("font_size", 22)
+	card_col.add_child(_now)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 16)
+	body.add_theme_constant_override("separation", 18)
 	column.add_child(body)
+	var stage := VBoxContainer.new()
+	stage.size_flags_horizontal = SIZE_EXPAND_FILL
+	stage.add_theme_constant_override("separation", 8)
+	body.add_child(stage)
+	_ring.size_flags_vertical = SIZE_EXPAND_FILL
+	stage.add_child(_ring)
+	_ring.add_child(_list_title)
+	stage.add_child(_build_plate())
 
-	var who := MenuStyle.panel(body, 360)
-	var id_row := HBoxContainer.new()
-	id_row.add_theme_constant_override("separation", 14)
-	who.add_child(id_row)
-	id_row.add_child(_portrait)
-	var id_col := VBoxContainer.new()
-	id_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	id_row.add_child(id_col)
-	id_col.add_child(_name)
-	id_col.add_child(_now)
-	_figure.custom_minimum_size = Vector2(300, 210)
-	_figure.size_flags_vertical = SIZE_EXPAND_FILL
-	who.add_child(_figure)
-	_look.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	who.add_child(_look)
-	who.add_child(_stats_title)
-	var grid := GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 2)
-	who.add_child(grid)
-	for stat in Party.STATS:
-		grid.add_child(MenuStyle.label(stat.to_upper() if stat.length() <= 3 else stat.capitalize(), "Small"))
-		var cells := []
-		for i in 4:
-			var cell := MenuStyle.label("")
-			cell.custom_minimum_size.x = [40, 24, 40, 56][i]
-			cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if i != 1 else HORIZONTAL_ALIGNMENT_CENTER
-			grid.add_child(cell)
-			cells.append(cell)
-		_stat_cells[stat] = cells
-
-	var jobs := MenuStyle.panel(body, 420)
-	jobs.add_child(_list_title)
-	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.follow_focus = true
-	jobs.add_child(_scroll)
-	_list.size_flags_horizontal = SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 6)
-	_scroll.add_child(_list)
-
-	var info := MenuStyle.panel(body)
-	info.get_parent().size_flags_horizontal = SIZE_EXPAND_FILL
+	var info := MenuStyle.panel(body, 500)
 	_detail.size_flags_vertical = SIZE_EXPAND_FILL
 	_detail.add_theme_constant_override("separation", 8)
 	info.add_child(_detail)
@@ -147,7 +150,77 @@ func _build() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size.y = 48
 	info.add_child(_status)
+	_hints.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_hints)
+	add_child(_pointer)
+
+
+## The plate under the dais: the chosen job and its look, then each stat now → in that job.
+func _build_plate() -> PanelContainer:
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", MenuStyle.Leather.new(MenuStyle.CARD, 14, 10))
+	plate.size_flags_horizontal = SIZE_SHRINK_CENTER
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	plate.add_child(row)
+	var caption := VBoxContainer.new()
+	caption.custom_minimum_size.x = 200
+	caption.alignment = BoxContainer.ALIGNMENT_CENTER
+	caption.add_theme_constant_override("separation", 0)
+	row.add_child(caption)
+	caption.add_child(_plate_level)
+	_plate_job.theme_type_variation = "CardName"
+	caption.add_child(_plate_job)
+	row.add_child(VSeparator.new())
+	var stats := VBoxContainer.new()
+	stats.add_theme_constant_override("separation", 2)
+	row.add_child(stats)
+	stats.add_child(_stats_title)
+	var strip := HBoxContainer.new()
+	strip.add_theme_constant_override("separation", 6)
+	stats.add_child(strip)
+	for stat in Party.STATS:
+		var col := VBoxContainer.new()
+		col.custom_minimum_size.x = 64
+		col.add_theme_constant_override("separation", 0)
+		strip.add_child(col)
+		var cells := []
+		for i in 4:
+			cells.append(MenuStyle.label("", "Small" if i == 3 else ""))
+		var caption_label := MenuStyle.label(stat.to_upper() if stat.length() <= 3 else stat.capitalize(), "Small")
+		var after := HBoxContainer.new()
+		after.alignment = BoxContainer.ALIGNMENT_CENTER
+		after.add_theme_constant_override("separation", 2)
+		after.add_child(cells[1])
+		after.add_child(cells[2])
+		for l: Label in [caption_label, cells[0], cells[3]]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(caption_label)
+		col.add_child(cells[0])
+		col.add_child(after)
+		col.add_child(cells[3])
+		cells[2].custom_minimum_size.x = 0
+		_stat_cells[stat] = cells
+	return plate
+
+
+## A corner tab that moves to the previous (-1) or next (1) member, as in the party menu.
+func _tab(text: String, delta: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.theme_type_variation = "MenuTab"
+	b.focus_mode = FOCUS_NONE
+	b.custom_minimum_size.x = 96
+	b.pressed.connect(switch_member.bind(delta))
+	_tabs.append(b)
+	return b
+
+
+static func _gap() -> Control:
+	var gap := Control.new()
+	gap.size_flags_horizontal = SIZE_EXPAND_FILL
+	gap.mouse_filter = MOUSE_FILTER_IGNORE
+	return gap
 
 
 # --- what's on screen ------------------------------------------------------
@@ -157,20 +230,39 @@ func _show_member(focus_job: String = "") -> void:
 	var m := member()
 	_name.text = Party.display_name(db, m)
 	_now.text = "%s · Lv %d · Job Lv %d" % [Jobs.job_name(db, m.job), m.level, m.job_level]
+	var look := art.dressed(db, m.unit_id, m.job, m.equipment())
+	_portrait.show_face(art.dressed_face(look, "neutral", "portraits"), _name.text)
+	_level.text = "Lv %d" % m.level
+	MenuStyle.clear(_bars)
+	var stats := party.stats(db, m)
+	var jp := MenuStyle.bar("JP", m.jp_in(m.job), Jobs.jp_to_next(m.job_level), "JpBar")
+	if m.job_level >= Party.MAX_LEVEL:
+		jp = MenuStyle.bar("JP", 1, 1, "JpBar")
+	for row: HBoxContainer in [MenuStyle.bar("HP", stats.hp, stats.hp, "HpBar"), MenuStyle.bar("MP", stats.mp, stats.mp, "MpBar"), jp]:
+		_bars.add_child(row)
 	var order := _switchable()
-	_switcher.text = "Q ◀   %d / %d   ▶ E" % [order.find(index) + 1, order.size()] if order.size() > 1 else ""
+	_switcher.text = "%d / %d" % [order.find(index) + 1, order.size()] if order.size() > 1 else ""
+	for tab in _tabs:
+		tab.visible = order.size() > 1
 	_fill_jobs(focus_job if focus_job != "" else m.job)
 
 
 ## Lists the jobs this member sees, then shows `focus_job` (else the current job).
 func _fill_jobs(focus_job: String) -> void:
 	var m := member()
-	MenuStyle.clear(_list)
+	for b in _rows:
+		_ring.remove_child(b)
+		b.queue_free()
 	_rows.clear()
 	var listed := Jobs.listed(db, m.job_levels, m.job, dev_view)
 	for entry in listed:
 		_add_row(entry.id, entry.state)
 	MenuStyle.chain(_rows)
+	for i in _rows.size():
+		var b := _rows[i]
+		b.focus_neighbor_left = b.focus_neighbor_top
+		b.focus_neighbor_right = b.focus_neighbor_bottom
+	_ring.arrange(_rows)
 	_list_title.text = "%s · %d" % ["ALL JOBS" if dev_view else "JOBS", listed.size()]
 	_view.text = "DEV VIEW · ALL JOBS  (F2)" if dev_view else "PLAYER VIEW  (F2)"
 	var target := _row_of(focus_job)
@@ -185,35 +277,53 @@ func _fill_jobs(focus_job: String) -> void:
 	_refresh_hints()
 
 
+## One job on the dais: the member as they would look in it, its name, their level in it and
+## a tag. Locked jobs stand in shadow; jobs players can't see yet are faint (dev view only).
 func _add_row(job_id: String, state: Jobs.State) -> void:
 	var m := member()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	var b := Button.new()
+	b.theme_type_variation = "UnitTile"
+	b.size = TILE
+	b.set_meta("job", job_id)
+	b.tooltip_text = Jobs.job_name(db, job_id)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	b.add_child(col)
+	col.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var figure := MenuStyle.Figure.new()
+	figure.size_flags_vertical = SIZE_EXPAND_FILL
+	var trial := Party.as_job(db, m, job_id)
+	var look := art.dressed(db, m.unit_id, job_id, trial.equipment())
+	figure.show_frames(look.frames, art.scale_of(m.unit_id))
+	col.add_child(figure)
 	var job_label := MenuStyle.label(Jobs.job_name(db, job_id))
-	job_label.size_flags_horizontal = SIZE_EXPAND_FILL
-	row.add_child(job_label)
+	job_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	job_label.add_theme_font_size_override("font_size", 18)
+	if state == Jobs.State.LOCKED and not dev_view:
+		job_label.modulate.a = 0.6
+	col.add_child(job_label)
+	var tags := HBoxContainer.new()
+	tags.alignment = BoxContainer.ALIGNMENT_CENTER
+	tags.custom_minimum_size.y = 24
+	col.add_child(tags)
 	if job_id == m.job:
-		row.add_child(MenuStyle.badge("CURRENT", MenuStyle.GOLD))
+		tags.add_child(MenuStyle.badge("CURRENT", MenuStyle.GOLD))
 	elif dev_view and state != Jobs.State.UNLOCKED:
 		var tag := MenuStyle.badge(_state_name(state).to_upper(), MenuStyle.DEV)
 		tag.tooltip_text = "How players see this job now. Dev view lets you assign it anyway."
-		row.add_child(tag)
+		tags.add_child(tag)
 	elif state == Jobs.State.LOCKED:
-		row.add_child(MenuStyle.label("Locked", "Small", MenuStyle.BAD))
-	var level := MenuStyle.label("Lv %d" % m.level_in(job_id), "Small")
-	level.custom_minimum_size.x = 52
-	level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(level)
-	var b := MenuStyle.row_button(row, ROW_HEIGHT)
-	b.set_meta("job", job_id)
+		tags.add_child(MenuStyle.badge("Locked", MenuStyle.BAD))
+	if state == Jobs.State.LOCKED:
+		figure.modulate = Color(0.16, 0.12, 0.1, 0.9)
+	elif state == Jobs.State.HIDDEN:
+		figure.modulate.a = 0.5
 	b.disabled = state == Jobs.State.LOCKED and not dev_view
-	if b.disabled:
-		row.modulate.a = 0.6
-	b.focus_neighbor_left = ^"."
-	b.focus_neighbor_right = ^"."
+	MenuStyle.pass_mouse(b)
+	b.mouse_entered.connect(b.grab_focus)
 	b.focus_entered.connect(_on_row_focus.bind(job_id))
 	b.pressed.connect(assign.bind(job_id))
-	_list.add_child(b)
+	_ring.add_child(b)
 	_rows.append(b)
 
 
@@ -238,14 +348,14 @@ func _on_row_focus(job_id: String) -> void:
 func _show_job(job_id: String) -> void:
 	_job = job_id
 	var m := member()
-	for b in _rows:
-		MenuStyle.mark(b, str(b.get_meta("job")) == job_id)
-	var trial := Party.as_job(db, m, job_id)
-	var look := art.dressed(db, m.unit_id, job_id, trial.equipment())
-	_figure.show_frames(look.frames, art.scale_of(m.unit_id))
-	_look.text = look.title
-	_portrait.show_face(art.dressed_face(look, "neutral", "portraits"), Party.display_name(db, m))
-	_refresh_stats(m, trial)
+	var tile := _row_of(job_id)
+	_ring.select(tile)
+	if tile != null:
+		_pointer.follow(tile, Vector2(30, FEET * 0.5) * tile.scale)
+	var level := m.level_in(job_id)
+	_plate_level.text = "Job Lv %d%s" % [level, " · Mastered" if level >= Party.MAX_LEVEL else ""]
+	_plate_job.text = Jobs.job_name(db, job_id)
+	_refresh_stats(m, Party.as_job(db, m, job_id))
 	_fill_detail(m, job_id)
 	_refresh_status(m, job_id)
 
@@ -374,7 +484,7 @@ func _refresh_status(m: Party.Member, job_id: String) -> void:
 
 
 func _refresh_hints() -> void:
-	var text := "↑↓ Choose job   ·   Enter / A  Assign   ·   Esc / B  Back   ·   Q/E  Member"
+	var text := "←→ Choose job   ·   Enter / A  Assign   ·   Esc / B  Back   ·   Q/E  Member"
 	if dev_tools:
 		text += "   ·   F2  %s   ·   − / =  Job Lv (dev)" % ("Player view" if dev_view else "Dev view")
 	_hints.text = text
@@ -466,3 +576,90 @@ func _input(event: InputEvent) -> void:
 			and event.button_index == MOUSE_BUTTON_RIGHT:
 		get_viewport().set_input_as_handled()
 		back()
+
+
+## The stone dais the jobs stand round: an oval of flagstones with a brass ring, the tiles laid
+## out on it with the nearest one in front, and a gold glow under the chosen job.
+class JobRing:
+	extends Control
+	const STONE := Color(0.2, 0.19, 0.2)
+	const SEAM := Color(0.08, 0.07, 0.08)
+	const BRASS := Color(0.66, 0.52, 0.3)
+	var tiles: Array[Button] = []
+	var selected: Button
+
+	func _init() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+		clip_contents = false
+		resized.connect(func() -> void: arrange(tiles))
+
+	func select(tile: Button) -> void:
+		selected = tile
+		queue_redraw()
+
+	## Spreads `list` round the oval from the front, then on round to the right. An even count
+	## starts half a step round, so the jobs stand in rows that overlap less. Tiles further back
+	## stand a little smaller and draw behind the nearer ones; a crowded dais shrinks them all.
+	func arrange(list: Array[Button]) -> void:
+		tiles = list
+		var n := tiles.size()
+		var radii := _radii()
+		var crowd := clampf(8.0 / maxf(1, n), 0.6, 1.0)
+		var order: Array[Button] = []
+		for i in n:
+			var tile := tiles[i]
+			var angle := PI * 0.5 - (i + (0.5 if n % 2 == 0 else 0.0)) * TAU / maxf(1, n)
+			var depth := (sin(angle) + 1.0) * 0.5  # 0 at the back, 1 at the front
+			tile.scale = Vector2.ONE * lerpf(0.78, 1.0, depth) * crowd
+			tile.pivot_offset = Vector2(TILE.x * 0.5, FEET)
+			tile.position = center() + Vector2(cos(angle), sin(angle)) * radii - tile.pivot_offset
+			tile.set_meta("depth", depth)
+			order.append(tile)
+		order.sort_custom(func(a: Button, b: Button) -> bool: return a.get_meta("depth") < b.get_meta("depth"))
+		for i in order.size():
+			move_child(order[i], i)
+		queue_redraw()
+
+	func center() -> Vector2:
+		return Vector2(size.x * 0.5, (size.y + FEET * 0.78 - (TILE.y - FEET)) * 0.5)
+
+	## Where the boots stand: wide enough to part the side jobs, tall enough to part the rows.
+	func _radii() -> Vector2:
+		return Vector2(clampf(size.x * 0.5 - TILE.x * 0.6, 120, 420), maxf(50, size.y * 0.5 - (FEET * 0.78 + TILE.y - FEET) * 0.5))
+
+	func _draw() -> void:
+		var center := center()
+		var radii := _radii() + Vector2(TILE.x * 0.5, 34)
+		_oval(center + Vector2(0, 18), radii * 1.02, Color(0, 0, 0, 0.35))
+		_oval(center + Vector2(0, 10), radii, STONE.darkened(0.35))
+		_oval(center, radii, STONE)
+		for k: float in [0.72, 0.42]:
+			_ring(center, radii * k, SEAM, 2.0)
+		for i in 16:
+			var a := i * TAU / 16.0
+			var dir := Vector2(cos(a), sin(a))
+			draw_line(center + dir * radii * 0.42, center + dir * radii * 0.98, SEAM, 2.0, true)
+		for i in 8:
+			var a := (i + 0.5) * TAU / 8.0
+			draw_line(center + Vector2(cos(a), sin(a)) * radii * 0.06, center + Vector2(cos(a), sin(a)) * radii * 0.42, SEAM, 1.5, true)
+		_ring(center, radii, BRASS, 3.0)
+		_ring(center, radii * 0.95, Color(BRASS, 0.45), 1.5)
+		if is_instance_valid(selected):
+			var feet := selected.position + selected.pivot_offset
+			_oval(feet, Vector2(62, 19) * selected.scale.x, Color(MenuStyle.GOLD, 0.28))
+			_ring(feet, Vector2(62, 19) * selected.scale.x, MenuStyle.GOLD, 2.0)
+
+	func _oval(c: Vector2, r: Vector2, color: Color) -> void:
+		draw_colored_polygon(_points(c, r), color)
+
+	func _ring(c: Vector2, r: Vector2, color: Color, width: float) -> void:
+		var p := _points(c, r)
+		p.append(p[0])
+		draw_polyline(p, color, width, true)
+
+	static func _points(c: Vector2, r: Vector2) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		for i in 64:
+			var a := i * TAU / 64.0
+			out.append(c + Vector2(cos(a), sin(a)) * r)
+		return out

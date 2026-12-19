@@ -15,6 +15,10 @@ const BAD := Color(1.0, 0.52, 0.45)
 const GUEST := Color(0.5, 0.86, 0.86)
 const DEV := Color(1.0, 0.62, 0.32)
 const COMMON := Color(0.86, 0.86, 0.84)  # Common items have no accent
+const LEATHER := Color(0.42, 0.29, 0.19)  # menu panels: dark tooled leather
+const CARD := Color(0.62, 0.45, 0.29)  # name cards, the job plate and chat bubbles: lighter hide
+const RIM := Color(0.15, 0.09, 0.05)  # the dark edge round every leather panel
+const SOFT := Color(0.9, 0.82, 0.68)  # small text on leather
 const INK := Color(0.07, 0.09, 0.15)  # dark text on the lit tab
 const BAR_FILLS := {"HpBar": Color(0.4, 0.8, 0.45), "MpBar": Color(0.4, 0.62, 1.0), "JpBar": Color(0.9, 0.72, 0.3)}
 const MAX_WIDTH := 1720
@@ -25,9 +29,10 @@ static func make_theme() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 20
 	t.set_color("font_color", "Label", TEXT)
-	t.set_stylebox("panel", "PanelContainer", _box(PANEL, 10, 18, Color(1, 1, 1, 0.08), 1))
-	t.set_stylebox("normal", "Button", _box(Color(1, 1, 1, 0.045), 6, 10))
-	t.set_stylebox("hover", "Button", _box(Color(1, 1, 1, 0.09), 6, 10))
+	shade_text(t)
+	t.set_stylebox("panel", "PanelContainer", Leather.new(LEATHER, 18))
+	t.set_stylebox("normal", "Button", _box(Color(0, 0, 0, 0.2), 6, 10))
+	t.set_stylebox("hover", "Button", _box(Color(1, 0.9, 0.7, 0.1), 6, 10))
 	var chosen := _box(Color(GOLD, 0.1), 6, 10, Color(GOLD, 0.4), 1)  # the member or slot on show
 	t.set_stylebox("pressed", "Button", chosen)
 	t.set_stylebox("hover_pressed", "Button", chosen)
@@ -49,12 +54,12 @@ static func make_theme() -> Theme:
 	t.set_font_size("font_size", "MenuTab", 24)
 	_label_variation(t, "CardName", 31, Color("fff3dc"))
 	t.set_font("font", "CardName", serif)
-	t.set_stylebox("normal", "MenuTab", _box(Color(0.04, 0.06, 0.1, 0.90), 4, 8, Color(0.96, 0.81, 0.57, 0.35), 1))
-	t.set_stylebox("hover", "MenuTab", _box(Color(0.09, 0.12, 0.19, 0.92), 4, 8, Color(GOLD, 0.55), 1))
+	t.set_stylebox("normal", "MenuTab", _box(Color(0.17, 0.11, 0.07, 0.92), 4, 8, Color(0.96, 0.81, 0.57, 0.35), 1))
+	t.set_stylebox("hover", "MenuTab", _box(Color(0.27, 0.18, 0.11, 0.94), 4, 8, Color(GOLD, 0.55), 1))
 	var open := _box(Color(0.97, 0.83, 0.56), 4, 8, Color(1, 0.95, 0.8), 1)
 	t.set_stylebox("pressed", "MenuTab", open)
 	t.set_stylebox("hover_pressed", "MenuTab", open)
-	t.set_stylebox("disabled", "MenuTab", _box(Color(0.04, 0.06, 0.1, 0.5), 4, 8, Color(1, 1, 1, 0.06), 1))
+	t.set_stylebox("disabled", "MenuTab", _box(Color(0.17, 0.11, 0.07, 0.5), 4, 8, Color(1, 1, 1, 0.06), 1))
 	t.set_stylebox("focus", "MenuTab", StyleBoxEmpty.new())
 	for state in ["font_pressed_color", "font_hover_pressed_color"]:
 		t.set_color(state, "MenuTab", INK)
@@ -65,11 +70,19 @@ static func make_theme() -> Theme:
 		t.set_stylebox(state, "UnitTile", StyleBoxEmpty.new())
 	_label_variation(t, "Title", 32, TEXT)
 	_label_variation(t, "Name", 30, TEXT)
-	_label_variation(t, "Heading", 16, Color(GOLD, 0.75))
-	_label_variation(t, "Small", 16, Color("bbc7da"))
+	_label_variation(t, "Heading", 16, Color(GOLD, 0.85))
+	_label_variation(t, "Small", 16, SOFT)
 	t.set_constant("separation", "VBoxContainer", 6)
 	t.set_constant("separation", "HBoxContainer", 10)
 	return t
+
+
+## A dark drop shadow under every label so text reads on mottled leather.
+static func shade_text(t: Theme) -> void:
+	t.set_color("font_shadow_color", "Label", Color(0.08, 0.04, 0.02, 0.85))
+	t.set_constant("shadow_offset_x", "Label", 1)
+	t.set_constant("shadow_offset_y", "Label", 2)
+	t.set_constant("shadow_outline_size", "Label", 3)
 
 
 static func _label_variation(t: Theme, variation: String, font_size: int, color: Color) -> void:
@@ -331,6 +344,88 @@ class Figure:
 		draw_rect(Rect2(feet + Vector2(-34, -150) * zoom, Vector2(68, 92) * zoom), shade)
 		draw_rect(Rect2(feet + Vector2(-26, -58) * zoom, Vector2(20, 58) * zoom), shade)
 		draw_rect(Rect2(feet + Vector2(6, -58) * zoom, Vector2(20, 58) * zoom), shade)
+
+
+## Tooled leather: a mottled brown hide inside a dark rim with a soft shaded edge and a thin
+## highlight. The hide is one seamless procedural tile drawn at its own size, so big and small
+## panels share the same grain. `tone` tints it: LEATHER for menu panels, CARD for name cards,
+## plates and chat bubbles.
+class Leather:
+	extends StyleBox
+	const TILE := 192
+	static var _grain: ImageTexture
+	var tone := LEATHER
+	var _shadow := StyleBoxFlat.new()
+	var _edge := StyleBoxFlat.new()
+	var _rim := StyleBoxFlat.new()
+	var _shine := StyleBoxFlat.new()
+
+	func _init(color: Color = LEATHER, margin: int = 18, shadow: int = 0) -> void:
+		tone = color
+		set_content_margin_all(margin)
+		for s: StyleBoxFlat in [_shadow, _edge, _rim, _shine]:
+			s.draw_center = false
+			s.bg_color = Color(0, 0, 0, 0)
+			s.set_corner_radius_all(5)
+		_shadow.shadow_color = Color(0, 0, 0, 0.45)
+		_shadow.shadow_size = shadow
+		_shadow.shadow_offset = Vector2(0, shadow * 0.3)
+		_edge.border_color = Color(RIM, 0.55)
+		_edge.set_border_width_all(12)
+		_edge.border_blend = true
+		_rim.border_color = RIM
+		_rim.set_border_width_all(2)
+		_shine.border_color = Color(1, 0.9, 0.7, 0.2)
+		_shine.set_border_width_all(1)
+		_shine.set_corner_radius_all(3)
+
+	func _draw(item: RID, rect: Rect2) -> void:
+		if _shadow.shadow_size > 0:
+			_shadow.draw(item, rect)
+		var tex := grain()
+		var inner := rect.grow(-2)
+		var y := 0.0
+		while y < inner.size.y:
+			var x := 0.0
+			var h := minf(TILE, inner.size.y - y)
+			while x < inner.size.x:
+				var w := minf(TILE, inner.size.x - x)
+				RenderingServer.canvas_item_add_texture_rect_region(item, Rect2(inner.position + Vector2(x, y), Vector2(w, h)),
+						tex.get_rid(), Rect2(0, 0, w, h), tone)
+				x += TILE
+			y += TILE
+		_edge.draw(item, rect)
+		_rim.draw(item, rect)
+		_shine.draw(item, rect.grow(-3))
+
+	## The shared hide: light warm grain, brightest 1.0, that `tone` darkens to brown.
+	static func grain() -> ImageTexture:
+		if _grain != null:
+			return _grain
+		var blotch := FastNoiseLite.new()
+		blotch.seed = 7
+		blotch.frequency = 0.012
+		blotch.fractal_octaves = 4
+		var fine := FastNoiseLite.new()
+		fine.seed = 31
+		fine.frequency = 0.09
+		fine.fractal_octaves = 2
+		var a := blotch.get_seamless_image(TILE, TILE).get_data()
+		var b := fine.get_seamless_image(TILE, TILE).get_data()
+		var rgb := PackedByteArray()
+		rgb.resize(TILE * TILE * 3)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 11
+		for i in TILE * TILE:
+			var v := 0.74 + 0.2 * (a[i] / 255.0) + 0.08 * (b[i] / 255.0 - 0.5)
+			if rng.randf() < 0.004:
+				v -= 0.12  # pores and scuffs
+			v = clampf(v, 0.0, 1.0)
+			rgb[i * 3] = int(v * 255.0)
+			rgb[i * 3 + 1] = int(v * 0.97 * 255.0)
+			rgb[i * 3 + 2] = int(v * 0.92 * 255.0)
+		_grain = ImageTexture.create_from_image(Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGB8, rgb))
+		return _grain
 
 
 ## Keep the spacing of the inlaid map under the roster independent of the aspect ratio.

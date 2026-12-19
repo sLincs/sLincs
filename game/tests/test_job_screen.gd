@@ -194,7 +194,7 @@ func test_release_builds_always_follow_the_tree() -> void:
 func test_member_keys_skip_story_locked_members() -> void:
 	var screen := _mount()
 	var jobs := _open(screen, 3)
-	check_eq(jobs._switcher.text, "Q ◀   4 / 4   ▶ E", "Odran's job is story-locked")
+	check_eq(jobs._switcher.text, "4 / 4", "Odran's job is story-locked")
 	_press("menu_next")
 	check_eq([jobs.index, jobs._name.text], [0, "Lincs"])
 	check(_focus() == jobs._row_of("squire"))
