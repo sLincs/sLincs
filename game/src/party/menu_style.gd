@@ -15,10 +15,22 @@ const BAD := Color(1.0, 0.52, 0.45)
 const GUEST := Color(0.5, 0.86, 0.86)
 const DEV := Color(1.0, 0.62, 0.32)
 const COMMON := Color(0.86, 0.86, 0.84)  # Common items have no accent
-const LEATHER := Color(0.42, 0.29, 0.19)  # menu panels: dark tooled leather
-const CARD := Color(0.62, 0.45, 0.29)  # name cards, the job plate and chat bubbles: lighter hide
-const RIM := Color(0.15, 0.09, 0.05)  # the dark edge round every leather panel
-const SOFT := Color(0.9, 0.82, 0.68)  # small text on leather
+const LEATHER := 0  # Leather role: menu panels, the battle HUD and pause frames
+const CARD := 1  # Leather role: name cards, the job plate and chat bubbles, a lighter hide
+const SOFT := Color(0.93, 0.87, 0.76)  # small text on leather
+## Menu themes players pick in Settings (GameSettings "theme"). Each tints the pixel grain of every
+## Leather panel: [panel, card, rim]. The first is the default.
+const SKIN_NAMES := ["Saddle Leather", "Slate Stone", "Mossy Hide", "Crimson Velvet", "Twilight", "Tidewater"]
+const SKINS := {
+	"Saddle Leather": [Color(0.55, 0.4, 0.26), Color(0.72, 0.55, 0.36), Color(0.2, 0.12, 0.06)],
+	"Slate Stone": [Color(0.4, 0.44, 0.5), Color(0.55, 0.6, 0.66), Color(0.1, 0.12, 0.16)],
+	"Mossy Hide": [Color(0.35, 0.45, 0.29), Color(0.5, 0.6, 0.38), Color(0.09, 0.14, 0.07)],
+	"Crimson Velvet": [Color(0.54, 0.23, 0.24), Color(0.7, 0.36, 0.33), Color(0.2, 0.05, 0.06)],
+	"Twilight": [Color(0.38, 0.32, 0.55), Color(0.53, 0.46, 0.7), Color(0.11, 0.08, 0.2)],
+	"Tidewater": [Color(0.22, 0.45, 0.48), Color(0.34, 0.6, 0.62), Color(0.05, 0.14, 0.16)],
+}
+static var skin: String = SKIN_NAMES[0]
+static var skin_version := 0  # bumps on every change so Leather panels refresh their edges
 const INK := Color(0.07, 0.09, 0.15)  # dark text on the lit tab
 const BAR_FILLS := {"HpBar": Color(0.4, 0.8, 0.45), "MpBar": Color(0.4, 0.62, 1.0), "JpBar": Color(0.9, 0.72, 0.3)}
 const MAX_WIDTH := 1720
@@ -54,12 +66,12 @@ static func make_theme() -> Theme:
 	t.set_font_size("font_size", "MenuTab", 24)
 	_label_variation(t, "CardName", 31, Color("fff3dc"))
 	t.set_font("font", "CardName", serif)
-	t.set_stylebox("normal", "MenuTab", _box(Color(0.17, 0.11, 0.07, 0.92), 4, 8, Color(0.96, 0.81, 0.57, 0.35), 1))
-	t.set_stylebox("hover", "MenuTab", _box(Color(0.27, 0.18, 0.11, 0.94), 4, 8, Color(GOLD, 0.55), 1))
+	t.set_stylebox("normal", "MenuTab", _box(Color(0.08, 0.07, 0.07, 0.9), 4, 8, Color(0.96, 0.81, 0.57, 0.35), 1))
+	t.set_stylebox("hover", "MenuTab", _box(Color(0.16, 0.14, 0.13, 0.92), 4, 8, Color(GOLD, 0.55), 1))
 	var open := _box(Color(0.97, 0.83, 0.56), 4, 8, Color(1, 0.95, 0.8), 1)
 	t.set_stylebox("pressed", "MenuTab", open)
 	t.set_stylebox("hover_pressed", "MenuTab", open)
-	t.set_stylebox("disabled", "MenuTab", _box(Color(0.17, 0.11, 0.07, 0.5), 4, 8, Color(1, 1, 1, 0.06), 1))
+	t.set_stylebox("disabled", "MenuTab", _box(Color(0.08, 0.07, 0.07, 0.5), 4, 8, Color(1, 1, 1, 0.06), 1))
 	t.set_stylebox("focus", "MenuTab", StyleBoxEmpty.new())
 	for state in ["font_pressed_color", "font_hover_pressed_color"]:
 		t.set_color(state, "MenuTab", INK)
@@ -75,6 +87,24 @@ static func make_theme() -> Theme:
 	t.set_constant("separation", "VBoxContainer", 6)
 	t.set_constant("separation", "HBoxContainer", 10)
 	return t
+
+
+## Switches every Leather panel to the named menu theme (unknown names fall back to the default)
+## and redraws `root`'s tree so open screens change at once.
+static func use_skin(skin_name: String, root: Node = null) -> void:
+	if not SKINS.has(skin_name):
+		skin_name = SKIN_NAMES[0]
+	if skin_name == skin:
+		return
+	skin = skin_name
+	skin_version += 1
+	if root != null:
+		root.propagate_call("queue_redraw")
+
+
+## The current theme's color for LEATHER, CARD or 2 (the rim).
+static func skin_color(role: int) -> Color:
+	return SKINS[skin][role]
 
 
 ## A dark drop shadow under every label so text reads on mottled leather.
@@ -346,44 +376,57 @@ class Figure:
 		draw_rect(Rect2(feet + Vector2(6, -58) * zoom, Vector2(20, 58) * zoom), shade)
 
 
-## Tooled leather: a mottled brown hide inside a dark rim with a soft shaded edge and a thin
-## highlight. The hide is one seamless procedural tile drawn at its own size, so big and small
-## panels share the same grain. `tone` tints it: LEATHER for menu panels, CARD for name cards,
-## plates and chat bubbles.
+## Pixel leather: a mottled hide of chunky grain inside a hard dark rim with a stepped inner
+## shade and a pixel bevel (light top and left, dark bottom and right). The hide is one seamless
+## procedural tile drawn at its own size, so big and small panels share the same grain. `role`
+## picks the tint from the current menu theme (see SKINS): LEATHER for menu panels, CARD for
+## name cards, plates and chat bubbles.
 class Leather:
 	extends StyleBox
-	const TILE := 192
+	const PIXEL := 3  # screen pixels per grain pixel
+	const TILE := 64 * PIXEL
 	static var _grain: ImageTexture
-	var tone := LEATHER
+	var role := LEATHER
+	var _version := -1
 	var _shadow := StyleBoxFlat.new()
 	var _edge := StyleBoxFlat.new()
 	var _rim := StyleBoxFlat.new()
-	var _shine := StyleBoxFlat.new()
+	var _light := StyleBoxFlat.new()
+	var _dark := StyleBoxFlat.new()
 
-	func _init(color: Color = LEATHER, margin: int = 18, shadow: int = 0) -> void:
-		tone = color
+	func _init(tone_role: int = LEATHER, margin: int = 18, shadow: int = 0) -> void:
+		role = tone_role
 		set_content_margin_all(margin)
-		for s: StyleBoxFlat in [_shadow, _edge, _rim, _shine]:
+		for s: StyleBoxFlat in [_shadow, _edge, _rim, _light, _dark]:
 			s.draw_center = false
 			s.bg_color = Color(0, 0, 0, 0)
-			s.set_corner_radius_all(5)
+			s.anti_aliasing = false
 		_shadow.shadow_color = Color(0, 0, 0, 0.45)
 		_shadow.shadow_size = shadow
 		_shadow.shadow_offset = Vector2(0, shadow * 0.3)
-		_edge.border_color = Color(RIM, 0.55)
-		_edge.set_border_width_all(12)
-		_edge.border_blend = true
-		_rim.border_color = RIM
-		_rim.set_border_width_all(2)
-		_shine.border_color = Color(1, 0.9, 0.7, 0.2)
-		_shine.set_border_width_all(1)
-		_shine.set_corner_radius_all(3)
+		_edge.set_border_width_all(PIXEL * 2)
+		_rim.set_border_width_all(PIXEL)
+		_light.border_color = Color(1, 0.96, 0.88, 0.28)
+		_light.border_width_top = PIXEL
+		_light.border_width_left = PIXEL
+		_dark.border_color = Color(0, 0, 0, 0.22)
+		_dark.border_width_bottom = PIXEL
+		_dark.border_width_right = PIXEL
+
+	func tone() -> Color:
+		return MenuStyle.skin_color(role)
 
 	func _draw(item: RID, rect: Rect2) -> void:
+		if _version != MenuStyle.skin_version:
+			_version = MenuStyle.skin_version
+			var rim := MenuStyle.skin_color(2)
+			_rim.border_color = rim
+			_edge.border_color = Color(rim, 0.3)
 		if _shadow.shadow_size > 0:
 			_shadow.draw(item, rect)
 		var tex := grain()
-		var inner := rect.grow(-2)
+		var color := tone()
+		var inner := rect.grow(-PIXEL)
 		var y := 0.0
 		while y < inner.size.y:
 			var x := 0.0
@@ -391,40 +434,44 @@ class Leather:
 			while x < inner.size.x:
 				var w := minf(TILE, inner.size.x - x)
 				RenderingServer.canvas_item_add_texture_rect_region(item, Rect2(inner.position + Vector2(x, y), Vector2(w, h)),
-						tex.get_rid(), Rect2(0, 0, w, h), tone)
+						tex.get_rid(), Rect2(0, 0, w, h), color)
 				x += TILE
 			y += TILE
-		_edge.draw(item, rect)
+		_edge.draw(item, inner)
+		_light.draw(item, inner)
+		_dark.draw(item, inner)
 		_rim.draw(item, rect)
-		_shine.draw(item, rect.grow(-3))
 
-	## The shared hide: light warm grain, brightest 1.0, that `tone` darkens to brown.
+	## The shared hide: neutral grain, brightest 1.0, posterized into a few shades and blown up
+	## to PIXEL-sized blocks, that the theme tint colors.
 	static func grain() -> ImageTexture:
 		if _grain != null:
 			return _grain
+		var size := TILE / PIXEL
 		var blotch := FastNoiseLite.new()
 		blotch.seed = 7
-		blotch.frequency = 0.012
-		blotch.fractal_octaves = 4
+		blotch.frequency = 0.035
+		blotch.fractal_octaves = 3
 		var fine := FastNoiseLite.new()
 		fine.seed = 31
-		fine.frequency = 0.09
-		fine.fractal_octaves = 2
-		var a := blotch.get_seamless_image(TILE, TILE).get_data()
-		var b := fine.get_seamless_image(TILE, TILE).get_data()
+		fine.frequency = 0.25
+		fine.fractal_octaves = 1
+		var a := blotch.get_seamless_image(size, size).get_data()
+		var b := fine.get_seamless_image(size, size).get_data()
 		var rgb := PackedByteArray()
-		rgb.resize(TILE * TILE * 3)
+		rgb.resize(size * size * 3)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 11
-		for i in TILE * TILE:
-			var v := 0.74 + 0.2 * (a[i] / 255.0) + 0.08 * (b[i] / 255.0 - 0.5)
-			if rng.randf() < 0.004:
-				v -= 0.12  # pores and scuffs
-			v = clampf(v, 0.0, 1.0)
-			rgb[i * 3] = int(v * 255.0)
-			rgb[i * 3 + 1] = int(v * 0.97 * 255.0)
-			rgb[i * 3 + 2] = int(v * 0.92 * 255.0)
-		_grain = ImageTexture.create_from_image(Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGB8, rgb))
+		for i in size * size:
+			var v := 0.8 + 0.18 * (a[i] / 255.0) + 0.1 * (b[i] / 255.0 - 0.5)
+			if rng.randf() < 0.02:
+				v -= 0.08  # pores and scuffs
+			v = clampf(snappedf(v, 0.045), 0.0, 1.0)
+			for c in 3:
+				rgb[i * 3 + c] = int(v * 255.0)
+		var image := Image.create_from_data(size, size, false, Image.FORMAT_RGB8, rgb)
+		image.resize(TILE, TILE, Image.INTERPOLATE_NEAREST)
+		_grain = ImageTexture.create_from_image(image)
 		return _grain
 
 

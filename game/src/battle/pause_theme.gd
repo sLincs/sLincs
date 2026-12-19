@@ -7,8 +7,8 @@ const PAPER := Color("fff3dc")
 const GOLD := Color("f5cb79")
 const BRASS := Color("a98b56")
 const MUTED := MenuStyle.SOFT
-const LINE := Color("7a5a3c")
-const SLOT := Color("2c1d12")  # controls sit in dark slots cut into the leather
+const LINE := Color(0, 0, 0, 0.35)
+const SLOT := Color(0.07, 0.06, 0.06)  # controls sit in dark slots cut into the leather, any theme
 const TEAL := Color("6bdfc0")
 
 
@@ -45,15 +45,15 @@ func _init() -> void:
 	set_stylebox("grabber_area_highlight", "HSlider", _box(GOLD))
 	set_stylebox("focus", "HSlider", _box(Color.TRANSPARENT, GOLD))
 
-	var normal := _box(Color(SLOT, 0.85), Color("5a4029"), 4)
-	var hover := _box(Color("3b2818"), BRASS, 4)
-	var focus := _box(Color("3e2a19"), GOLD, 4)
+	var normal := _box(Color(SLOT, 0.7), Color(0, 0, 0, 0.45), 4)
+	var hover := _box(Color(SLOT, 0.45), BRASS, 4)
+	var focus := _box(Color(SLOT, 0.5), GOLD, 4)
 	focus.set_border_width_all(2)
 	set_stylebox("normal", "Button", normal)
 	set_stylebox("disabled", "Button", _box(Color(SLOT, 0.5)))
 	set_stylebox("hover", "Button", hover)
 	set_stylebox("focus", "Button", focus)
-	set_stylebox("pressed", "Button", _box(Color("46301d"), GOLD, 4))
+	set_stylebox("pressed", "Button", _box(Color(SLOT, 0.35), GOLD, 4))
 	set_color("font_color", "Button", PAPER)
 	set_color("font_focus_color", "Button", GOLD)
 	set_color("font_hover_color", "Button", GOLD)
@@ -68,10 +68,10 @@ func _init() -> void:
 	for state: String in ["focus", "hover", "pressed"]:
 		set_stylebox(state, "Choice", selected)
 		set_color("font_" + state + "_color", "Choice", INK)
-	set_stylebox("normal", "Primary", _box(Color("23362f"), TEAL, 4))
+	set_stylebox("normal", "Primary", _box(Color(SLOT, 0.7), TEAL, 4))
 	set_color("font_color", "Primary", PAPER)
 	set_stylebox("normal", "Tab", _box(Color(SLOT, 0.8)))
-	var active := _box(Color("3e2a19"))
+	var active := _box(Color(SLOT, 0.5))
 	active.border_color = GOLD
 	active.border_width_bottom = 2
 	set_stylebox("pressed", "Tab", active)

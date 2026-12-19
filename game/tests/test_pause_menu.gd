@@ -236,3 +236,30 @@ func test_settings_round_trip_and_last_good_copy() -> void:
 		check_eq(loaded.options.volume, 100, "bad file left the active settings untouched")
 	for suffix: String in ["", ".bak", ".tmp"]:
 		DirAccess.remove_absolute(path + suffix)
+
+
+func test_menu_theme_saves_older_files_get_the_default_and_unknown_names_fall_back() -> void:
+	var path := "user://test-theme-%d.json" % OS.get_process_id()
+	var settings := GameSettings.new()
+	check_eq(settings.options.theme, MenuStyle.SKIN_NAMES[0], "Saddle Leather is the default")
+	check_eq(MenuStyle.SKIN_NAMES.size(), 6)
+	settings.options.theme = "Twilight"
+	check_eq(settings.save(path), OK)
+	var loaded := GameSettings.new()
+	check(loaded.read(path))
+	check_eq(loaded.options.theme, "Twilight")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	data.options.erase("theme")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+	f.close()
+	check(loaded.read(path), "a file from before menu themes still loads")
+	check_eq(loaded.options.theme, MenuStyle.SKIN_NAMES[0])
+	var before := MenuStyle.skin
+	MenuStyle.use_skin("Tidewater")
+	check_eq(MenuStyle.skin_color(MenuStyle.CARD), MenuStyle.SKINS["Tidewater"][1])
+	MenuStyle.use_skin("No Such Theme")
+	check_eq(MenuStyle.skin, MenuStyle.SKIN_NAMES[0])
+	MenuStyle.use_skin(before)
+	for suffix: String in ["", ".bak", ".tmp"]:
+		DirAccess.remove_absolute(path + suffix)

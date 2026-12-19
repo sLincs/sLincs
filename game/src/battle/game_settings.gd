@@ -23,6 +23,7 @@ const DISPLAY := {
 	"fps": ["Frame limit", 0, [0, 30, 60, 90, 120, 144, 165, 240]],
 	"msaa": ["Anti-aliasing", "4×", ["Off", "2×", "4×", "8×"]],
 	"scale": ["Interface scale", 100, [90, 95, 100, 105, 110]],
+	"theme": ["Menu theme", "Saddle Leather", MenuStyle.SKIN_NAMES],
 	"volume": ["Master volume", 100, [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100]],
 }
 # Label, keyboard key, standard PC gamepad button. The left stick also navigates.
@@ -48,6 +49,7 @@ const PAD_NAMES := {
 	JOY_BUTTON_DPAD_LEFT: "D-pad left", JOY_BUTTON_DPAD_RIGHT: "D-pad right",
 	JOY_BUTTON_START: "Start", JOY_BUTTON_BACK: "Select",
 }
+const OPTIONAL: PackedStringArray = ["theme"]  # options newer files have; older ones get the default
 const DIRECTIONS := {"ui_up": Vector2i.UP, "ui_down": Vector2i.DOWN, "ui_left": Vector2i.LEFT, "ui_right": Vector2i.RIGHT}
 
 var options := {"device": DEVICE[1]}
@@ -175,6 +177,7 @@ static func _add_button(action: String, code: int) -> void:
 
 
 func apply_display(window: Window, previous: GameSettings = null) -> void:
+	MenuStyle.use_skin(options.theme, window)
 	window.content_scale_factor = options.scale / 100.0
 	window.msaa_3d = DISPLAY.msaa[2].find(options.msaa)
 	Engine.max_fps = options.fps
@@ -210,6 +213,8 @@ func read(path: String = PATH) -> bool:
 		return false
 	for group: Dictionary in [{"device": DEVICE}, GAME, DISPLAY]:
 		for id in group:
+			if not data.options.has(id) and id in OPTIONAL:
+				data.options[id] = group[id][1]  # added after the file was written
 			if not data.options.get(id) in group[id][2]:
 				return false
 	for field: String in ["keys", "buttons"]:

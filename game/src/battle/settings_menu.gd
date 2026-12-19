@@ -15,10 +15,12 @@ var _pad_labels := {}
 var _status := Label.new()
 var _capture := ""
 var _pad := false
+var _saved_skin := ""  # the menu theme to restore if this closes without applying
 
 
 func _init(current: GameSettings) -> void:
 	draft = current.copy()
+	_saved_skin = MenuStyle.skin
 
 
 func _ready() -> void:
@@ -50,6 +52,12 @@ func _ready() -> void:
 			_status.text = _help())
 	_refresh()
 	_show_page(0)
+
+
+## Closing without Apply puts back the menu theme the preview changed.
+func _exit_tree() -> void:
+	if _saved_skin != "":
+		MenuStyle.use_skin(_saved_skin, get_tree().root)
 
 
 func _page() -> VBoxContainer:
@@ -144,6 +152,8 @@ func _build_option(page: Control, id: String, spec: Array) -> void:
 func _step(id: String, choices: Array, dir: int) -> void:
 	var index := choices.find(draft.options[id])
 	draft.options[id] = choices[posmod(index + dir, choices.size())]
+	if id == "theme":
+		MenuStyle.use_skin(draft.options.theme, get_tree().root)  # preview it on every open panel
 	_values[id].grab_focus()
 	_refresh()
 
@@ -207,6 +217,7 @@ func capturing(event: InputEvent) -> bool:
 
 func _reset() -> void:
 	draft = GameSettings.new()
+	MenuStyle.use_skin(draft.options.theme, get_tree().root)
 	_refresh()
 	_status.text = "All settings and bindings reset. Apply to keep the defaults."
 
@@ -216,4 +227,5 @@ func _apply() -> void:
 	if err != OK:
 		_status.text = "Could not save settings. %s" % error_string(err)
 		return
+	_saved_skin = ""
 	applied.emit(draft)

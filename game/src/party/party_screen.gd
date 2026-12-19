@@ -134,6 +134,7 @@ func _load_start() -> void:
 	settings = GameSettings.new()
 	if (settings.read() or settings.read(GameSettings.PATH + ".bak")) and DisplayServer.get_name() != "headless":
 		settings.apply_display(get_window())
+	MenuStyle.use_skin(settings.options.theme, get_window())
 	var sample := "--sample" in OS.get_cmdline_user_args()
 	party = Party.load_start(db, SAMPLE if sample else START)
 	if party == null:
@@ -331,8 +332,8 @@ func _build_card() -> PanelContainer:
 	return _card
 
 
-static func _frame(panel: PanelContainer, tone: Color = MenuStyle.LEATHER) -> void:
-	var s := MenuStyle.Leather.new(tone, 18, 14)
+static func _frame(panel: PanelContainer, role: int = MenuStyle.LEATHER) -> void:
+	var s := MenuStyle.Leather.new(role, 18, 14)
 	s.content_margin_left = 24
 	s.content_margin_right = 26
 	panel.add_theme_stylebox_override("panel", s)
@@ -556,6 +557,7 @@ func _on_settings_applied(saved: GameSettings) -> void:
 	settings = saved.copy()
 	if DisplayServer.get_name() != "headless":
 		settings.apply_display(get_window(), previous)
+	MenuStyle.use_skin(settings.options.theme, get_window())
 	_hints.text = "Settings saved.    ·    Esc / B  Close"
 
 
