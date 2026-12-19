@@ -6,11 +6,23 @@ Each file under `frames/` is a Godot SpriteFrames resource for one character and
 
 - Direction sheets use 160 × 224 cells, anchored at (80, 220). Columns run S, SE, E, NE, N, NW, W, SW. S faces the viewer. The three western angles mirror the eastern ones, including asymmetric accessories.
 - `atlas/sprites.png` contains standing designs. `atlas/portraits.png` and `atlas/bubbles.png` contain neutral, joyful and worried dialogue faces, one row group each for the uniform and level 1 looks.
-- `party.json` indexes the art, frame resources and starter items. `CharacterArt` (`src/shared/character_art.gd`) reads it for the preview, for battles, which draw these walks and chat-bubble faces in place of the stand-in capsules, and for the party and equipment screens, which draw the standing frame and portrait faces for the gear being tried. Art never changes gameplay data.
+- `party.json` indexes the art, frame resources and starter items. `CharacterArt` (`src/shared/character_art.gd`) reads it for the Squires preview, chat bubbles, menu portraits and standing frames. Battle models use the manifest for scale and rarity accents. Art never changes gameplay data.
+
+## 3D battle models
+
+The [four squires](../../../docs/screenshots/characters.png) keep their original colors and facial features in 3D. The game builds each outfit in [the battle model scripts](../../src/battle/models/) and shares its meshes between matching units. Gear changes update the model in battle.
+
+To export each unit in its starting gear, run the following from the repository root with the pinned Godot version. Use a destination outside the project.
+
+```bash
+godot --headless --path game --script res://cli/export_models.gd -- "$HOME/sLincs-models"
+```
+
+Each GLB contains rigid parts with named pivots, vertex colors and Idle, Walk and Attack clips. The scene supplies lighting. The game drives these poses directly and also handles knockouts, revival and water depth.
 
 ## Equipment and identity
 
-Each character's `unit_id` maps gameplay to the art ID. Lincs keeps `sq01`. `outfits`, `frames` and `faces` match by index; an outfit key names its gameplay item IDs and `faces` names its row group in the portrait and bubble atlases. A battle draws the biggest outfit whose items the unit is all wearing, so the art never shows gear the unit lacks. Give every gear state the story shows its own outfit. Optional `scale` draws a character larger in battle (Odran 1.12) because every walk sheet shares one pixel scale. Each atlas has six columns in manifest order. Odran and the goblin repeat their equipped art in both row groups so the party strip always shows the correct face.
+Each character's `unit_id` maps gameplay to the art ID. Lincs keeps `sq01`. `outfits`, `frames` and `faces` match by index; an outfit key names its gameplay item IDs and `faces` names its row group in the portrait and bubble atlases. The 2D art starts with the largest outfit for which the unit wears every required item. Give every gear state the story shows its own outfit. Optional `scale` changes a character’s size in battle (Odran 1.12). Each atlas has six columns in manifest order. Odran and the goblin repeat their equipped art in both row groups so the party strip always shows the correct face.
 
 - The Squire uniform establishes the ivory and teal tunic and navy trousers. Level 1 adds leather caps, gloves, boots and sheathed Practice Swords. Lincs keeps his scarf and carries the blue-set Rare Grandfather's Sword. His unarmed sheet is the same art without the sword layer.
 - Odran, the level 50 White Knight and AI ally, is a friend of Lincs's father. His Dawnsworn blade and plate are Epic. His shield, helm, gauntlets and greaves are Rare.

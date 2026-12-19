@@ -26,4 +26,4 @@ engine="$(./scripts/get-godot.sh)" || exit 1
 
 Also run `scripts/test.sh --only=squire_preview`. In Tactics → Squires, check each angle, pause, step and switch squire outfits. Watch the hands, scarf and soles across both contacts. Metadata checks cannot certify a convincing gait.
 
-Battles show these walks as billboards. Read [battle presentation](references/battle-view.md) before changing how they face, walk or lie down.
+Battles use articulated 3D figures. Read [battle presentation](references/battle-view.md) before changing their poses, equipment or lighting.

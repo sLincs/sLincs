@@ -1,7 +1,8 @@
 extends TestCase
-## The lighted plane follows the camera and the worn outfit without touching grid state.
+## Battle models face the grid and wear the unit's current equipment.
 
 const Battle := preload("res://src/battle/battle.gd")
+const Model := preload("res://src/battle/models/battle_model.gd")
 
 
 class Defaults extends GameSettings:
@@ -9,33 +10,104 @@ class Defaults extends GameSettings:
 		return false
 
 
-func test_light_follows_walk_sheet_through_camera_turns_and_gear_changes() -> void:
+func test_model_faces_the_grid_through_camera_turns_and_gear_changes() -> void:
 	var battle := Battle.new()
 	battle.settings = Defaults.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(battle)
 	battle.settings.options.camera = "Instant"
 	var unit := battle.state.find_unit("lincs")
 	var facing := unit.facing
-	var sprite := battle._sprite_of(unit)
-	var material := sprite.material_override as ShaderMaterial
-	var sheet: Texture2D = material.get_shader_parameter("sheet")
-	check_eq(sheet, sprite.sprite_frames.get_frame_texture(&"S", 0).atlas)
+	var node: Node3D = battle.unit_nodes[unit.id]
+	var model := node.get_node("Body") as Model
 	for i in 4:
 		battle._rotate_camera(1)
 		battle._process(0.0)
-		check(sprite.global_basis.x.is_equal_approx(battle.camera.global_basis.x))
-		check(sprite.global_basis.y.normalized().is_equal_approx(Vector3.UP))
-		check_eq(sprite.global_position, MapBuilder.cell_to_world(battle.map, unit.cell))
+		check(model.global_basis.z.is_equal_approx(Vector3(facing.x, 0, facing.y)))
+		check_eq(model.global_position, MapBuilder.cell_to_world(battle.map, unit.cell))
 		check_eq(unit.facing, facing)
+	var blade := model.get_node("Rig/Torso/Weapon") as MeshInstance3D
+	var rest := blade.transform
+	model.strike = 1.0
+	model.pose(0.0)
+	check(blade.position.z > rest.origin.z, "sword moves forward for a strike")
+	model.strike = 0.0
+	model.pose(0.0)
+	check(blade.transform.is_equal_approx(rest))
 	unit.equipment.remove_at(unit.equipment.find("grandfathers_sword"))
 	battle._refresh_unit(unit)
-	var unarmed: Texture2D = material.get_shader_parameter("sheet")
-	check(unarmed != sheet, "the stolen sword disappears in the lit material too")
-	check_eq(unarmed, sprite.sprite_frames.get_frame_texture(sprite.animation, 0).atlas)
+	check(not model.has_node("Rig/Torso/Weapon"), "the stolen sword should disappear")
+	battle._set_immersion(unit, 1.0)
+	check(is_equal_approx(model.position.y + model.height, 0.32))
+	check(node.get_node("Label").position.y > 0.32)
 	unit.knock_out()
 	battle._refresh_unit(unit)
-	check(sprite.global_basis.y.is_equal_approx(battle.camera.global_basis.x))
+	var rig := model.get_node("Rig") as Node3D
+	check(rig.basis.y.normalized().is_equal_approx(Vector3.FORWARD))
 	unit.revive(1)
 	battle._refresh_unit(unit)
-	check(sprite.global_basis.y.normalized().is_equal_approx(Vector3.UP))
+	check(rig.basis.y.normalized().is_equal_approx(Vector3.UP))
+	check_eq(model.position.y, 0.0)
 	battle.free()
+
+
+func test_hp_moves_below_the_ring_only_when_that_space_is_clear() -> void:
+	var battle := Battle.new()
+	battle.settings = Defaults.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(battle)
+	battle.cam_pivot.rotation.y = 0.0
+	for node: Node3D in battle.unit_nodes.values():
+		node.visible = false
+	var center: Node3D = battle.unit_nodes.lincs
+	var rear: Node3D = battle.unit_nodes.imani
+	var front: Node3D = battle.unit_nodes.pip
+	var hp := center.get_node("Label") as Label3D
+	center.visible = true
+	rear.position = center.position + Vector3.FORWARD
+	rear.visible = true
+	battle._place_labels()
+	check(hp.offset.y < 0)
+	front.position = center.position + Vector3.BACK
+	front.visible = true
+	battle._place_labels()
+	check_eq(hp.offset.y, 0.0)
+	battle.free()
+
+
+func test_every_unit_has_articulated_geometry() -> void:
+	var db := GameData.load_all()
+	var art := CharacterArt.load_manifest()
+	var cache := {}
+	for id: String in db.table("units"):
+		var unit := BattleUnit.from_data(db, id)
+		var model := Model.new()
+		model.dress(db, art, unit, cache)
+		var head := model.get_node("Rig/Torso/Head") as MeshInstance3D
+		check(head.mesh.get_surface_count() == 1, id)
+		model.walking = true
+		model.pose(0.08)
+		var left := model.get_node("Rig/ThighL") as MeshInstance3D
+		var right := model.get_node("Rig/ThighR") as MeshInstance3D
+		check(left.rotation.x > 0 and right.rotation.x < 0, id)
+		model.walking = false
+		model.strike = 1.0
+		model.pose(0.0)
+		check(model.get_node("Rig/Torso").rotation.x > 0, id)
+		model.free()
+
+
+func test_identical_outfits_share_meshes_and_pose_independently() -> void:
+	var db := GameData.load_all()
+	var art := CharacterArt.load_manifest()
+	var cache := {}
+	var a := Model.new()
+	var b := Model.new()
+	a.dress(db, art, BattleUnit.from_data(db, "goblin", "goblin_1"), cache)
+	b.dress(db, art, BattleUnit.from_data(db, "goblin", "goblin_2"), cache)
+	var leg_a := a.get_node("Rig/ThighR") as MeshInstance3D
+	var leg_b := b.get_node("Rig/ThighR") as MeshInstance3D
+	check_eq(leg_a.mesh, leg_b.mesh)
+	a.walking = true
+	a.pose(0.08)
+	check(leg_a.rotation != leg_b.rotation)
+	a.free()
+	b.free()

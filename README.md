@@ -7,6 +7,7 @@ An original tactical RPG in the style of classic isometric tactics games, with a
 ## What's in the box
 
 - **Playable opening battle** (`game/`, Godot 4.8): four Lv 1 squires ambushed by goblins on a forest road, with dialogue, friendly fire, knockout countdowns and a Lv 50 White Knight ally. Move, act, rotate (Q/E), zoom, enemy AI, win and lose.
+- **[3D characters](docs/screenshots/characters.png)** wear their current gear and turn, move and attack on the grid. [Export animated GLBs](game/art/squires/README.md#3d-battle-models) for use in a 3D editor.
 - **[Pause](docs/screenshots/pause.png) and [Settings](docs/screenshots/settings.png)** let you check party HP, choose keyboard and mouse or a PC controller, rebind actions and adjust gameplay, display and sound.
 - **[Party menu](docs/design/party-and-equipment.md)** (`scripts/play.sh party`) shows a grid of units, the selected unit’s card and the party’s GP and Quest Points (QP). Open a unit to compare gear and preview the new look. Inventory and Options share the tab bar. Chronicle is reserved for story progress.
 - **[Job Assignment](docs/design/jobs.md)** (`scripts/play.sh jobs`): change jobs from the party screen. Squire, Chemist and Priest are open from the start. Job levels unlock the Wizard, Knight and White Knight, and a job one requirement away shows greyed out. Victories earn JP in the job fought as. Debug builds list every job.
@@ -75,8 +76,8 @@ The characters, jobs and maps included now are placeholders to replace.
 
 ## Suggested next steps
 
-1. Character sprites (billboarded, 4 directions) to replace the capsules.
-2. High-level jobs for the job tree, and job art for the Knight, Priest and Wizard.
+1. Dedicated casting and shield poses for the 3D battle models.
+2. Job art for the Knight, Priest and Wizard.
 3. Story scenes outside battle (battle dialogue already lives in `game/battles/`).
 4. World map, save and load (the party already round-trips through JSON), and battles that field the party.
 5. Status effects and area abilities (hit chance and critical hits exist in battle rules).
