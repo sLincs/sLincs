@@ -21,7 +21,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "shield_bash": {
     "name": "Shield Bash",
@@ -45,7 +48,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "twin_cut": {
     "name": "Twin Cut",
@@ -69,7 +75,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "quick_shot": {
     "name": "Quick Shot",
@@ -93,7 +102,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "aimed_shot": {
     "name": "Aimed Shot",
@@ -117,7 +129,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "ember": {
     "name": "Ember",
@@ -141,7 +156,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "frost_lance": {
     "name": "Frost Lance",
@@ -165,7 +183,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "mend": {
     "name": "Mend",
@@ -189,7 +210,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "bite": {
     "name": "Bite",
@@ -213,7 +237,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "radiant_cleave": {
     "name": "Radiant Cleave",
@@ -237,7 +264,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "dawn_lance": {
     "name": "Dawn Lance",
@@ -261,7 +291,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "mending_light": {
     "name": "Mending Light",
@@ -285,7 +318,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "second_dawn": {
     "name": "Second Dawn",
@@ -309,7 +345,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "verdict": {
     "name": "Verdict",
@@ -333,7 +372,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "sanctuary": {
     "name": "Sanctuary",
@@ -357,7 +399,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "bulwark": {
     "name": "Bulwark",
@@ -381,7 +426,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "two_handed": {
     "name": "Two Handed!",
@@ -405,7 +453,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "item": {
     "name": "Item",
@@ -429,7 +480,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "throw": {
     "name": "Throw Item",
@@ -453,7 +507,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "flame_burst": {
     "name": "Flame Burst",
@@ -477,7 +534,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "pin_shot": {
     "name": "Pin Shot",
@@ -501,7 +561,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "arc_volley": {
     "name": "Arc Volley",
@@ -525,7 +588,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "heartseeker": {
     "name": "Heartseeker",
@@ -549,7 +615,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "backstab": {
     "name": "Backstab",
@@ -573,7 +642,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "gutter_dart": {
     "name": "Gutter Dart",
@@ -597,7 +669,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "nightfall_cut": {
     "name": "Nightfall Cut",
@@ -621,7 +696,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "haymaker": {
     "name": "Haymaker",
@@ -645,7 +723,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "second_wind": {
     "name": "Second Wind",
@@ -669,7 +750,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "rising_knee": {
     "name": "Rising Knee",
@@ -693,7 +777,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "poultice": {
     "name": "Poultice",
@@ -717,7 +804,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "thornspray": {
     "name": "Thornspray",
@@ -741,7 +831,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "waking_draught": {
     "name": "Waking Draught",
@@ -765,7 +858,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "thunderclap": {
     "name": "Thunderclap",
@@ -789,7 +885,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "gale_spear": {
     "name": "Gale Spear",
@@ -813,7 +912,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "tempest": {
     "name": "Tempest",
@@ -837,7 +939,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "rampart_strike": {
     "name": "Rampart Strike",
@@ -861,7 +966,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "steadfast": {
     "name": "Steadfast",
@@ -885,7 +993,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "oathmend": {
     "name": "Oathmend",
@@ -909,7 +1020,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "plunge": {
     "name": "Plunge",
@@ -933,7 +1047,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "cleaving_dive": {
     "name": "Cleaving Dive",
@@ -957,7 +1074,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "rune_edge": {
     "name": "Rune Edge",
@@ -981,7 +1101,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "sigil_cut": {
     "name": "Sigil Cut",
@@ -1005,7 +1128,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "rune_storm": {
     "name": "Rune Storm",
@@ -1029,7 +1155,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "falling_star": {
     "name": "Falling Star",
@@ -1053,7 +1182,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "moonbalm": {
     "name": "Moonbalm",
@@ -1077,7 +1209,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "starlit_return": {
     "name": "Starlit Return",
@@ -1101,7 +1236,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "crescent_cut": {
     "name": "Crescent Cut",
@@ -1125,7 +1263,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "whirl_step": {
     "name": "Whirl Step",
@@ -1149,7 +1290,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "final_bow": {
     "name": "Final Bow",
@@ -1173,7 +1317,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "gun_shot": {
     "name": "Gun Shot",
@@ -1197,7 +1344,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "bolt_shot": {
     "name": "Bolt Shot",
@@ -1221,7 +1371,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "far_shot": {
     "name": "Far Shot",
@@ -1245,7 +1398,10 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   },
   "piercing_arrow": {
     "name": "Piercing Arrow",
@@ -1269,6 +1425,9 @@
     "dual_wield": false,
     "area": 0,
     "life_steal": 0,
-    "needs_free_hand": false
+    "needs_free_hand": false,
+    "status": "",
+    "status_chance": 100,
+    "status_turns": 3
   }
 }

@@ -11,6 +11,7 @@ const FACING_MULT := {"front": 1.0, "side": 1.25, "back": 1.5}
 const DEFENSE_MULT := {"front": 1.0, "side": 0.75, "back": 0.5}
 const OFFENSE_SCALE := 2.0
 const HEAL_SCALE := 1.5
+const PROTECT_MULT := 2.0 / 3.0  # Protect (physical) and Shell (magical) damage
 const PATH_CLEARANCE := 2  # height steps a throw clears above the straight line between tile tops
 
 
@@ -136,7 +137,7 @@ static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, a
 				f.note = "Healing and revival damage the undead."
 			else:
 				f.restore_mp = int(ability.get("restore_mp", 0))
-		"guard", "steal":
+		"guard", "steal", "status":
 			pass
 		_:
 			f["min"] = compute_on_map(map, attacker, target, ability)
@@ -164,6 +165,19 @@ static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, a
 		for k in ["min", "max", "crit_amount"]:
 			if int(f[k]) > 0:
 				f[k] = maxi(1, floori(float(f[k]) / 2.0))
+	var shield_status := {"physical": "protect", "magical": "shell"}
+	if shield_status.has(kind) and target.statuses.has(shield_status[kind]):
+		for k in ["min", "max", "crit_amount"]:
+			if int(f[k]) > 0:
+				f[k] = maxi(1, floori(float(f[k]) * PROTECT_MULT))
+	var status := str(ability.get("status", ""))
+	f["status"] = status
+	f["status_chance"] = 0
+	if status != "" and not (status in BattleUnit.HARMFUL_STATUSES and target.statuses.has("ward")):
+		f.status_chance = clampi(int(ability.get("status_chance", 100)), 0, 100)
+	if status != "":
+		var line := "%s %d%%" % [status.capitalize(), f.status_chance]
+		f.note = line if f.note == "" else "%s · %s" % [f.note, line]
 	return f
 
 

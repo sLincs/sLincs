@@ -48,11 +48,25 @@ var guarding: bool:  # shield raised until this unit's next turn
 			status_effects["guard"] = true
 		else:
 			status_effects.erase("guard")
+var statuses: Dictionary[String, int] = {}  # status id -> own turns left (see STATUSES)
 var cell := Vector2i.ZERO
 var facing := Vector2i(0, 1)
 var ct := 0  # charge time; acts at TurnQueue.READY
 var order := 0  # tie-breaker for equal charge time
 var base := {}  # stats before equipment, for refresh_stats()
+
+
+## Timed battle statuses from abilities (`status`, `status_chance`, `status_turns`). Each lasts that
+## many of the unit's own turns, counted down as each turn ends (BattleState.end_turn).
+##   haste   SPD × 1.5             slow    SPD × 0.5 (each cancels the other)
+##   protect physical damage × 2/3  shell   magical damage × 2/3
+##   ward    no new harmful status
+##   sleep   skips its turns; damage wakes it
+##   stop    skips its turns; nothing wakes it early
+##   charm   fights for the other side, played by the AI; damage breaks it
+const STATUSES := ["haste", "slow", "protect", "shell", "ward", "sleep", "stop", "charm"]
+const HARMFUL_STATUSES := ["slow", "sleep", "stop", "charm"]
+const STATUS_SPD := {"haste": 1.5, "slow": 0.5}
 
 
 static func from_data(db: GameData, unit_id: String, instance_id: String = "") -> BattleUnit:
@@ -109,6 +123,9 @@ func refresh_stats(db: GameData) -> void:
 		for item_id in equipment:
 			total += int(db.get_record("items", item_id).get(s, 0))
 		set(s, total)
+	for id: String in STATUS_SPD:
+		if statuses.has(id):
+			spd = roundi(spd * float(STATUS_SPD[id]))
 	spd = maxi(1, spd)
 	attack = job_attack
 	for item_id in equipment:
@@ -171,7 +188,48 @@ func on_field() -> bool:
 
 
 func is_enemy_of(other: BattleUnit) -> bool:
-	return team != other.team
+	return side() != other.side()
+
+
+## The team u fights for right now: its own, or the other one while charmed.
+func side() -> String:
+	if statuses.has("charm"):
+		return "enemy" if team == "player" else "player"
+	return team
+
+
+## Asleep or stopped: its turns pass without acting.
+func skips_turns() -> bool:
+	return statuses.has("sleep") or statuses.has("stop")
+
+
+## Puts status on for turns of the unit's own turns. Haste and Slow cancel each other. Returns false
+## when Ward keeps a harmful status off.
+func add_status(db: GameData, status: String, turns: int) -> bool:
+	if status in HARMFUL_STATUSES and statuses.has("ward"):
+		return false
+	var opposite := {"haste": "slow", "slow": "haste"}
+	statuses.erase(opposite.get(status, ""))
+	statuses[status] = maxi(1, turns)
+	refresh_stats(db)
+	return true
+
+
+## One of the unit's turns ended: every status loses a turn and ends at zero.
+func tick_statuses(db: GameData) -> void:
+	for id: String in statuses.keys():
+		statuses[id] -= 1
+		if statuses[id] <= 0:
+			statuses.erase(id)
+	refresh_stats(db)
+
+
+## Damage wakes a sleeper and breaks a charm.
+func shake_off(db: GameData) -> void:
+	if statuses.has("sleep") or statuses.has("charm"):
+		statuses.erase("sleep")
+		statuses.erase("charm")
+		refresh_stats(db)
 
 
 func knock_out() -> void:
@@ -179,6 +237,10 @@ func knock_out() -> void:
 	state = State.KO
 	ko_turns = KO_TURNS
 	guarding = false
+	for id: String in STATUS_SPD:
+		if statuses.has(id):  # undo the speed change without the tables refresh_stats needs
+			spd = maxi(1, roundi(spd / float(STATUS_SPD[id])))
+	statuses.clear()
 
 
 ## One of a knocked-out unit's turns ends: the countdown ticks 5, 4, 3, 2, 1, 0. The tick after
@@ -202,6 +264,7 @@ func restore_after_victory(db: GameData) -> void:
 	if not on_field():
 		return
 	status_effects.clear()
+	statuses.clear()
 	refresh_stats(db)
 	if is_down():
 		revive(max_hp)

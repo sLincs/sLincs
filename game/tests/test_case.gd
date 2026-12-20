@@ -84,9 +84,11 @@ func simulate(st: BattleState, player_policy: String = "ai", max_turns: int = 40
 			if st.tick_knockout(u):
 				lines.append("%s perished" % u.id)
 			continue
-		st.begin_turn(u)
+		if not st.begin_turn(u):
+			st.end_turn(u, false, false, u.facing)
+			continue
 		var plan: Dictionary
-		if u.team == "player" and not u.ai_controlled and player_policy != "ai":
+		if u.team == "player" and not u.ai_controlled and player_policy != "ai" and not u.statuses.has("charm"):
 			plan = {"cell": u.cell, "ability": "", "target": null}
 			if player_policy == "wander":
 				var stops := st.stop_cells(u).keys()

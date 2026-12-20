@@ -44,6 +44,7 @@ const SCHEMA := {
 		"area": 0,  # tiles around the target it also reaches (Manhattan distance), like items.area
 		"life_steal": 0,  # percent of the damage dealt that heals the user
 		"needs_free_hand": false,  # unusable with both hands full: two-handed weapon, shield or second weapon
+		"status": "", "status_chance": 100, "status_turns": 3,  # a timed status a hit adds (BattleUnit.STATUSES)
 	},
 	"items": {
 		"name": "", "description": "", "slot": "weapon", "rarity": "common", "level": 1,
@@ -106,7 +107,8 @@ const ENUMS := {
 	"terrain": {"prop": ["", "tree"]},  # model drawn on top of the tile
 	"jobs": {"move_pattern": ["free", "line"], "weapons": WEAPON_CLASSES, "armor": ARMOR_CLASSES},
 	"abilities": {
-		"kind": ["physical", "magical", "heal", "revive", "guard", "steal", "passive"],
+		"kind": ["physical", "magical", "heal", "revive", "guard", "steal", "status", "passive"],
+		"status": ["", "haste", "slow", "protect", "shell", "ward", "sleep", "stop", "charm"],
 		"target": ["enemy", "ally"],
 		"menu": ["skill", "shield", "passive"],
 		"weapon_class": WEAPON_CLASS_OR_NONE,

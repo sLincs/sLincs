@@ -371,6 +371,11 @@ func set_actor(u: BattleUnit, db: GameData, submerged: bool = false) -> void:
 	lines.append("Facing  Map %s" % str(BattleMap.FACINGS.find_key(u.facing)).capitalize())
 	if u.guarding:
 		lines.append("[color=#%s]Shield raised: damage halved[/color]" % _hex(HIGHLIGHT))
+	if not u.statuses.is_empty():
+		var shown := PackedStringArray()
+		for id: String in u.statuses:
+			shown.append("%s %d" % [id.capitalize(), u.statuses[id]])
+		lines.append("[color=#%s]%s[/color]" % [_hex(HIGHLIGHT), "  ·  ".join(shown)])
 	if not u.equipment.is_empty():
 		var gear := PackedStringArray()
 		for item_id in u.equipment:

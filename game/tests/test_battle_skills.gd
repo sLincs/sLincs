@@ -98,3 +98,80 @@ func test_free_hand_skills_need_an_empty_hand() -> void:
 	pip.refresh_stats(st.db)
 	check(not pip.hands_full(st.db), "a crossbow leaves a hand free")
 	check(st.perform(pip, gob, "edge_rite").valid)
+
+
+func test_statuses_last_their_turns_and_change_the_fight() -> void:
+	var st := make_state(["000"])
+	var odran := place(st, "odran", Vector2i(0, 0))
+	var gob := place(st, "goblin", Vector2i(1, 0))
+	_teach(st, odran, "quicken", {"name": "Quicken", "kind": "status", "target": "ally", "range": 3, "min_range": 0, "status": "haste", "status_turns": 2})
+	_teach(st, odran, "drag", {"name": "Drag", "kind": "status", "range": 3, "status": "slow"})
+	var spd := odran.spd
+	check(not st.can_target(odran, gob, st.ability("quicken")), "an ally status skips foes")
+	var out := st.perform(odran, odran, "quicken")
+	check_eq([out.valid, out.status, out.change], [true, "haste", 0])
+	check_eq(odran.spd, roundi(spd * 1.5))
+	check(st.begin_turn(odran) and odran.statuses.haste == 1, "a turn ticks it down")
+	st.begin_turn(odran)
+	check(not odran.statuses.has("haste") and odran.spd == spd, "gone after its turns")
+	var gspd := gob.spd
+	st.perform(odran, gob, "drag")
+	check_eq(gob.spd, maxi(1, roundi(gspd * 0.5)))
+	gob.add_status(st.db, "haste", 2)
+	check(not gob.statuses.has("slow") and gob.spd == roundi(gspd * 1.5), "Haste cancels Slow")
+
+
+func test_sleep_and_stop_skip_turns_and_damage_wakes_a_sleeper() -> void:
+	var st := make_state(["00"])
+	var pip := place(st, "pip", Vector2i(0, 0))
+	var gob := place(st, "goblin", Vector2i(1, 0))
+	gob.max_hp = 999
+	gob.hp = 999
+	_teach(st, pip, "lull", {"name": "Lull", "kind": "status", "status": "sleep", "status_turns": 2, "status_chance": 60})
+	check_eq(st.forecast(pip, gob, "lull").note, "Sleep 60%")
+	st.ability("lull").status_chance = 100
+	st.rules = [{"hit": 100}]
+	st.perform(pip, gob, "lull")
+	check(gob.skips_turns())
+	check(not st.begin_turn(gob), "asleep: no action this turn")
+	check(gob.statuses.sleep == 1)
+	st.perform(pip, gob, "strike")
+	check(not gob.statuses.has("sleep"), "damage wakes it")
+	gob.add_status(st.db, "stop", 1)
+	st.perform(pip, gob, "strike")
+	check(not st.begin_turn(gob), "stopped: damage doesn't help")
+	check(st.begin_turn(gob), "acts again after its turns")
+
+
+func test_charm_switches_sides_until_hit_and_ward_blocks_it() -> void:
+	var st := make_state(["000"])
+	var pip := place(st, "pip", Vector2i(0, 0))
+	var gob := place(st, "goblin", Vector2i(1, 0))
+	var lys := place(st, "lys", Vector2i(2, 0))
+	st.rules = [{"hit": 100}]
+	gob.add_status(st.db, "charm", 3)
+	check(not pip.is_enemy_of(gob), "charmed: it fights for the party")
+	var plan := BattleAI.plan(st, gob)
+	check(plan.target == null or plan.target.team == "enemy", "the AI plays it against its old side")
+	check(st.perform(pip, gob, "strike").valid)
+	check(gob.is_enemy_of(pip), "a hit breaks the charm")
+	lys.add_status(st.db, "ward", 2)
+	check(not lys.add_status(st.db, "charm", 2) and not lys.statuses.has("charm"), "Ward keeps harmful statuses off")
+	check(lys.add_status(st.db, "haste", 2), "but not helpful ones")
+	_teach(st, gob, "beguile", {"name": "Beguile", "kind": "status", "status": "charm", "range": 2})
+	check_eq(st.forecast(gob, lys, "beguile").status_chance, 0, "the forecast shows Ward")
+
+
+func test_protect_and_shell_cut_damage_by_a_third() -> void:
+	var st := make_state(["00"])
+	var odran := place(st, "odran", Vector2i(0, 0))
+	var gob := place(st, "goblin", Vector2i(1, 0))
+	var plain := int(st.forecast(gob, odran, "strike")["max"])
+	odran.add_status(st.db, "protect", 2)
+	check_eq(int(st.forecast(gob, odran, "strike")["max"]), maxi(1, floori(plain * 2.0 / 3.0)))
+	_teach(st, gob, "zap", {"name": "Zap", "kind": "magical"})
+	var magic := int(st.forecast(gob, odran, "zap")["max"])
+	odran.add_status(st.db, "shell", 2)
+	check_eq(int(st.forecast(gob, odran, "zap")["max"]), maxi(1, floori(magic * 2.0 / 3.0)))
+	odran.knock_out()
+	check(odran.statuses.is_empty(), "a knockout clears statuses")

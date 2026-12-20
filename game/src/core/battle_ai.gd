@@ -16,6 +16,7 @@ const UNREACHABLE := 10000  # walk distance for cells with no path to a foe
 const HELD_REVIVE_AT := 1  # a held-back unit revives only allies whose countdown shows this or less
 const RESCUE_AT := 1  # with nothing in reach, walk to a fallen ally whose countdown shows this or less
 const FRIENDLY_FIRE_WEIGHT := 1.5  # an area attack that also hits allies counts their damage this much against it
+const STATUS_VALUE := {"stop": 30.0, "sleep": 25.0, "charm": 30.0, "slow": 15.0, "haste": 18.0, "protect": 12.0, "shell": 10.0, "ward": 8.0}
 const POINTLESS := 0.05  # an attack under this share of the target's max HP, with no KO chance, wastes the turn
 
 
@@ -90,6 +91,8 @@ static func score(state: BattleState, u: BattleUnit, t: BattleUnit, ability_id: 
 			return float(REVIVE_URGENT.get(t.ko_turns, REVIVE_SCORE)) * hit
 		"guard":
 			return -INF
+		"status":
+			return status_score(state, u, t, f)
 		"harm":
 			if state.held_back(u):
 				return -INF  # A revival against an undead foe would be an attack.
@@ -100,7 +103,23 @@ static func score(state: BattleState, u: BattleUnit, t: BattleUnit, ability_id: 
 	var ko := Combat.ko_chance(f, t.hp)
 	if ko <= 0.0 and avg < float(t.max_hp) * POINTLESS:
 		return -INF  # a scratch on a tank: better to go after someone it can hurt
-	return minf(avg, float(t.hp)) * hit + KO_BONUS * ko
+	var extra := status_score(state, u, t, f)
+	return minf(avg, float(t.hp)) * hit + KO_BONUS * ko + (extra if extra != -INF else 0.0)
+
+
+## What a status is worth on t: a harmful one on a foe that doesn't have it yet, a helpful one on an
+## ally (or u) with a foe in sight that doesn't have it yet. Scaled by the chance it takes.
+static func status_score(state: BattleState, u: BattleUnit, t: BattleUnit, f: Dictionary) -> float:
+	var status := str(f.get("status", ""))
+	var chance := float(f.get("status_chance", 0)) / 100.0 * float(f.hit) / 100.0
+	if status == "" or chance <= 0.0 or t.statuses.has(status):
+		return -INF
+	var harmful := status in BattleUnit.HARMFUL_STATUSES
+	if harmful != u.is_enemy_of(t) or (harmful and state.saved_for_last(t)):
+		return -INF
+	if not harmful and not _foe_within(state, t, t.cell, GUARD_NEAR + t.move):
+		return -INF
+	return float(STATUS_VALUE.get(status, 10.0)) * chance
 
 
 ## What an area ability adds beyond its target: the score for each other unit it would touch that

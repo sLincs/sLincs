@@ -321,6 +321,9 @@ func affects(u: BattleUnit, t: BattleUnit, ab: Dictionary) -> bool:
 			return t.is_alive() and not u.is_enemy_of(t)
 		"steal":
 			return t.is_alive() and u.is_enemy_of(t) and not t.equipment.is_empty()
+		"status":
+			if str(ab.get("target", "enemy")) == "ally":
+				return t.is_alive() and not u.is_enemy_of(t)
 	return t.is_alive() and t != u
 
 
@@ -464,8 +467,13 @@ func timeline(count: int = 9) -> Array[BattleUnit]:
 	return TurnQueue.preview(units, count)
 
 
-func begin_turn(u: BattleUnit) -> void:
+## Starts u's turn: the shield comes down and every status loses a turn. False when u sleeps or
+## is stopped: the turn passes without acting (end it with end_turn, nothing moved or done).
+func begin_turn(u: BattleUnit) -> bool:
 	u.guarding = false
+	var skip := u.skips_turns()
+	u.tick_statuses(db)
+	return not skip
 
 
 ## Only a map direction can finish a standing unit's turn. Camera yaw never enters the rules.
@@ -591,6 +599,11 @@ func perform(u: BattleUnit, target: BattleUnit, ability_id: String) -> Dictionar
 	var dealt := 0
 	for e in forecasts:
 		var res := _resolve(e.unit, e.forecast)
+		res["status"] = ""
+		var chance := int(e.forecast.status_chance)
+		if res.hit and chance > 0 and e.unit.is_alive() and (chance >= 100 or rng.randi_range(1, 100) <= chance):
+			if e.unit.add_status(db, str(ab.status), int(ab.get("status_turns", 3))):
+				res.status = str(ab.status)
 		results.append(res)
 		if str(res.kind) in ["physical", "magical", "harm"]:
 			dealt -= int(res.change)
@@ -646,10 +659,12 @@ func _resolve(target: BattleUnit, f: Dictionary) -> Dictionary:
 		"guard":
 			target.guarding = true
 			out.guard = true
-		"steal":
-			pass  # perform() takes the item: it knows the thief
+		"steal", "status":
+			pass  # perform() takes the item or adds the status
 		_:
 			out.change = Combat.change_hp(target, r.amount, f.kind == "heal")
+			if out.change < 0:
+				target.shake_off(db)
 			if f.kind != "heal" and target.hp <= 0 and target.state == BattleUnit.State.ACTIVE:
 				target.knock_out()
 				out.ko = true

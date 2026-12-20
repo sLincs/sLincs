@@ -429,7 +429,8 @@ func _next_turn() -> void:
 		if not actor.is_down():
 			break
 		await _countdown(actor)
-	state.begin_turn(actor)
+	var why := "Asleep" if actor.statuses.has("sleep") else "Stopped"
+	var awake := state.begin_turn(actor)
 	moved = false
 	acted = false
 	_refresh_unit(actor)
@@ -438,6 +439,12 @@ func _next_turn() -> void:
 	hud.set_actor(actor, db, state.is_submerged(actor.cell))
 	hud.set_timeline(state.timeline())
 	_focus_camera(actor.cell)
+	if not awake:
+		_float_text(actor, why, Color(0.75, 0.85, 1.0))
+		hud.show_message("%s can't act this turn." % actor.display_name)
+		await _pause(0.6)
+		_end_turn(actor.facing)
+		return
 	if _player_controls(actor):
 		hud.show_message("%s's turn" % actor.display_name)
 		_enter_menu()
@@ -446,7 +453,7 @@ func _next_turn() -> void:
 
 
 func _player_controls(u: BattleUnit) -> bool:
-	return u.team == "player" and not u.ai_controlled and not autoplay
+	return u.team == "player" and not u.ai_controlled and not autoplay and not u.statuses.has("charm")
 
 
 ## A knocked-out unit's turn: the countdown ticks, or it perishes. A body that perishes vanishes in
@@ -893,6 +900,9 @@ func _show_outcome(target: BattleUnit, out: Dictionary) -> void:
 		"steal":
 			text = "Stolen!"
 			color = GOLD
+		"status":
+			text = str(out.get("status", "")).capitalize() if str(out.get("status", "")) != "" else "No effect"
+			color = Color(0.85, 0.7, 1.0)
 		"heal":
 			if out.amount > 0:
 				text = "+%d HP" % out.change
@@ -910,6 +920,8 @@ func _show_outcome(target: BattleUnit, out: Dictionary) -> void:
 			elif out.friendly:
 				text += "\nFriendly fire!"
 				color = Color(1, 0.65, 0.3)
+	if str(out.get("status", "")) != "" and str(out.kind) != "status":
+		text += "\n" + str(out.status).capitalize()
 	if out.mp_change > 0 or text == "":
 		text += ("\n" if text != "" else "") + "+%d MP" % out.mp_change
 	_float_text(target, text, color)
