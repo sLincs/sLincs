@@ -234,3 +234,34 @@ func test_world_road_victory_keeps_casualties_and_spent_items() -> void:
 	check(w.depart("westhaven"))
 	w.reach_vertex(w.rng)
 	check_eq(w.make_battle().find_unit("pip"), null)
+
+
+## The owner's rule: random road battles use small and medium maps. Large and extra large maps
+## are kept for special encounters and boss fights.
+func test_road_battles_use_only_small_and_medium_maps() -> void:
+	var db := GameData.load_all()
+	for id: String in db.table("road_battles"):
+		var map := BattleMap.load_file(db.get_record("road_battles", id).map)
+		check(map.size in WorldTravel.ROAD_MAP_SIZES, "%s uses a %s map" % [id, map.size])
+	for big in ["millbrook_weir", "forest_road"]:
+		db.get_record("road_battles", "shepherds_fold").map = "res://maps/%s.json" % big
+		check("need a small or medium map" in "\n".join(db.validate()), big)
+
+
+func test_a_road_fight_picks_one_of_the_road_battles_at_random() -> void:
+	var w := WorldTravel.new(GameData.load_all())
+	w.completed = 1
+	w.db.get_record("roads", "salt_road").path = [[212, 619, 100]]
+	var pool := {}
+	for id: String in w.db.get_record("roads", "salt_road").battles:
+		pool[w.db.get_record("road_battles", id).map] = true
+	var seen := {}
+	for i in 40:
+		w.steps = w.route_to("barleyford" if w.current == "westhaven" else "westhaven")
+		w.reach_vertex(w.rng)
+		check(pool.has(w.encounter.map), w.encounter.map)
+		seen[w.encounter.map] = true
+		w.encounter = {}
+		w.reach_vertex(w.rng)
+	check_eq(seen.size(), pool.size(), "every battle on the road comes up")
+	check(pool.size() > 1)

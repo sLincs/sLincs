@@ -12,6 +12,9 @@ const START := "westhaven"
 const SIZE := Vector2(1672, 941)  # pixels in the chart, before zoom
 const WINS_PER_LEVEL := 3
 const VERSION := 1  # the journey part of a save file
+## Random road battles use these map sizes. Large and extra large maps are kept for special
+## encounters and boss fights.
+const ROAD_MAP_SIZES: PackedStringArray = ["small", "medium"]
 
 var db: GameData
 var party: Party
@@ -152,7 +155,8 @@ func depart(target: String) -> bool:
 	return not steps.is_empty()
 
 
-## Consume before rolling. Returning from a battle resumes at the next bend.
+## Consume before rolling. Returning from a battle resumes at the next bend. A fight picks one
+## of the road's battles at random; a road with a single battle uses no extra roll.
 func reach_vertex(rolls: RandomNumberGenerator) -> void:
 	if steps.is_empty() or not encounter.is_empty():
 		return
@@ -162,7 +166,11 @@ func reach_vertex(rolls: RandomNumberGenerator) -> void:
 		current = step.place
 	elif step.chance > 0 and rolls.randi_range(1, 100) <= step.chance:
 		var road := db.get_record("roads", step.road)
-		var battle := db.get_record("road_battles", road.battle)
+		var choices: Array = road.battles
+		if choices.is_empty():
+			return
+		var pick: String = choices[rolls.randi_range(0, choices.size() - 1) if choices.size() > 1 else 0]
+		var battle := db.get_record("road_battles", pick)
 		encounter = {
 			"name": "%s · %s" % [road.name, battle.name], "map": battle.map, "seed": rolls.randi(),
 			"enemies": battle.enemies, "rewards": battle.rewards, "chests": [{"loot": battle.chest}],
@@ -323,6 +331,8 @@ static func problems(data: GameData) -> PackedStringArray:
 		var map := BattleMap.load_file(battle.map)
 		if map == null or battle.enemies.is_empty() or battle.enemies.size() > map.enemies.size():
 			errors.append("road_battles.%s: enemy group must fit the map" % id)
+		elif map.size not in ROAD_MAP_SIZES:
+			errors.append("road_battles.%s: random battles need a small or medium map, not %s" % [id, map.size if map.size != "" else "an unclassed one"])
 		for unit: String in battle.enemies:
 			if data.get_record("units", unit).team != "enemy":
 				errors.append("road_battles.%s: %s is not an enemy" % [id, unit])
@@ -330,6 +340,8 @@ static func problems(data: GameData) -> PackedStringArray:
 		var road := data.get_record("roads", id)
 		if road.from == road.to:
 			errors.append("roads.%s: need distinct endpoints" % id)
+		if road.battles.is_empty():
+			errors.append("roads.%s: needs a road battle" % id)
 		for place: String in [road.from, road.to]:
 			var kingdom := data.get_record("kingdoms", data.get_record("settlements", place).kingdom)
 			if kingdom.after != "" and data.get_record("world_story", kingdom.after).order > data.get_record("world_story", road.after).order:

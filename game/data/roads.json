@@ -5,7 +5,7 @@
     "to": "barleyford",
     "after": "opening_ambush",
     "path": [[147, 592], [176, 598], [212, 619, 40], [256, 612], [283, 614]],
-    "battle": "forest_road"
+    "battles": ["shepherds_fold", "reedwater_ford", "saltcliff_cove", "greywatch_beacon"]
   },
   "kings_road": {
     "name": "King’s Road",
@@ -13,7 +13,7 @@
     "to": "highmere",
     "after": "ford_report",
     "path": [[375, 615], [403, 579, 40], [442, 569], [469, 531]],
-    "battle": "forest_road"
+    "battles": ["shepherds_fold", "reedwater_ford", "saltcliff_cove", "greywatch_beacon"]
   },
   "lower_track": {
     "name": "Lower Track",
@@ -21,7 +21,7 @@
     "to": "larkmill",
     "after": "ford_report",
     "path": [[372, 672], [417, 682], [461, 678, 40], [504, 690], [559, 678]],
-    "battle": "training_grounds"
+    "battles": ["shepherds_fold", "reedwater_ford", "saltcliff_cove", "greywatch_beacon"]
   },
   "mill_run": {
     "name": "Mill Run",
@@ -29,7 +29,7 @@
     "to": "highmere",
     "after": "ford_report",
     "path": [[610, 644], [590, 616, 40], [548, 592], [543, 552]],
-    "battle": "forest_road"
+    "battles": ["shepherds_fold", "reedwater_ford", "saltcliff_cove", "greywatch_beacon"]
   },
   "greenway": {
     "name": "Greenway",
@@ -37,7 +37,7 @@
     "to": "briarwick",
     "after": "royal_seal",
     "path": [[472, 479], [435, 459], [396, 455, 40], [361, 419], [325, 414]],
-    "battle": "forest_road"
+    "battles": ["training_grounds", "broken_causeway"]
   },
   "bracken": {
     "name": "Bracken Trail",
@@ -45,7 +45,7 @@
     "to": "hartsbay",
     "after": "royal_seal",
     "path": [[256, 334], [226, 325, 40], [217, 285]],
-    "battle": "forest_road"
+    "battles": ["training_grounds", "broken_causeway"]
   },
   "hazel": {
     "name": "Hazelwood",
@@ -53,7 +53,7 @@
     "to": "alderspire",
     "after": "royal_seal",
     "path": [[368, 343], [409, 341], [451, 321, 40], [511, 291], [540, 286]],
-    "battle": "forest_road"
+    "battles": ["training_grounds", "broken_causeway"]
   },
   "old_hunt": {
     "name": "Old Hunt",
@@ -61,7 +61,7 @@
     "to": "alderspire",
     "after": "north_pass",
     "path": [[246, 228], [311, 254, 40], [391, 245], [441, 255, 40], [522, 239]],
-    "battle": "forest_road"
+    "battles": ["training_grounds", "broken_causeway"]
   },
   "cliff": {
     "name": "Cliff Walk",
@@ -69,7 +69,7 @@
     "to": "flintgate",
     "after": "north_pass",
     "path": [[596, 286], [601, 323, 40], [585, 352], [607, 382], [639, 414]],
-    "battle": "training_grounds"
+    "battles": ["training_grounds"]
   },
   "quarry": {
     "name": "Quarry Road",
@@ -77,7 +77,7 @@
     "to": "flintgate",
     "after": "north_pass",
     "path": [[541, 501], [586, 463, 40], [629, 446]],
-    "battle": "broken_causeway"
+    "battles": ["broken_causeway"]
   },
   "brothers_pass": {
     "name": "Brothers’ Pass",
@@ -85,7 +85,7 @@
     "to": "snowmelt",
     "after": "pass_watch",
     "path": [[737, 457], [804, 472, 40], [870, 474], [924, 446], [962, 440, 40], [1004, 414]],
-    "battle": "broken_causeway"
+    "battles": ["broken_causeway"]
   },
   "icefield": {
     "name": "Icefield",
@@ -93,7 +93,7 @@
     "to": "bellscar",
     "after": "snow_bridge",
     "path": [[1072, 339], [1110, 309, 40], [1144, 283]],
-    "battle": "training_grounds"
+    "battles": ["training_grounds"]
   },
   "thaw": {
     "name": "Thaw Bridge",
@@ -101,7 +101,7 @@
     "to": "veyrcourt",
     "after": "snow_bridge",
     "path": [[1124, 372], [1179, 394, 40], [1225, 365], [1286, 368]],
-    "battle": "broken_causeway"
+    "battles": ["broken_causeway"]
   },
   "high_track": {
     "name": "High Track",
@@ -109,7 +109,7 @@
     "to": "rimeport",
     "after": "snow_bridge",
     "path": [[1222, 245], [1286, 215, 40], [1340, 216], [1404, 246, 40], [1470, 230]],
-    "battle": "training_grounds"
+    "battles": ["training_grounds"]
   },
   "saltwind": {
     "name": "Saltwind",
@@ -117,7 +117,7 @@
     "to": "veyrcourt",
     "after": "snow_bridge",
     "path": [[1493, 262], [1447, 276, 40], [1394, 307]],
-    "battle": "forest_road"
+    "battles": ["training_grounds", "broken_causeway"]
   },
   "delta": {
     "name": "Delta Road",
@@ -125,7 +125,7 @@
     "to": "copperwash",
     "after": "river_writ",
     "path": [[1395, 391], [1380, 435, 40], [1348, 475]],
-    "battle": "forest_road"
+    "battles": ["training_grounds", "broken_causeway"]
   },
   "sun_track": {
     "name": "Sun Track",
@@ -133,7 +133,7 @@
     "to": "sunstep",
     "after": "red_road",
     "path": [[1401, 561], [1394, 596, 40], [1423, 642]],
-    "battle": "training_grounds"
+    "battles": ["training_grounds"]
   },
   "clay_road": {
     "name": "Clay Road",
@@ -141,7 +141,7 @@
     "to": "marrowick",
     "after": "red_road",
     "path": [[1307, 506], [1255, 531, 40], [1200, 519]],
-    "battle": "training_grounds"
+    "battles": ["training_grounds"]
   },
   "kilns": {
     "name": "Old Kilns",
@@ -149,7 +149,7 @@
     "to": "ochreford",
     "after": "red_road",
     "path": [[1345, 710], [1274, 690, 40], [1209, 705], [1152, 679, 40], [1094, 700]],
-    "battle": "broken_causeway"
+    "battles": ["broken_causeway"]
   },
   "red_bank": {
     "name": "Red Bank",
@@ -157,7 +157,7 @@
     "to": "marrowick",
     "after": "red_road",
     "path": [[1023, 653], [1067, 617, 40], [1113, 590]],
-    "battle": "broken_causeway"
+    "battles": ["broken_causeway"]
   },
   "return": {
     "name": "Southern Passage",
@@ -165,6 +165,6 @@
     "to": "larkmill",
     "after": "homeward",
     "path": [[951, 663], [902, 606, 40], [839, 574], [804, 554], [762, 568], [697, 651, 40], [630, 669]],
-    "battle": "broken_causeway"
+    "battles": ["broken_causeway"]
   }
 }

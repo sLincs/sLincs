@@ -44,10 +44,10 @@
   ],
   "player_spawns": [[15, 2], [16, 2], [15, 1], [16, 1], [14, 2], [16, 3]],
   "enemies": [
-    {"unit": "brigand", "cell": [9, 8]},
+    {"unit": "hedge_mage", "cell": [15, 12]},
     {"unit": "brigand_archer", "cell": [12, 9]},
+    {"unit": "brigand", "cell": [9, 8]},
     {"unit": "goblin", "cell": [6, 11]},
-    {"unit": "goblin", "cell": [5, 5]},
-    {"unit": "hedge_mage", "cell": [15, 12]}
+    {"unit": "goblin", "cell": [5, 5]}
   ]
 }

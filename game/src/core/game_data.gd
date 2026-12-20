@@ -20,7 +20,7 @@ const SCHEMA := {
 	"kingdoms": {"name": "", "quarter": "sw", "after": "", "x": 0, "y": 0},
 	"settlements": {"name": "", "kingdom": "", "x": 0, "y": 0, "major": false},
 	"world_story": {"name": "", "place": "", "order": 1, "text": ""},
-	"roads": {"name": "", "from": "", "to": "", "after": "", "path": [], "battle": ""},
+	"roads": {"name": "", "from": "", "to": "", "after": "", "path": [], "battles": []},  # a fight picks one battle at random
 	"road_battles": {"name": "", "map": "", "enemies": [], "rewards": [], "chest": ""},
 	"terrain": {"name": "", "color": "#808080", "move_cost": 1, "walkable": true, "prop": "", "submerges": false},
 	"jobs": {
@@ -72,7 +72,7 @@ const REFS := {
 	"kingdoms": {"after": "world_story"},
 	"settlements": {"kingdom": "kingdoms"},
 	"world_story": {"place": "settlements"},
-	"roads": {"from": "settlements", "to": "settlements", "after": "world_story", "battle": "road_battles"},
+	"roads": {"from": "settlements", "to": "settlements", "after": "world_story", "battles": "road_battles"},
 	"road_battles": {"enemies": "units", "rewards": "loot", "chest": "loot"},
 	"jobs": {"attack": "abilities", "abilities": "abilities"},
 	"items": {"ability": "abilities", "jobs": "jobs", "attack": "abilities"},

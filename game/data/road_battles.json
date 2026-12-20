@@ -1,11 +1,4 @@
 {
-  "forest_road": {
-    "name": "Goblin scouts",
-    "map": "res://maps/forest_road.json",
-    "enemies": ["goblin", "goblin"],
-    "rewards": ["forest_road_spoils", "forest_road_bonus"],
-    "chest": "forest_chest"
-  },
   "training_grounds": {
     "name": "Goblin foragers",
     "map": "res://maps/training_grounds.json",
@@ -17,6 +10,34 @@
     "name": "A lone Ashfang",
     "map": "res://maps/broken_causeway.json",
     "enemies": ["ashfang"],
+    "rewards": ["forest_road_spoils", "forest_road_bonus"],
+    "chest": "forest_chest"
+  },
+  "shepherds_fold": {
+    "name": "Goblin rustlers",
+    "map": "res://maps/shepherds_fold.json",
+    "enemies": ["goblin", "goblin"],
+    "rewards": ["forest_road_spoils", "forest_road_bonus"],
+    "chest": "forest_chest"
+  },
+  "reedwater_ford": {
+    "name": "An Ashfang at the ford",
+    "map": "res://maps/reedwater_ford.json",
+    "enemies": ["ashfang"],
+    "rewards": ["forest_road_spoils", "forest_road_bonus"],
+    "chest": "forest_chest"
+  },
+  "saltcliff_cove": {
+    "name": "Cove scavengers",
+    "map": "res://maps/saltcliff_cove.json",
+    "enemies": ["goblin", "goblin"],
+    "rewards": ["forest_road_spoils", "forest_road_bonus"],
+    "chest": "forest_chest"
+  },
+  "greywatch_beacon": {
+    "name": "A goblin lookout",
+    "map": "res://maps/greywatch_beacon.json",
+    "enemies": ["goblin"],
     "rewards": ["forest_road_spoils", "forest_road_bonus"],
     "chest": "forest_chest"
   }
