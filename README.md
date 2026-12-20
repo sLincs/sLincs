@@ -68,7 +68,7 @@ scripts/format-data.sh           # tidy JSON after hand edits
 ## Where to change things
 
 - Stats, jobs, abilities, items, characters: **Tactics → Game Data**, or `game/data/*.json`. Loot tables for gems, chests, the lucky tile and spoils: `game/data/loot.json`.
-- Maps: **Tactics → Map Editor**, or `game/maps/*.json`. Each map can carry an area tag and a size class: small, medium, large or extra large (Forest Road). [Area 1](docs/screenshots/area-1-maps.png) holds Shepherd's Fold, Reedwater Ford, Saltcliff Cove, Greywatch Beacon and Millbrook Weir.
+- Maps: **Tactics → Map Editor**, or `game/maps/*.json`. Each map can carry an area tag and a size class: small, medium, large or extra large (Forest Road). Small and medium maps are for random road battles, large and extra large for special encounters and boss fights. [Area 1](docs/screenshots/area-1-maps.png) holds Shepherd's Fold, Reedwater Ford, Saltcliff Cove, Greywatch Beacon and Millbrook Weir.
 - Story battles (party, scripted damage, dialogue): `game/battles/*.json`, format in `game/src/core/battle_state.gd`.
 - Damage formula and facing and height rules: `game/src/core/combat.gd`.
 - Turn order: `game/src/core/turn_queue.gd`.
