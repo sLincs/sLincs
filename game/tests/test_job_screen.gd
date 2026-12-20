@@ -97,7 +97,7 @@ func test_locked_jobs_show_greyed_out_with_what_they_need() -> void:
 	var lincs := screen.party.member("lincs")
 	lincs.set_job_level("squire", 5)
 	var jobs := _open(screen, 0)
-	check_eq(_rows(jobs), ["squire", "chemist", "priest", "wizard", "knight", "brawler", "shade"], "one requirement left: listed")
+	check_eq(_rows(jobs), ["squire", "chemist", "priest", "wizard", "knight", "brawler", "thief"], "one requirement left: listed")
 	var knight := jobs._row_of("knight")
 	check(knight.disabled and "Locked" in _texts(knight), "greyed out and marked Locked")
 	knight.grab_focus()
@@ -137,8 +137,8 @@ func test_dev_view_lists_every_job_and_assigns_any() -> void:
 	var screen := _mount()
 	var jobs := screen.open_jobs(2)
 	check(jobs.dev_tools and jobs.dev_view, "debug builds open in dev view")
-	check_eq(_rows(jobs), ["squire", "chemist", "priest", "wizard", "knight", "fletcher", "brawler", "herbalist", "white_knight", "archer", "shade", "stormcaller", "warden", "skyreaver", "runeblade", "starseer", "ranger", "bladedancer"])
-	check_eq(jobs._list_title.text, "ALL JOBS · 18")
+	check_eq(_rows(jobs), ["squire", "chemist", "priest", "wizard", "knight", "fletcher", "brawler", "white_mage", "time_caster", "thief", "white_knight", "archer", "stormcaller", "warden", "starseer", "ninja", "warlock", "saint", "black_knight", "lancer", "ranger", "samurai", "assassin", "gunslinger"])
+	check_eq(jobs._list_title.text, "ALL JOBS · 24")
 	check("DEV VIEW" in jobs._view.text and "F2" in jobs._hints.text)
 	check("HIDDEN" in _texts(jobs._row_of("white_knight")) and not jobs._row_of("white_knight").disabled)
 	jobs._row_of("white_knight").grab_focus()
@@ -171,7 +171,7 @@ func test_dev_keys_switch_views_and_walk_the_tree() -> void:
 	_key(KEY_MINUS)
 	check(jobs._row_of("wizard").disabled, "back to Chemist Lv 2")
 	_key(KEY_F2)
-	check(jobs.dev_view and jobs._rows.size() == 18)
+	check(jobs.dev_view and jobs._rows.size() == 24)
 	screen.free()
 
 

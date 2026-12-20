@@ -8,28 +8,36 @@ Files: tree rules in `game/src/core/jobs.gd` (`Jobs`), each member's levels, JP 
 
 ## The tree
 
-Everyone starts as a Squire. A job's `requirements` in `jobs.json` list the job levels it takes (`{"job_id": job_level}`). Only jobs marked `assignable` are in the tree. An assignable job with no requirements is a starting job. Monster and prototype jobs (Goblin, Beast, Vanguard...) stay out.
+Everyone starts as a Squire. A job's `requirements` in `jobs.json` list the job levels it takes (`{"job_id": job_level}`). Only jobs marked `assignable` are in the tree. An assignable job with no requirements is a starting job. Monster jobs (Goblin, Beast) stay out.
 
-| Job | Requires |
-| --- | --- |
-| Squire | Starting job |
-| Chemist | Starting job |
-| Priest | Starting job |
-| Wizard | Squire Lv 3, Chemist Lv 3 |
-| Knight | Squire Lv 5, Chemist Lv 5 |
-| White Knight | Priest Lv 6, Knight Lv 6, Chemist Lv 5, Squire Lv 5 |
-| Fletcher | Chemist Lv 3 |
-| Archer | Fletcher Lv 8 |
-| Ranger | Knight Lv 7, Archer Lv 10 |
-| Shade | Squire Lv 3, Fletcher Lv 2 |
-| Brawler | Squire Lv 4, Priest Lv 2 |
-| Herbalist | Chemist Lv 4, Priest Lv 3 |
-| Stormcaller | Wizard Lv 5 |
-| Warden | Knight Lv 4, Priest Lv 3 |
-| Skyreaver | Knight Lv 3, Fletcher Lv 3 |
-| Runeblade | Knight Lv 5, Wizard Lv 4 |
-| Starseer | Priest Lv 5, Wizard Lv 3 |
-| Bladedancer | Shade Lv 4, Brawler Lv 3 |
+| Job | Requires | Weapons · armor |
+| --- | --- | --- |
+| Squire | Starting job | dagger, long sword (two-handed sword once learned) · heavy |
+| Chemist | Starting job | gun · heavy |
+| Priest | Starting job | staff · light |
+| Thief | Squire Lv 3 | dagger · light |
+| Wizard | Squire Lv 3, Chemist Lv 3 | staff · light |
+| White Mage | Priest Lv 3 | staff · light |
+| Time Caster | Priest Lv 3, Chemist Lv 3 | staff · light |
+| Fletcher | Chemist Lv 3 | short bow · heavy |
+| Brawler | Squire Lv 4, Priest Lv 2 | dagger · heavy |
+| Knight | Squire Lv 5, Chemist Lv 5 | long sword, two-handed sword, shield · heavy |
+| Stormcaller | Wizard Lv 5 | staff |
+| Starseer | Priest Lv 5, Wizard Lv 3 | staff |
+| Warden | Knight Lv 4, Priest Lv 3 | long sword, dagger, shield |
+| White Knight | Priest Lv 6, Knight Lv 6, Chemist Lv 5, Squire Lv 5 | long sword, shield · medium |
+| Black Knight | Knight Lv 6, Wizard Lv 6, Chemist Lv 5, Squire Lv 5 | long sword, two-handed sword, shield · heavy |
+| Ninja | Thief Lv 7, Chemist Lv 7, Squire Lv 7 | dagger (Dual Wield at Job Lv 5) · light |
+| Archer | Fletcher Lv 8 | short bow, long bow · heavy |
+| Ranger | Knight Lv 7, Archer Lv 10 | short bow, long bow, crossbow + shield · heavy |
+| Lancer | Knight Lv 10, Brawler Lv 10 | polearm, shield · medium |
+| Saint | Knight Lv 10, White Mage Lv 10 | book (two-handed) · medium |
+| Warlock | Time Caster Lv 10, Wizard Lv 10 | staff · light |
+| Samurai | Ninja Lv 10, Knight Lv 10 | long sword, dual wield, no shield · light |
+| Assassin | Ninja Lv 10, Chemist Lv 10 | dagger, dual wield · light |
+| Gunslinger | Chemist Lv 10, Assassin Lv 10 | gun · light |
+
+Requirements for White Mage, Time Caster and Black Knight are first picks, not the owner's yet.
 
 ## Archery
 
@@ -42,9 +50,17 @@ Archery runs in four tiers. Each tier's weapon gives its Attack (an item's `atta
 
 Abilities, stats, strengths and weaknesses are placeholders to tune. Guns, crossbows and long bows still draw as stand-ins in battle.
 
-## Draft jobs
+## Roles
 
-The jobs from Fletcher down are first drafts: each has its own abilities (learned at Job Lv 1, then about Lv 3 to 5 and Lv 6 to 8), weapon classes and stats. They use only what battles support today (single-target attacks, spells, heals, revives and guards), so none has area attacks or status effects yet. None has art yet either.
+- **Priest:** protection. Protect (physical damage −1/3), Shell (magical −1/3), Ward (no harmful status). Elemental resistances come with elements.
+- **Tier 2 magic, one choice each:** Wizard (Ember, Frost Lance, Spark: fire, ice, lightning), White Mage (Mend, Renewal, Raise, Sanctum area heal), Time Caster (Quicken = Haste, Drag = Slow, Lull = Sleep, Stillness = Stop).
+- **Tier 3 magic, light or dark:** Warlock (the Wizard's spells plus Drag, Rift and Gravity Well, which bend space and time) or Saint (Mend, Protect, Raise, Benediction area heal, Holy and Judgment).
+- **Knight paths:** White Knight (holy strikes at short-bow range, 4 tiles, two hitting a small area, two healing the knight for part of the damage), Black Knight (reach 3, blasts within 2 tiles, stronger strikes, more DEF, life steal on three skills), or Lancer (Jump and Dragon Dive over any height; took over the Skyreaver's jumps).
+- **Thief chain:** Thief (Steal: the only job that can; Backstab), Ninja (Twin Cut, Shuriken, Dual Wield), then Samurai (Spirit Edge, Wind Slash and Blade Storm sword magic, all needing a free hand, so they fail while dual wielding; Jump) or Assassin (Sleep Dart, Hidden Shot, Beguile = Charm, Nightfall Cut).
+- **Guns:** Chemist (Gun Shot, 5 tiles) and Gunslinger (Longbarrel Rifle, 7 tiles: one past the Ranger's best long bow; Quick Draw, Deadeye, Knockout Round). No other job wields a gun.
+- Stormcaller, Starseer, Warden and Brawler are earlier drafts kept as they were.
+
+Numbers, abilities and levels are placeholders to tune. No new job has art yet. Tests in `test_jobs.gd` hold the design rules: requirements, who wields guns, the Gunslinger's reach, and the White and Black Knight trade-offs.
 
 When more than ten jobs stand on the dais (dev view), only the chosen one shows its name; the plate and details always name it.
 
@@ -86,7 +102,7 @@ Left and right (or up and down) turn the stone turntable to bring the next job t
 
 ## Open
 
-1. **High-level jobs** and their requirements, from the owner. The ten draft jobs need the owner's review: names, roles, numbers and art.
-2. **Knight, Priest and Wizard are placeholders:** stats borrowed from the prototype jobs, existing abilities (Shield Bash and Bulwark, Mend, Ember and Frost Lance), and no weapon limits. They have no art yet, so members keep their Squire look.
+1. **Owner review:** requirements picked here for White Mage (Priest 3), Time Caster (Priest 3, Chemist 3) and Black Knight (Knight 6, Wizard 6, Chemist 5, Squire 5); Lancer polearms are one-handed (shield allowed); Samurai wears light armor; Stormcaller, Starseer, Warden and Brawler kept.
+2. **Not built yet:** elements (fire, ice, lightning, holy) and the Priest's elemental resistances; evasion for the "hard to hit" Samurai; smaller dual-wield crossbows; art for every new job and weapon.
 3. **JP numbers** (100 per win, n × 100 per level) and whether battles should award different amounts.
 4. **Edge cases of the visibility rule:** requirements met in any order count, and single-requirement jobs skip the greyed-out state.

@@ -98,8 +98,8 @@ func build(db: GameData, art: CharacterArt, u: BattleUnit, cache: Dictionary = {
 			weapon = record.weapon_class
 	var colors: Array = COLORS.get(id, ["d89764", "47242d", "bb652c"])
 	skin = Color(colors[0])
-	cloth = {"squire": LINEN, "archer": Color("#35745b"), "ranger": Color("#2c5e3c"), "skirmisher": Color("#207682"),
-		"arcanist": Color("#644689"), "mender": Color("#eeedd3"), "chemist": Color("#da9139"),
+	cloth = {"squire": LINEN, "archer": Color("#35745b"), "ranger": Color("#2c5e3c"), "thief": Color("#207682"),
+		"wizard": Color("#644689"), "white_mage": Color("#eeedd3"), "chemist": Color("#da9139"),
 		"white_knight": SILVER}.get(job, Color("#415e84"))
 	if u.team == "enemy":
 		cloth = Color("#ac4d2d") if goblin else Color("#913640")
@@ -152,7 +152,7 @@ func _torso() -> void:
 			oval(Vector3(0, 77, 17), Vector3(3.7, 5.6, 2.3), binding, Basis.IDENTITY, 4)
 	if gear.has("amulet"):
 		oval(Vector3(0, 76, 18), Vector3(3.4, 5, 2.6), trim.amulet)
-	if id == "lincs" or job in ["archer", "ranger", "arcanist", "skirmisher", "mender"] or knight:
+	if id == "lincs" or job in ["archer", "ranger", "wizard", "thief", "white_mage"] or knight:
 		var mantle := RED if id == "lincs" else (Color("#365087") if knight else cloth.darkened(0.3))
 		oval(neck - Vector3.UP*2, Vector3(18, 7, 15), mantle)
 		oval(neck + Vector3(1, 0, 2), Vector3(16, 6, 14), mantle.lightened(0.11))
@@ -166,7 +166,7 @@ func _torso() -> void:
 				Vector3(-30, 83 + 6*s, -38), Vector3(-42, 85 + 7*s, -47)],
 				[4, 5.8, 6, 5, 1], RED.lightened(0.08 * (s + 1)), 0.26, Vector3.UP)
 		_part("Mantle", "Torso", Vector3(-9, 89, -14))
-	elif job in ["archer", "ranger", "arcanist", "skirmisher", "mender"] or knight:
+	elif job in ["archer", "ranger", "wizard", "thief", "white_mage"] or knight:
 		var cape := Color("#284483") if knight else cloth.darkened(0.18)
 		loft(Vector3.ZERO, [[26, 22, 3, -25], [30, 25, 5, -24], [54, 21, 6, -18],
 			[79, 19, 5, -12], [89, 12, 3, -10], [90, 0, 0, -10]], cape)

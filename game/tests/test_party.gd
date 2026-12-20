@@ -409,7 +409,7 @@ func test_job_weapon_rules_come_from_the_job_table() -> void:
 	check_eq(squire.weapons, ["dagger", "long_sword"])
 	check(not squire.shields)
 	check_eq(db.get_record("abilities", "two_handed").weapon_class, "two_handed_sword")
-	check(db.get_record("jobs", "vanguard").weapons.is_empty(), "an empty list allows every class")
+	check(db.get_record("jobs", "goblin").weapons.is_empty(), "an empty list allows every class")
 	var p := Party.create(db, ["pip"], {"oak_staff": 1, "bronze_square_shield": 1})
 	var pip := p.member("pip")
 	check_eq(p.equip_problem(db, pip, "weapon", "oak_staff"), "Squires can't wield this weapon.")
@@ -476,6 +476,7 @@ func test_changing_jobs_returns_gear_the_new_job_cant_use() -> void:
 
 func test_two_handed_weapons_leave_no_hand_for_a_shield() -> void:
 	var db := GameData.load_all()
+	db.get_record("jobs", "knight").weapons.clear()  # any weapon, for this test
 	var p := Party.create(db, ["rhen"], {"bronze_two_handed_sword": 1, "bronze_square_shield": 1, "ash_bow": 1, "iron_crossbow": 1})
 	var rhen := p.member("rhen")
 	rhen.level = 10
@@ -487,7 +488,7 @@ func test_two_handed_weapons_leave_no_hand_for_a_shield() -> void:
 	check(p.equip(db, rhen, "weapon", "ash_bow"), "bows take both hands too")
 	check_eq(p.equip_problem(db, rhen, "shield", "bronze_square_shield"), "The two-handed weapon needs both hands.")
 	check(p.equip(db, rhen, "weapon", "iron_crossbow") and p.equip(db, rhen, "shield", "bronze_square_shield"), "a crossbow is one-handed")
-	check_eq(Party.loadout_problems(db, ["ash_bow", "bronze_square_shield"], 10, "vanguard"), PackedStringArray(["bronze_square_shield: The two-handed weapon needs both hands."]))
+	check_eq(Party.loadout_problems(db, ["ash_bow", "bronze_square_shield"], 10, "knight"), PackedStringArray(["bronze_square_shield: The two-handed weapon needs both hands."]))
 	var saved := p.to_dict()
 	saved.members[0].gear.weapon = "ash_bow"
 	check(Party.from_dict(db, saved) == null, "saves can't hold a bow and a shield")
@@ -499,18 +500,19 @@ func test_two_handed_weapons_leave_no_hand_for_a_shield() -> void:
 
 func test_jobs_wear_armor_up_to_their_weight() -> void:
 	var db := GameData.load_all()
+	db.get_record("jobs", "knight").weapons.clear()  # any weapon, for this test
 	var p := Party.create(db, ["rhen"], {"steel_armor": 1, "chain_coat": 1, "leather_vest": 1, "iron_helm": 1})
 	var rhen := p.member("rhen")
 	rhen.level = 10
 	check_eq(p.equip_problem(db, rhen, "armor", "steel_armor"), "", "heavy by default")
-	db.get_record("jobs", "vanguard").armor = "medium"
-	check_eq(p.equip_problem(db, rhen, "armor", "steel_armor"), "Vanguards can't wear heavy armor.")
+	db.get_record("jobs", "knight").armor = "medium"
+	check_eq(p.equip_problem(db, rhen, "armor", "steel_armor"), "Knights can't wear heavy armor.")
 	check_eq(p.equip_problem(db, rhen, "armor", "chain_coat"), "", "medium fits")
 	check_eq(p.equip_problem(db, rhen, "armor", "leather_vest"), "", "lighter fits too")
-	db.get_record("jobs", "vanguard").armor = "light"
-	check_eq(p.equip_problem(db, rhen, "armor", "chain_coat"), "Vanguards can't wear medium armor.")
+	db.get_record("jobs", "knight").armor = "light"
+	check_eq(p.equip_problem(db, rhen, "armor", "chain_coat"), "Knights can't wear medium armor.")
 	check_eq(p.equip_problem(db, rhen, "head", "iron_helm"), "", "pieces without a weight fit every job")
-	check_eq(Party.gear_off_for(db, rhen, "vanguard"), [{"slot": "armor", "item": "chain_coat", "reason": "Vanguards can't wear medium armor."}] as Array[Dictionary])
+	check_eq(Party.gear_off_for(db, rhen, "knight"), [{"slot": "armor", "item": "chain_coat", "reason": "Knights can't wear medium armor."}] as Array[Dictionary])
 	check(db.validate().is_empty(), "\n".join(db.validate()))
 	db.get_record("items", "bronze_square_shield").armor_class = "heavy"
 	check("weapons and shields have no armor_class" in "\n".join(db.validate()))
@@ -518,10 +520,11 @@ func test_jobs_wear_armor_up_to_their_weight() -> void:
 
 func test_dual_wield_puts_a_one_handed_weapon_in_the_off_hand() -> void:
 	var db := GameData.load_all()
+	db.get_record("jobs", "knight").weapons.clear()  # any weapon, for this test
 	var grip := GameData.new_record("abilities")
 	grip.merge({"name": "Twin Grip", "kind": "passive", "menu": "passive", "dual_wield": true, "unlock_level": 2}, true)
 	db.tables["abilities"]["twin_grip"] = grip
-	db.get_record("jobs", "vanguard").abilities.append("twin_grip")
+	db.get_record("jobs", "knight").abilities.append("twin_grip")
 	check(db.validate().is_empty(), "\n".join(db.validate()))
 	var p := Party.create(db, ["rhen"], {"iron_dagger": 2, "bronze_two_handed_sword": 1, "bronze_square_shield": 1})
 	var rhen := p.member("rhen")
@@ -537,8 +540,8 @@ func test_dual_wield_puts_a_one_handed_weapon_in_the_off_hand() -> void:
 	check_eq(p.equip_problem(db, rhen, "shield", "bronze_two_handed_sword"), "Two-handed weapons can't go in the off hand.")
 	check(Party.from_dict(db, p.to_dict()) != null, "an off-hand weapon saves")
 	check_eq(Party.gear_from_list(db, ["iron_dagger", "leather_vest", "iron_dagger"]), {"weapon": "iron_dagger", "armor": "leather_vest", "shield": "iron_dagger"} as Dictionary[String, String])
-	check(Party.loadout_problems(db, ["iron_dagger", "iron_dagger"], 10, "vanguard", 2).is_empty())
-	check_eq(Party.loadout_problems(db, ["iron_dagger", "iron_dagger"], 10, "vanguard", 1), PackedStringArray(["iron_dagger: Requires Twin Grip (Job Lv 2)."]))
+	check(Party.loadout_problems(db, ["iron_dagger", "iron_dagger"], 10, "knight", 2).is_empty())
+	check_eq(Party.loadout_problems(db, ["iron_dagger", "iron_dagger"], 10, "knight", 1), PackedStringArray(["iron_dagger: Requires Twin Grip (Job Lv 2)."]))
 	check_eq(Party.gear_off_for(db, rhen, "squire").map(func(g: Dictionary) -> String: return g.reason), ["Squires can't dual wield."], "the off hand empties for a job without it")
 	check(p.equip(db, rhen, "weapon", "bronze_two_handed_sword"), "a two-handed weapon...")
 	check(not rhen.gear.has("shield") and p.owned("iron_dagger") == 2, "...sends the off-hand weapon back")

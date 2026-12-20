@@ -2,7 +2,7 @@
   "rhen": {
     "name": "Rhen",
     "team": "player",
-    "job": "vanguard",
+    "job": "knight",
     "level": 3,
     "job_level": 3,
     "equipment": ["iron_blade", "chain_coat"],
@@ -24,7 +24,7 @@
   "toma": {
     "name": "Toma",
     "team": "player",
-    "job": "arcanist",
+    "job": "wizard",
     "level": 2,
     "job_level": 2,
     "equipment": ["oak_staff"],
@@ -35,7 +35,7 @@
   "wren": {
     "name": "Wren",
     "team": "player",
-    "job": "mender",
+    "job": "white_mage",
     "level": 2,
     "job_level": 2,
     "equipment": ["oak_staff", "leather_vest"],
@@ -46,10 +46,10 @@
   "kestrel": {
     "name": "Kestrel",
     "team": "player",
-    "job": "skirmisher",
+    "job": "thief",
     "level": 3,
     "job_level": 3,
-    "equipment": ["iron_blade", "swift_boots"],
+    "equipment": ["iron_dagger", "swift_boots"],
     "special": false,
     "ai_controlled": false,
     "loot": "ally_gem"
@@ -57,7 +57,7 @@
   "brigand": {
     "name": "Brigand",
     "team": "enemy",
-    "job": "vanguard",
+    "job": "knight",
     "level": 2,
     "job_level": 2,
     "equipment": ["iron_blade", "leather_vest"],
@@ -79,7 +79,7 @@
   "hedge_mage": {
     "name": "Hedge Mage",
     "team": "enemy",
-    "job": "arcanist",
+    "job": "wizard",
     "level": 2,
     "job_level": 2,
     "equipment": ["oak_staff"],

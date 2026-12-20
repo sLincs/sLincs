@@ -22,17 +22,17 @@ func test_a_new_squire_sees_squire_chemist_and_priest() -> void:
 
 func test_developers_list_every_job_in_tree_order_with_its_player_state() -> void:
 	var db := GameData.load_all()
-	check_eq(Array(Jobs.tree_order(db)), ["squire", "chemist", "priest", "wizard", "knight", "fletcher", "brawler", "herbalist", "white_knight", "archer", "shade", "stormcaller", "warden", "skyreaver", "runeblade", "starseer", "ranger", "bladedancer"], "starting jobs first")
+	check_eq(Array(Jobs.tree_order(db)), ["squire", "chemist", "priest", "wizard", "knight", "fletcher", "brawler", "white_mage", "time_caster", "thief", "white_knight", "archer", "stormcaller", "warden", "starseer", "ninja", "warlock", "saint", "black_knight", "lancer", "ranger", "samurai", "assassin", "gunslinger"], "starting jobs first")
 	var everything := Jobs.listed(db, {"squire": 3}, "squire", true)
 	check_eq(everything.map(func(e: Dictionary) -> String: return e.id), Array(Jobs.tree_order(db)))
-	check_eq(everything.map(func(e: Dictionary) -> Jobs.State: return e.state), [UNLOCKED, UNLOCKED, UNLOCKED, LOCKED, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, LOCKED, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN])
+	check_eq(everything.map(func(e: Dictionary) -> Jobs.State: return e.state), [UNLOCKED, UNLOCKED, UNLOCKED, LOCKED, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, UNLOCKED, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN])
 
 
 func test_wizard_appears_at_squire_3_and_unlocks_at_chemist_3() -> void:
 	var db := GameData.load_all()
 	check_eq(Jobs.state(db, "wizard", {"squire": 2, "chemist": 2}), HIDDEN)
 	check_eq(Jobs.state(db, "wizard", {"squire": 3}), LOCKED, "visible, greyed out: only Chemist is short")
-	check_eq(_shown(db, {"squire": 3}), ["squire", "chemist", "priest", "wizard", "shade"])
+	check_eq(_shown(db, {"squire": 3}), ["squire", "chemist", "priest", "wizard", "thief"])
 	check_eq(Jobs.missing_text(db, "wizard", {"squire": 3}), "Chemist Job Lv 3")
 	check_eq(Jobs.state(db, "wizard", {"squire": 3, "chemist": 3}), UNLOCKED)
 	check_eq(Jobs.state(db, "wizard", {"chemist": 3}), LOCKED, "the same rule either way round")
@@ -43,7 +43,7 @@ func test_knight_needs_squire_5_and_chemist_5() -> void:
 	check_eq(Jobs.state(db, "knight", {"squire": 4, "chemist": 4}), HIDDEN)
 	check_eq(Jobs.state(db, "knight", {"squire": 5, "chemist": 4}), LOCKED)
 	check_eq(Jobs.state(db, "knight", {"squire": 5, "chemist": 5}), UNLOCKED)
-	check_eq(_shown(db, {"squire": 5, "chemist": 5}), ["squire", "chemist", "priest", "wizard", "knight", "fletcher", "brawler", "herbalist", "shade"])
+	check_eq(_shown(db, {"squire": 5, "chemist": 5}), ["squire", "chemist", "priest", "wizard", "knight", "fletcher", "brawler", "time_caster", "thief"])
 
 
 func test_archery_runs_chemist_fletcher_archer_ranger() -> void:
@@ -99,7 +99,7 @@ func test_white_knight_shows_greyed_out_one_job_away() -> void:
 func test_the_current_job_is_always_listed() -> void:
 	var db := GameData.load_all()
 	check_eq(_shown(db, {"white_knight": 50}, "white_knight"), ["squire", "chemist", "priest", "white_knight"], "Odran")
-	check_eq(_shown(db, {"vanguard": 3}, "vanguard"), ["vanguard", "squire", "chemist", "priest"], "a job outside the tree comes first")
+	check_eq(_shown(db, {"goblin": 3}, "goblin"), ["goblin", "squire", "chemist", "priest"], "a job outside the tree comes first")
 
 
 func test_a_single_requirement_stays_hidden_until_it_unlocks() -> void:
@@ -137,3 +137,97 @@ func test_job_tree_data_is_checked() -> void:
 		var db := GameData.load_all()
 		db.get_record("jobs", "knight").requirements.squire = level
 		check("jobs.knight.requirements.squire: expected a whole Job Lv from 2 to 10" in "\n".join(db.validate()), str(level))
+
+
+func test_the_roster_and_its_requirements() -> void:
+	var db := GameData.load_all()
+	for gone in ["runeblade", "bladedancer", "herbalist", "shade", "skyreaver", "vanguard", "mender", "arcanist", "skirmisher"]:
+		check(db.get_record("jobs", gone).is_empty(), gone + " is removed")
+	var expected := {
+		"thief": {"squire": 3}, "ninja": {"thief": 7, "chemist": 7, "squire": 7},
+		"samurai": {"ninja": 10, "knight": 10}, "assassin": {"ninja": 10, "chemist": 10},
+		"gunslinger": {"chemist": 10, "assassin": 10}, "warlock": {"time_caster": 10, "wizard": 10},
+		"saint": {"knight": 10, "white_mage": 10}, "lancer": {"knight": 10, "brawler": 10},
+		"white_mage": {"priest": 3}, "time_caster": {"priest": 3, "chemist": 3},
+		"black_knight": {"knight": 6, "wizard": 6, "chemist": 5, "squire": 5},
+	}
+	for job: String in expected:
+		check_eq(Jobs.requirements(db, job, {}).map(func(r: Dictionary) -> Array: return [r.job, r.level]),
+			(expected[job] as Dictionary).keys().map(func(k: String) -> Array: return [k, expected[job][k]]), job)
+		check(Jobs.is_assignable(db, job), job)
+
+
+## The longest Attack range a job gets from any weapon it can hold.
+func _weapon_reach(db: GameData, job: String) -> int:
+	var best := 0
+	var classes: Array = db.get_record("jobs", job).weapons
+	for id: String in db.table("items"):
+		var item := db.get_record("items", id)
+		var allowed: Array = item.get("jobs", [])
+		if item.get("slot") == "weapon" and item.weapon_class in classes and (allowed.is_empty() or job in allowed) and item.attack != "":
+			best = maxi(best, int(db.get_record("abilities", item.attack).range))
+	return best
+
+
+func test_only_the_chemist_and_gunslinger_hold_guns_and_the_gunslinger_outranges_the_ranger() -> void:
+	var db := GameData.load_all()
+	var gunners: Array = []
+	for job: String in db.table("jobs"):
+		var weapons: Array = db.get_record("jobs", job).weapons
+		if Jobs.is_assignable(db, job) and (weapons.is_empty() or "gun" in weapons):
+			gunners.append(job)
+	check_eq(gunners, ["chemist", "gunslinger"])
+	check_eq(_weapon_reach(db, "chemist"), 5)
+	check_eq(_weapon_reach(db, "gunslinger"), _weapon_reach(db, "ranger") + 1, "one tile past the Ranger's best long bow")
+
+
+## {"range", "area", "power"}: the largest of each over a job's damaging skills.
+func _offense(db: GameData, job: String) -> Dictionary:
+	var out := {"range": 0, "area": 0, "power": 0.0}
+	for id: String in db.get_record("jobs", job).abilities:
+		var ab := db.get_record("abilities", id)
+		if ab.kind in ["physical", "magical"]:
+			out.range = maxi(out.range, int(ab.range))
+			out.area = maxi(out.area, int(ab.area))
+			out.power = maxf(out.power, float(ab.power))
+	return out
+
+
+func test_the_black_knight_trades_reach_for_area_damage_and_defense() -> void:
+	var db := GameData.load_all()
+	var white := _offense(db, "white_knight")
+	var black := _offense(db, "black_knight")
+	check_eq(white.range, int(db.get_record("abilities", "quick_shot").range), "the White Knight reaches as far as a short bow")
+	check_eq(black.range, white.range - 1, "the Black Knight a little less")
+	check(black.area > white.area, "with a bigger area")
+	check(black.power > white.power, "and more damage")
+	check(db.get_record("jobs", "black_knight").def > db.get_record("jobs", "white_knight").def, "and more defense")
+	for job in ["white_knight", "black_knight"]:
+		var drains := (db.get_record("jobs", job).abilities as Array).filter(func(id: String) -> bool: return int(db.get_record("abilities", id).life_steal) > 0)
+		check(not drains.is_empty(), job + " has life-stealing skills")
+	check_eq([db.get_record("jobs", "white_knight").armor, db.get_record("jobs", "saint").armor, db.get_record("jobs", "lancer").armor], ["medium", "medium", "medium"])
+
+
+func test_job_identities() -> void:
+	var db := GameData.load_all()
+	var thieves: Array = []
+	for job: String in db.table("jobs"):
+		for id: String in db.get_record("jobs", job).abilities:
+			if db.get_record("abilities", id).kind == "steal":
+				thieves.append(job)
+	check_eq(thieves, ["thief"], "only the Thief steals")
+	for job in ["thief", "ninja", "assassin"]:
+		check_eq([db.get_record("jobs", job).weapons, db.get_record("jobs", job).armor], [["dagger"], "light"], job)
+	check("dual_wield" in db.get_record("jobs", "ninja").abilities)
+	for job in ["samurai", "assassin"]:
+		check(Array(BattleUnit.learned_skills(db, job, 1)).any(func(id: String) -> bool: return db.get_record("abilities", id).dual_wield), job + " dual wields from Job Lv 1")
+	var samurai := db.get_record("jobs", "samurai")
+	check(not samurai.shields and not "long_sword" in GameData.TWO_HANDED, "a one-handed blade, but no shield")
+	check((samurai.abilities as Array).filter(func(id: String) -> bool: return db.get_record("abilities", id).needs_free_hand).size() >= 3, "sword magic needs a free hand")
+	check_eq(db.get_record("jobs", "saint").weapons, ["book"])
+	check("book" in GameData.TWO_HANDED)
+	check_eq(db.get_record("jobs", "lancer").weapons, ["polearm"])
+	var statuses := {}
+	for job in ["assassin", "time_caster", "priest"]:
+		statuses[job] = (db.get_record("jobs", job).abilities as Array).map(func(id: String) -> String: return db.get_record("abilities", id).status).filter(func(s: String) -> bool: return s != "")
+	check_eq(statuses, {"assassin": ["sleep", "charm"], "time_caster": ["haste", "slow", "sleep", "stop"], "priest": ["protect", "shell", "ward"]})
