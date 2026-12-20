@@ -13,7 +13,7 @@
   "ilsa": {
     "name": "Ilsa",
     "team": "player",
-    "job": "ranger",
+    "job": "archer",
     "level": 3,
     "job_level": 3,
     "equipment": ["ash_bow", "leather_vest"],
@@ -68,7 +68,7 @@
   "brigand_archer": {
     "name": "Brigand Archer",
     "team": "enemy",
-    "job": "ranger",
+    "job": "archer",
     "level": 2,
     "job_level": 2,
     "equipment": ["ash_bow"],
@@ -147,7 +147,7 @@
     "team": "player",
     "job": "white_knight",
     "level": 50,
-    "job_level": 50,
+    "job_level": 9,
     "equipment": [
       "dawnsworn_blade",
       "dawnsworn_shield",
@@ -177,7 +177,7 @@
     "job": "chemist",
     "level": 6,
     "job_level": 6,
-    "equipment": ["iron_blade"],
+    "equipment": ["tinkers_pistol"],
     "special": false,
     "ai_controlled": false,
     "loot": "ally_gem"

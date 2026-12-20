@@ -48,7 +48,8 @@ var gear := {}
 var trim := {}
 var id: String
 var job: String
-var weapon := ""
+var weapon := ""  # the held weapon's class
+const BOWS := ["short_bow", "long_bow", "crossbow"]  # drawn alike until each has art
 var skin: Color
 var cloth: Color
 var edge: Color
@@ -97,7 +98,7 @@ func build(db: GameData, art: CharacterArt, u: BattleUnit, cache: Dictionary = {
 			weapon = record.weapon_class
 	var colors: Array = COLORS.get(id, ["d89764", "47242d", "bb652c"])
 	skin = Color(colors[0])
-	cloth = {"squire": LINEN, "ranger": Color("#35745b"), "skirmisher": Color("#207682"),
+	cloth = {"squire": LINEN, "archer": Color("#35745b"), "ranger": Color("#2c5e3c"), "skirmisher": Color("#207682"),
 		"arcanist": Color("#644689"), "mender": Color("#eeedd3"), "chemist": Color("#da9139"),
 		"white_knight": SILVER}.get(job, Color("#415e84"))
 	if u.team == "enemy":
@@ -151,7 +152,7 @@ func _torso() -> void:
 			oval(Vector3(0, 77, 17), Vector3(3.7, 5.6, 2.3), binding, Basis.IDENTITY, 4)
 	if gear.has("amulet"):
 		oval(Vector3(0, 76, 18), Vector3(3.4, 5, 2.6), trim.amulet)
-	if id == "lincs" or job in ["ranger", "arcanist", "skirmisher", "mender"] or knight:
+	if id == "lincs" or job in ["archer", "ranger", "arcanist", "skirmisher", "mender"] or knight:
 		var mantle := RED if id == "lincs" else (Color("#365087") if knight else cloth.darkened(0.3))
 		oval(neck - Vector3.UP*2, Vector3(18, 7, 15), mantle)
 		oval(neck + Vector3(1, 0, 2), Vector3(16, 6, 14), mantle.lightened(0.11))
@@ -165,7 +166,7 @@ func _torso() -> void:
 				Vector3(-30, 83 + 6*s, -38), Vector3(-42, 85 + 7*s, -47)],
 				[4, 5.8, 6, 5, 1], RED.lightened(0.08 * (s + 1)), 0.26, Vector3.UP)
 		_part("Mantle", "Torso", Vector3(-9, 89, -14))
-	elif job in ["ranger", "arcanist", "skirmisher", "mender"] or knight:
+	elif job in ["archer", "ranger", "arcanist", "skirmisher", "mender"] or knight:
 		var cape := Color("#284483") if knight else cloth.darkened(0.18)
 		loft(Vector3.ZERO, [[26, 22, 3, -25], [30, 25, 5, -24], [54, 21, 6, -18],
 			[79, 19, 5, -12], [89, 12, 3, -10], [90, 0, 0, -10]], cape)
@@ -260,7 +261,7 @@ func _arm(s: int, suffix: String) -> void:
 func _weapon() -> void:
 	var hand := GRIP
 	var accent: Color = trim.weapon
-	if weapon == "bow":
+	if weapon in BOWS:
 		var line := [Vector3(-37, 5, -8), Vector3(-40, 12, -6), Vector3(-35, 24, 7),
 			Vector3(-27, 49, 9), Vector3(-36, 74, 7), Vector3(-43, 86, -6), Vector3(-40, 93, -8)]
 		sweep(line, [1, 2.1, 2.6, 3.4, 2.6, 2.1, 1], LEATHER)
@@ -275,7 +276,7 @@ func _weapon() -> void:
 		for s: int in [-1, 1]:
 			sweep([Vector3(-40, 99, 16), Vector3(-41+8*s, 107, 17), Vector3(-42+10*s, 118, 17)],
 				[4, 3, 0], GOLD)
-	elif weapon == "dagger" or knight:
+	elif weapon in ["dagger", "gun"] or knight:  # gun: a dagger-sized stand-in until it has art
 		var axis := Vector3(-0.36, 0.26, 0.9).normalized()
 		var hilt := hand + axis * 10
 		var end := hilt + axis * (65 if knight else 29)
@@ -306,7 +307,7 @@ func _weapon() -> void:
 		_part("Weapon", "Torso", hilt + axis*10)
 		return
 	_part("Weapon", "HandR", hand)
-	parts.Weapon.upright = weapon in ["bow", "staff"]
+	parts.Weapon.upright = weapon in BOWS or weapon == "staff"
 
 
 func _shield() -> void:

@@ -18,11 +18,12 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "ash_bow": {
     "name": "Ash Bow",
-    "description": "Light hunting bow.",
+    "description": "Light hunting short bow.",
     "slot": "weapon",
     "rarity": "common",
     "level": 1,
@@ -35,11 +36,78 @@
     "ability": "",
     "restore_hp": 0,
     "restore_mp": 0,
-    "weapon_class": "bow",
+    "weapon_class": "short_bow",
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": "quick_shot"
+  },
+  "yew_long_bow": {
+    "name": "Yew Long Bow",
+    "description": "A tall bow that shoots far but can't hit a foe next to you.",
+    "slot": "weapon",
+    "rarity": "common",
+    "level": 4,
+    "atk": 5,
+    "def": 0,
+    "mag": 0,
+    "res": 0,
+    "spd": 0,
+    "price": 700,
+    "ability": "",
+    "restore_hp": 0,
+    "restore_mp": 0,
+    "weapon_class": "long_bow",
+    "jobs": [],
+    "area": 0,
+    "discard": "drop",
+    "categories": [],
+    "attack": "aimed_shot"
+  },
+  "iron_crossbow": {
+    "name": "Iron Crossbow",
+    "description": "Heavy bolts. Light enough to carry with a shield.",
+    "slot": "weapon",
+    "rarity": "common",
+    "level": 6,
+    "atk": 6,
+    "def": 0,
+    "mag": 0,
+    "res": 0,
+    "spd": 0,
+    "price": 1100,
+    "ability": "",
+    "restore_hp": 0,
+    "restore_mp": 0,
+    "weapon_class": "crossbow",
+    "jobs": [],
+    "area": 0,
+    "discard": "drop",
+    "categories": [],
+    "attack": "bolt_shot"
+  },
+  "tinkers_pistol": {
+    "name": "Tinker's Pistol",
+    "description": "A simple gun that shoots up to 5 tiles away.",
+    "slot": "weapon",
+    "rarity": "common",
+    "level": 1,
+    "atk": 3,
+    "def": 0,
+    "mag": 0,
+    "res": 0,
+    "spd": 0,
+    "price": 320,
+    "ability": "",
+    "restore_hp": 0,
+    "restore_mp": 0,
+    "weapon_class": "gun",
+    "jobs": [],
+    "area": 0,
+    "discard": "drop",
+    "categories": [],
+    "attack": "gun_shot"
   },
   "oak_staff": {
     "name": "Oak Staff",
@@ -60,7 +128,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "leather_vest": {
     "name": "Leather Vest",
@@ -81,7 +150,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "chain_coat": {
     "name": "Chain Coat",
@@ -102,7 +172,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "swift_boots": {
     "name": "Swift Boots",
@@ -123,7 +194,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "healing_tonic": {
     "name": "Healing Tonic",
@@ -144,7 +216,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "practice_sword": {
     "name": "Practice Sword",
@@ -165,7 +238,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "grandfathers_sword": {
     "name": "Grandfather's Sword",
@@ -186,7 +260,8 @@
     "jobs": [],
     "area": 0,
     "discard": "keep",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "cloth_tunic": {
     "name": "Cloth Tunic",
@@ -207,7 +282,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "leather_cap": {
     "name": "Leather Cap",
@@ -228,7 +304,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "leather_gloves": {
     "name": "Leather Gloves",
@@ -249,7 +326,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "leather_boots": {
     "name": "Leather Boots",
@@ -270,7 +348,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "dawnsworn_blade": {
     "name": "Dawnsworn Blade",
@@ -291,7 +370,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "dawnsworn_shield": {
     "name": "Dawnsworn Shield",
@@ -312,7 +392,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "dawnsworn_helm": {
     "name": "Dawnsworn Helm",
@@ -333,7 +414,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "dawnsworn_plate": {
     "name": "Dawnsworn Plate",
@@ -354,7 +436,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "dawnsworn_gauntlets": {
     "name": "Dawnsworn Gauntlets",
@@ -375,7 +458,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "dawnsworn_greaves": {
     "name": "Dawnsworn Greaves",
@@ -396,7 +480,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "rusty_knife": {
     "name": "Rusty Knife",
@@ -417,7 +502,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "glory_long_sword": {
     "name": "Glory Long Sword",
@@ -438,7 +524,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "glory_helm": {
     "name": "Glory Helm",
@@ -459,7 +546,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "glory_armor": {
     "name": "Glory Armor",
@@ -480,7 +568,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "glory_gauntlets": {
     "name": "Glory Gauntlets",
@@ -501,7 +590,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "glory_greaves": {
     "name": "Glory Greaves",
@@ -522,7 +612,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "glory_amulet": {
     "name": "Glory Amulet",
@@ -543,7 +634,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "glory_ring": {
     "name": "Glory Ring",
@@ -564,7 +656,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "glory_belt": {
     "name": "Glory Belt",
@@ -585,7 +678,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "bronze_helm": {
     "name": "Bronze Helm",
@@ -606,7 +700,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "bronze_armor": {
     "name": "Bronze Armor",
@@ -627,7 +722,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "bronze_gauntlets": {
     "name": "Bronze Gauntlets",
@@ -648,7 +744,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "bronze_greaves": {
     "name": "Bronze Greaves",
@@ -669,7 +766,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "bronze_long_sword": {
     "name": "Bronze Long Sword",
@@ -690,7 +788,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "bronze_dagger": {
     "name": "Bronze Dagger",
@@ -711,7 +810,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "bronze_two_handed_sword": {
     "name": "Bronze Two-Handed Sword",
@@ -732,7 +832,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "bronze_square_shield": {
     "name": "Bronze Square Shield",
@@ -753,7 +854,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "iron_helm": {
     "name": "Iron Helm",
@@ -774,7 +876,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "iron_armor": {
     "name": "Iron Armor",
@@ -795,7 +898,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "iron_gauntlets": {
     "name": "Iron Gauntlets",
@@ -816,7 +920,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "iron_greaves": {
     "name": "Iron Greaves",
@@ -837,7 +942,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "iron_long_sword": {
     "name": "Iron Long Sword",
@@ -858,7 +964,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "iron_dagger": {
     "name": "Iron Dagger",
@@ -879,7 +986,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "iron_two_handed_sword": {
     "name": "Iron Two-Handed Sword",
@@ -900,7 +1008,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "iron_square_shield": {
     "name": "Iron Square Shield",
@@ -921,7 +1030,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "steel_helm": {
     "name": "Steel Helm",
@@ -942,7 +1052,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "steel_armor": {
     "name": "Steel Armor",
@@ -963,7 +1074,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "steel_gauntlets": {
     "name": "Steel Gauntlets",
@@ -984,7 +1096,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "steel_greaves": {
     "name": "Steel Greaves",
@@ -1005,7 +1118,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "steel_long_sword": {
     "name": "Steel Long Sword",
@@ -1026,7 +1140,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "steel_dagger": {
     "name": "Steel Dagger",
@@ -1047,7 +1162,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "steel_two_handed_sword": {
     "name": "Steel Two-Handed Sword",
@@ -1068,7 +1184,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "steel_square_shield": {
     "name": "Steel Square Shield",
@@ -1089,7 +1206,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "ember_amulet": {
     "name": "Ember Amulet",
@@ -1110,7 +1228,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "harbor_amulet": {
     "name": "Harbor Amulet",
@@ -1131,7 +1250,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "moon_amulet": {
     "name": "Moon Amulet",
@@ -1152,7 +1272,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "willow_amulet": {
     "name": "Willow Amulet",
@@ -1173,7 +1294,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "ash_belt": {
     "name": "Ash Belt",
@@ -1194,7 +1316,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "riveted_belt": {
     "name": "Riveted Belt",
@@ -1215,7 +1338,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "courier_belt": {
     "name": "Courier Belt",
@@ -1236,7 +1360,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "forge_belt": {
     "name": "Forge Belt",
@@ -1257,7 +1382,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "copper_ruby_ring": {
     "name": "Copper Ruby Ring",
@@ -1278,7 +1404,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "silver_ruby_ring": {
     "name": "Silver Ruby Ring",
@@ -1299,7 +1426,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "gold_ruby_ring": {
     "name": "Gold Ruby Ring",
@@ -1320,7 +1448,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "rose_ruby_ring": {
     "name": "Rose Ruby Ring",
@@ -1341,7 +1470,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "copper_jade_ring": {
     "name": "Copper Jade Ring",
@@ -1362,7 +1492,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "silver_jade_ring": {
     "name": "Silver Jade Ring",
@@ -1383,7 +1514,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "gold_jade_ring": {
     "name": "Gold Jade Ring",
@@ -1404,7 +1536,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "rose_jade_ring": {
     "name": "Rose Jade Ring",
@@ -1425,7 +1558,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "copper_pearl_ring": {
     "name": "Copper Pearl Ring",
@@ -1446,7 +1580,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "silver_pearl_ring": {
     "name": "Silver Pearl Ring",
@@ -1467,7 +1602,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "gold_pearl_ring": {
     "name": "Gold Pearl Ring",
@@ -1488,7 +1624,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "rose_pearl_ring": {
     "name": "Rose Pearl Ring",
@@ -1509,7 +1646,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "copper_opal_ring": {
     "name": "Copper Opal Ring",
@@ -1530,7 +1668,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "silver_opal_ring": {
     "name": "Silver Opal Ring",
@@ -1551,7 +1690,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "gold_opal_ring": {
     "name": "Gold Opal Ring",
@@ -1572,7 +1712,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "rose_opal_ring": {
     "name": "Rose Opal Ring",
@@ -1593,7 +1734,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "healing_potion": {
     "name": "Healing Potion",
@@ -1614,7 +1756,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "large_healing_potion": {
     "name": "Large Healing Potion",
@@ -1635,7 +1778,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "super_healing_potion": {
     "name": "Super Healing Potion",
@@ -1656,7 +1800,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "huge_healing_potion": {
     "name": "Huge Healing Potion",
@@ -1677,7 +1822,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "revive": {
     "name": "Revive",
@@ -1698,7 +1844,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "magic_potion": {
     "name": "Magic Potion",
@@ -1719,7 +1866,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "large_magic_potion": {
     "name": "Large Magic Potion",
@@ -1740,7 +1888,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "super_magic_potion": {
     "name": "Super Magic Potion",
@@ -1761,7 +1910,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "huge_magic_potion": {
     "name": "Huge Magic Potion",
@@ -1782,7 +1932,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "rejuvenation_potion": {
     "name": "Rejuvenation Potion",
@@ -1803,7 +1954,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "large_rejuvenation_potion": {
     "name": "Large Rejuvenation Potion",
@@ -1824,7 +1976,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "super_rejuvenation_potion": {
     "name": "Super Rejuvenation Potion",
@@ -1845,7 +1998,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "huge_rejuvenation_potion": {
     "name": "Huge Rejuvenation Potion",
@@ -1866,7 +2020,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "anti_poison_potion": {
     "name": "Anti-Poison Potion",
@@ -1887,7 +2042,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "wake_up_potion": {
     "name": "Wake-Up Potion",
@@ -1908,7 +2064,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "charm_reversal_potion": {
     "name": "Charm-Reversal Potion",
@@ -1929,7 +2086,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "remove_slow_potion": {
     "name": "Remove-Slow Potion",
@@ -1950,7 +2108,8 @@
     "jobs": [],
     "area": 1,
     "discard": "empty",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "throwing_knife": {
     "name": "Throwing Knife",
@@ -1971,7 +2130,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "hatchet": {
     "name": "Hatchet",
@@ -1992,7 +2152,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "javelin": {
     "name": "Javelin",
@@ -2013,7 +2174,8 @@
     "jobs": [],
     "area": 0,
     "discard": "drop",
-    "categories": []
+    "categories": [],
+    "attack": ""
   },
   "fire_flask": {
     "name": "Fire Flask",
@@ -2034,6 +2196,7 @@
     "jobs": [],
     "area": 1,
     "discard": "destroy",
-    "categories": ["items"]
+    "categories": ["items"],
+    "attack": ""
   }
 }

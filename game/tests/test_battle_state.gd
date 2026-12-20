@@ -20,8 +20,8 @@ func test_knight_skills_follow_his_level() -> void:
 	var st := make_state(["00"])
 	var odran := place(st, "odran", Vector2i(0, 0))
 	var skills := ids(st.options_for(odran, "skill"))
-	check(skills.has("second_dawn") and skills.has("verdict"), "Lv 50 skills are learned")
-	check(not skills.has("sanctuary"), "a Lv 60 skill isn't learned yet")
+	check(skills.has("second_dawn") and skills.has("verdict"), "Lv 8 and 9 skills are learned at Job Lv 9")
+	check(not skills.has("sanctuary"), "the Job Lv 10 skill isn't learned yet")
 	check_eq(ids(st.options_for(odran, "shield")), ["bulwark", "shield_bash"])
 	check_eq(st.options_for(odran, "item"), [], "no Item command, no Item menu")
 	odran.mp = 5

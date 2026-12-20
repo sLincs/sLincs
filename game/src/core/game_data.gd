@@ -45,6 +45,7 @@ const SCHEMA := {
 		"atk": 0, "def": 0, "mag": 0, "res": 0, "spd": 0, "price": 0, "ability": "",
 		"restore_hp": 0, "restore_mp": 0,  # fixed amounts for healing and reviving items
 		"weapon_class": "", "jobs": [],
+		"attack": "",  # a weapon's own Attack (such as a gun's long shot); none: the job's attack
 		"area": 0,  # tiles around the target an item also reaches when used or thrown (potions: 1)
 		"discard": "drop",  # how the Items screen removes it: drop, empty, destroy or keep (never)
 		"categories": [],  # extra Items screen filters, beyond the one its slot gives (Items.FILTERS)
@@ -66,17 +67,21 @@ const REFS := {
 	"roads": {"from": "settlements", "to": "settlements", "after": "world_story", "battle": "road_battles"},
 	"road_battles": {"enemies": "units", "rewards": "loot", "chest": "loot"},
 	"jobs": {"attack": "abilities", "abilities": "abilities"},
-	"items": {"ability": "abilities", "jobs": "jobs"},
+	"items": {"ability": "abilities", "jobs": "jobs", "attack": "abilities"},
 	"equipment_sets": {"job": "jobs", "pieces": "items"},
 	"units": {"job": "jobs", "equipment": "items", "loot": "loot"},
 }
 
 ## Reference fields that may be left empty ("" means none).
-const OPTIONAL_REFS := {"items": ["ability"], "units": ["loot"], "kingdoms": ["after"]}
+const OPTIONAL_REFS := {"items": ["ability", "attack"], "units": ["loot"], "kingdoms": ["after"]}
 
 ## Weapon classes for jobs.weapons, plus "" (none) for items and abilities.
-const WEAPON_CLASSES := ["dagger", "long_sword", "two_handed_sword", "bow", "staff"]
-const WEAPON_CLASS_OR_NONE := ["", "dagger", "long_sword", "two_handed_sword", "bow", "staff"]
+const WEAPON_CLASSES := [
+	"dagger", "long_sword", "two_handed_sword", "short_bow", "long_bow", "crossbow", "gun", "staff",
+]
+const WEAPON_CLASS_OR_NONE := [
+	"", "dagger", "long_sword", "two_handed_sword", "short_bow", "long_bow", "crossbow", "gun", "staff",
+]
 ## Item types. The gear slots are Party.GEAR_SLOTS. A consumable (potion) is used with the Item
 ## command. Throwing items can only be thrown. Misc and quest items stay in the stash.
 const ITEM_SLOTS := ["weapon", "shield", "head", "armor", "hands", "legs", "feet", "amulet", "ring", "belt", "consumable", "throwing", "misc", "quest"]
@@ -209,12 +214,16 @@ func validate() -> PackedStringArray:
 				errors.append("%s: passive abilities require passive kind and menu" % where)
 			if t == "abilities" and rec.get("weapon_class", "") != "" and rec.get("kind") != "passive":
 				errors.append("%s: only a passive can grant a weapon class" % where)
+			if t == "abilities":
+				var unlock: Variant = rec.get("unlock_level")
+				if (unlock is float or unlock is int) and (unlock < 1 or unlock > Jobs.MAX_LEVEL or unlock != int(unlock)):
+					errors.append("%s.unlock_level: expected a whole Job Lv from 1 to %d" % [where, Jobs.MAX_LEVEL])
 			if t == "abilities" and rec.get("command", "") != "" and rec.get("kind") != "passive":
 				errors.append("%s: only a passive can grant a command" % where)
 			if t == "units":
 				var rank: Variant = rec.get("job_level")
-				if (rank is float or rank is int) and (rank < 1 or rank > Party.MAX_LEVEL or rank != int(rank)):
-					errors.append("%s.job_level: expected a whole level from 1 to %d" % [where, Party.MAX_LEVEL])
+				if (rank is float or rank is int) and (rank < 1 or rank > Jobs.MAX_LEVEL or rank != int(rank)):
+					errors.append("%s.job_level: expected a whole level from 1 to %d" % [where, Jobs.MAX_LEVEL])
 			if t == "items":
 				var area: Variant = rec.get("area", 0)
 				if (area is float or area is int) and (area < 0 or area != int(area)):

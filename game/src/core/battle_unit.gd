@@ -29,7 +29,8 @@ var spd := 1
 var move := 3
 var jump := 1
 var move_pattern := "free"  # "free": any path; "line": straight north, south, east or west
-var attack := "strike"  # ability behind the Attack command
+var attack := "strike"  # ability behind the Attack command: the held weapon's, else the job's
+var job_attack := "strike"  # the job's own Attack, used without a weapon that has one
 var skills := PackedStringArray()  # learned job abilities, including passives
 var abilities := PackedStringArray()  # attack + active skills the unit can use in combat
 var equipment := PackedStringArray()
@@ -82,12 +83,8 @@ static func from_record(db: GameData, rec: Dictionary, unit_id: String, instance
 	u.jump = int(job_rec.get("jump", 1))
 	u.move_pattern = str(job_rec.get("move_pattern", "free"))
 	u.undead = bool(job_rec.get("undead", false))
-	u.attack = str(job_rec.get("attack", "strike"))
+	u.job_attack = str(job_rec.get("attack", "strike"))
 	u.skills = learned_skills(db, u.job, u.job_level)
-	u.abilities = PackedStringArray([u.attack])
-	for s in u.skills:
-		if not u.abilities.has(s) and db.get_record("abilities", s).get("kind") != "passive":
-			u.abilities.append(s)
 	u.equipment = PackedStringArray(rec.get("equipment", []))
 	u.refresh_stats(db)
 	u.hp = u.max_hp
@@ -104,7 +101,8 @@ static func learned_skills(db: GameData, job_id: String, at_job_level: int) -> P
 	return learned
 
 
-## Base stats plus every equipped item. Call after equipment changes.
+## Base stats plus every equipped item, and the Attack the held weapon gives. Call after
+## equipment changes.
 func refresh_stats(db: GameData) -> void:
 	for s in STATS:
 		var total := int(base.get(s, get(s)))
@@ -112,6 +110,15 @@ func refresh_stats(db: GameData) -> void:
 			total += int(db.get_record("items", item_id).get(s, 0))
 		set(s, total)
 	spd = maxi(1, spd)
+	attack = job_attack
+	for item_id in equipment:
+		var item := db.get_record("items", item_id)
+		if item.get("slot") == "weapon" and str(item.get("attack", "")) != "":
+			attack = str(item.attack)
+	abilities = PackedStringArray([attack])
+	for s in skills:
+		if not abilities.has(s) and db.get_record("abilities", s).get("kind") != "passive":
+			abilities.append(s)
 
 
 ## Abilities learned for a command menu or the roster's passive list.

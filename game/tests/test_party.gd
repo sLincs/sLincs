@@ -36,8 +36,8 @@ func test_stats_and_skills_match_the_battle() -> void:
 		check_eq(Array(s.keys()), Array(Party.STATS), "screen order")
 		check_eq(p.battle_unit(db, m).skills, fielded.skills, m.unit_id + " learned skills")
 	var odran := p.battle_unit(db, p.member("odran"))
-	check(not odran.skills.has("sanctuary"), "Lv 60 skill stays hidden at Lv 50")
-	check(odran.skills.has("verdict"), "Lv 40 skill is learned")
+	check(not odran.skills.has("sanctuary"), "Job Lv 10 skill stays hidden at Job Lv 9")
+	check(odran.skills.has("verdict"), "Job Lv 9 skill is learned")
 	check_eq(p.stats(db, p.member("lincs")).atk, BattleUnit.from_data(db, "lincs").base.atk + 4, "job and level, then the sword")
 
 
@@ -209,7 +209,7 @@ func test_job_levels_survive_saves_and_legacy_members_keep_their_unlocks() -> vo
 	v2.erase("gp")
 	v2.erase("qp")
 	v2.members[0].job_level = 3
-	v2.members[1].job_level = 50
+	v2.members[1].job_level = 50  # from before the Job Lv 10 cap
 	v2.members[1].erase("jobs")
 	for version in [3, 2]:
 		v2.version = version
@@ -217,7 +217,7 @@ func test_job_levels_survive_saves_and_legacy_members_keep_their_unlocks() -> vo
 		check(loaded != null, "v%d loads" % version)
 		if loaded != null:
 			check_eq([loaded.gp, loaded.qp], [0, 0])
-			check_eq([loaded.member("practice_chemist").job_level, loaded.member("odran").job_level], [3, 50], "v%d kept one job level" % version)
+			check_eq([loaded.member("practice_chemist").job_level, loaded.member("odran").job_level], [3, Jobs.MAX_LEVEL], "v%d kept one job level, capped" % version)
 			check_eq(loaded.member("practice_chemist").job_levels, {"chemist": 3} as Dictionary[String, int])
 	v2.members[1].erase("job_level")
 	check(Party.from_dict(db, v2) == null, "v2 saves require the job level")
@@ -225,7 +225,7 @@ func test_job_levels_survive_saves_and_legacy_members_keep_their_unlocks() -> vo
 	loaded = Party.from_dict(db, JSON.parse_string(JSON.stringify(v2)))
 	check_eq([loaded.gp, loaded.qp], [0, 0])
 	var knight := loaded.battle_unit(db, loaded.member("odran"))
-	check(knight.job_level == 50 and "verdict" in knight.skills, "v1 members learned skills at character level")
+	check(knight.job_level == Jobs.MAX_LEVEL and "verdict" in knight.skills, "v1 members learned skills at character level, capped at the top Job Lv")
 
 
 func test_legacy_elixirs_load_as_magic_potions_of_the_same_size() -> void:
@@ -335,7 +335,7 @@ func test_starting_stash_and_roster_leave_all_four_squires_in_their_original_gea
 	for id in ["healing_potion", "revive", "magic_potion", "rejuvenation_potion", "anti_poison_potion",
 			"wake_up_potion", "charm_reversal_potion", "remove_slow_potion"]:
 		check_eq(p.owned(id), 99, id)
-	check_eq(p.inventory.size(), 64)
+	check_eq(p.inventory.size(), 65)
 
 
 func test_squire_rules_on_equip_start_and_save() -> void:
@@ -377,7 +377,7 @@ func test_special_sword_can_change_hands_and_general_gear_can_cross_jobs() -> vo
 	check_eq(p.owned("grandfathers_sword"), 0)
 	check(p.equip(db, p.member("rhen"), "armor", "bronze_armor"))
 	check(not p.equip(db, p.member("rhen"), "armor", "glory_armor"))
-	db.get_record("items", "practice_sword").jobs = ["ranger"]
+	db.get_record("items", "practice_sword").jobs = ["archer"]
 	check(not p.equip(db, p.member("lincs"), "weapon", "practice_sword"))
 
 
@@ -393,7 +393,7 @@ func test_glory_requires_every_legendary_piece_on_one_squire() -> void:
 		check_eq(p.owned(id), 1)
 		check(p.equip(db, m, Party.slot_of(db, id), id))
 	check_eq(Party.completed_set(db, m.job, m.equipment()), "lincs_glory")
-	check_eq(Party.completed_set(db, "ranger", m.equipment()), "")
+	check_eq(Party.completed_set(db, "archer", m.equipment()), "")
 	check_eq(Party.from_dict(db, p.to_dict()).member("lys").gear, m.gear)
 	db.get_record("items", "glory_ring").rarity = "epic"
 	check_eq(Party.completed_set(db, m.job, m.equipment()), "")
@@ -421,7 +421,7 @@ func test_job_weapon_rules_come_from_the_job_table() -> void:
 	check(db.validate().is_empty(), "\n".join(db.validate()))
 	squire.weapons.append("sling")
 	check("jobs.squire.weapons: 'sling'" in "\n".join(db.validate()))
-	db.get_record("abilities", "strike").weapon_class = "bow"
+	db.get_record("abilities", "strike").weapon_class = "short_bow"
 	check("only a passive can grant a weapon class" in "\n".join(db.validate()))
 
 
@@ -454,14 +454,19 @@ func test_changing_jobs_returns_gear_the_new_job_cant_use() -> void:
 	var lys := p.member("lys")
 	check(p.equip(db, lys, "head", "glory_helm"))
 	var trial := Party.as_job(db, lys, "chemist")
-	check_eq(Party.gear_off_for(db, lys, "chemist"), [{"slot": "head", "item": "glory_helm", "reason": "Requires Squire."}] as Array[Dictionary])
+	check_eq(Party.gear_off_for(db, lys, "chemist"), [{"slot": "weapon", "item": "practice_sword", "reason": "Chemists can't wield this weapon."},
+		{"slot": "head", "item": "glory_helm", "reason": "Requires Squire."}] as Array[Dictionary])
 	check(lys.job == "squire" and lys.gear.head == "glory_helm", "a preview changes nothing")
 	check(p.change_job(db, lys, "chemist"))
 	check(not lys.gear.has("head") and p.owned("glory_helm") == 1, "the Squire set's helm went back to the stash")
-	check_eq(lys.gear.weapon, "practice_sword", "general gear stays on")
+	check(not lys.gear.has("weapon") and p.owned("practice_sword") == 1, "Chemists shoot guns, so the sword went back too")
+	check_eq(lys.gear.armor, "cloth_tunic", "general gear stays on")
 	check_eq(p.stats(db, lys), p.stats(db, trial), "the preview matched")
+	check(p.equip(db, lys, "weapon", "tinkers_pistol"), "Chemists wield guns")
+	check_eq(p.battle_unit(db, lys).attack, "gun_shot", "the gun gives its own Attack")
 	check(p.equip(db, lys, "shield", "bronze_square_shield"), "Chemists carry shields")
-	check_eq(Party.gear_off_for(db, lys, "squire")[0].reason, "Squires can't wield shields.")
+	check_eq(Party.gear_off_for(db, lys, "squire").map(func(g: Dictionary) -> String: return g.reason),
+		["Squires can't wield this weapon.", "Squires can't wield shields."])
 	check(p.change_job(db, lys, "squire"))
 	check_eq(p.owned("bronze_square_shield"), 1)
 	check(Party.from_dict(db, p.to_dict()) != null, "the party still loads")
@@ -483,7 +488,7 @@ func test_victories_earn_jp_in_the_job_fought_as() -> void:
 	check_eq(lincs.jp_in("squire"), 300)
 	Party.earn_jp(lincs, "chemist", 300)
 	check_eq([lincs.level_in("chemist"), lincs.job, lincs.job_level], [3, "squire", 4], "JP goes to the job fought as")
-	lincs.set_job_level("squire", Party.MAX_LEVEL)
+	lincs.set_job_level("squire", Jobs.MAX_LEVEL)
 	check_eq(Party.earn_jp(lincs, "squire", 10000), 0)
 	check_eq(lincs.jp_in("squire"), 0, "nothing to bank at the top level")
 

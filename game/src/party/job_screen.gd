@@ -244,7 +244,7 @@ func _show_member(focus_job: String = "") -> void:
 	MenuStyle.clear(_bars)
 	var stats := party.stats(db, m)
 	var jp := MenuStyle.bar("JP", m.jp_in(m.job), Jobs.jp_to_next(m.job_level), "JpBar")
-	if m.job_level >= Party.MAX_LEVEL:
+	if m.job_level >= Jobs.MAX_LEVEL:
 		jp = MenuStyle.bar("JP", 1, 1, "JpBar")
 	for row: HBoxContainer in [MenuStyle.bar("HP", stats.hp, stats.hp, "HpBar"), MenuStyle.bar("MP", stats.mp, stats.mp, "MpBar"), jp]:
 		_bars.add_child(row)
@@ -368,7 +368,7 @@ func _show_job(job_id: String) -> void:
 	if tile != null:
 		_pointer.follow(tile, JobRing.point_at())
 	var level := m.level_in(job_id)
-	_plate_level.text = "Job Lv %d%s" % [level, " · Mastered" if level >= Party.MAX_LEVEL else ""]
+	_plate_level.text = "Job Lv %d%s" % [level, " · Mastered" if level >= Jobs.MAX_LEVEL else ""]
 	_plate_job.text = Jobs.job_name(db, job_id)
 	_refresh_stats(m, Party.as_job(db, m, job_id))
 	_fill_detail(m, job_id)
@@ -415,7 +415,7 @@ func _fill_detail(m: Party.Member, job_id: String) -> void:
 
 	var level := m.level_in(job_id)
 	_detail.add_child(MenuStyle.heading("Job level"))
-	if level >= Party.MAX_LEVEL:
+	if level >= Jobs.MAX_LEVEL:
 		_detail.add_child(MenuStyle.label("Job Lv %d · Mastered" % level))
 	else:
 		var jp_row := HBoxContainer.new()

@@ -94,7 +94,7 @@ func test_roster_shows_dressed_units_and_card_follows_the_pointer() -> void:
 func test_party_shows_shared_gp_and_quest_points_on_all_tabs() -> void:
 	var screen := _mount()
 	check_eq([screen._gp.text, screen._qp.text], ["1,250", "3"])
-	screen.party.member("lincs").job_level = Party.MAX_LEVEL
+	screen.party.member("lincs").job_level = Jobs.MAX_LEVEL
 	screen.party.gp = 331279
 	screen.party.qp = 1000001
 	for id in ["inventory", "options", "units"]:
@@ -111,9 +111,9 @@ func test_detail_lists_stats_gear_and_only_learned_abilities() -> void:
 	var screen := _mount(true, ["lincs", "imani", "pip", "lys", "odran"])
 	screen.open_unit(4)
 	var abilities := _texts(screen._abilities)
-	check("Verdict · 14 MP" in abilities, "Lv 40 skill learned")
+	check("Verdict · 14 MP" in abilities, "Job Lv 9 skill learned")
 	check("Bulwark" in abilities and "Shield Bash · 3 MP" in abilities, "shield skills")
-	check(not "Sanctuary" in abilities, "the Lv 60 skill stays hidden until it is learned")
+	check(not "Sanctuary" in abilities, "the Job Lv 10 skill stays hidden until it is learned")
 	var odran := screen.party.member("odran")
 	var stats := screen.party.stats(screen.db, odran)
 	check(str(stats.atk) in _texts(screen._stats) and str(stats.res) in _texts(screen._stats))
@@ -478,7 +478,7 @@ func test_default_screen_uses_opening_party_and_its_stash() -> void:
 	check_eq(screen._tiles.size(), 4)
 	check(not "Odran" in _texts(screen._home) and not "DEV SAMPLE" in _texts(screen._home))
 	check_eq([screen._gp.text, screen._qp.text], ["0", "0"])
-	check("56 gear" in screen._counts.text and "792 supplies" in screen._counts.text)
+	check("57 gear" in screen._counts.text and "792 supplies" in screen._counts.text)
 	var inventory := screen.open_items()
 	inventory.show_filter("items")
 	check_eq(inventory._rows.size(), 8)
@@ -486,7 +486,7 @@ func test_default_screen_uses_opening_party_and_its_stash() -> void:
 	screen.show_tab("units")
 	var equip := screen.open_equip(0)
 	check_eq(_frames(equip._figure), "01-lincs-level-1.tres")
-	check_eq(_rows(equip).size(), 11, "10 spare weapons plus Remove")
+	check_eq(_rows(equip).size(), 12, "11 spare weapons plus Remove")
 	_row(equip, "glory_long_sword").grab_focus()
 	check("Lincs' Un-obtainable Glory" in _texts(equip._info) and "0/8 worn" in _texts(equip._info))
 	check_eq(equip._look.text, "Squire gear")

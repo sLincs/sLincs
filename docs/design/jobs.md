@@ -18,7 +18,9 @@ Everyone starts as a Squire. A job's `requirements` in `jobs.json` list the job 
 | Wizard | Squire Lv 3, Chemist Lv 3 |
 | Knight | Squire Lv 5, Chemist Lv 5 |
 | White Knight | Priest Lv 6, Knight Lv 6, Chemist Lv 5, Squire Lv 5 |
-| Fletcher | Squire Lv 2 |
+| Fletcher | Chemist Lv 3 |
+| Archer | Fletcher Lv 8 |
+| Ranger | Knight Lv 7, Archer Lv 10 |
 | Shade | Squire Lv 3, Fletcher Lv 2 |
 | Brawler | Squire Lv 4, Priest Lv 2 |
 | Herbalist | Chemist Lv 4, Priest Lv 3 |
@@ -29,11 +31,24 @@ Everyone starts as a Squire. A job's `requirements` in `jobs.json` list the job 
 | Starseer | Priest Lv 5, Wizard Lv 3 |
 | Bladedancer | Shade Lv 4, Brawler Lv 3 |
 
-The ten jobs from Fletcher down are first drafts: each has its own abilities (learned at Job Lv 1, then about Lv 3 to 5 and Lv 6 to 8), weapon classes and stats. They use only what battles support today (single-target attacks, spells, heals, revives and guards), so none has area attacks or status effects yet. None has art yet either.
+## Archery
+
+Archery runs in four tiers. Each tier's weapon gives its Attack (an item's `attack`), so range comes from what the unit holds:
+
+- **Chemist** (tier 1, starting job): guns only. Gun Shot hits up to 5 tiles away (Tinker's Pistol; one is in the opening stash).
+- **Fletcher** (tier 2, Chemist Lv 3): short bows only. Quick Shot reaches 4 tiles (Ash Bow).
+- **Archer** (tier 3, Fletcher Lv 8): short and long bows, no shield. A long bow's Aimed Shot reaches 6 tiles but not an adjacent foe (Yew Long Bow).
+- **Ranger** (tier 4, Knight Lv 7 and Archer Lv 10): short bows, long bows, or a crossbow with a shield (Bolt Shot, 5 tiles; Iron Crossbow). Learns Item (Job Lv 3) and Throw Item (Job Lv 6) like a Chemist: the support archer.
+
+Abilities, stats, strengths and weaknesses are placeholders to tune. Guns, crossbows and long bows still draw as stand-ins in battle.
+
+## Draft jobs
+
+The jobs from Fletcher down are first drafts: each has its own abilities (learned at Job Lv 1, then about Lv 3 to 5 and Lv 6 to 8), weapon classes and stats. They use only what battles support today (single-target attacks, spells, heals, revives and guards), so none has area attacks or status effects yet. None has art yet either.
 
 When more than ten jobs stand on the dais (dev view), only the chosen one shows its name; the plate and details always name it.
 
-More high-level jobs are still to come. Add each one to `jobs.json` with `assignable: true` and its `requirements`. Validation refuses unknown jobs, a job requiring itself or looping back to itself, requirements on jobs outside the tree, and levels outside 2 to 99 (Lv 1 is always met).
+More high-level jobs are still to come. Add each one to `jobs.json` with `assignable: true` and its `requirements`. Validation refuses unknown jobs, a job requiring itself or looping back to itself, requirements on jobs outside the tree, and levels outside 2 to 10 (Lv 1 is always met).
 
 ## What players see
 
@@ -45,7 +60,7 @@ Each member sees each job in one of three states:
 
 So a new Squire sees only Squire, Chemist and Priest. Squire Lv 3 shows the Wizard greyed out; Chemist Lv 3 unlocks it. White Knight appears greyed out once three of its four jobs are high enough. The rule counts jobs, not order: Chemist Lv 3 first would also show the Wizard greyed out. A job with a single requirement stays hidden until it unlocks.
 
-Unlocks are per member. Every job starts at Job Lv 1, and each job keeps its own level and JP when the member moves on.
+Unlocks are per member. Every job starts at Job Lv 1 and stops at Job Lv 10 for now (`Jobs.MAX_LEVEL`; character levels still run to 99). Each job keeps its own level and JP when the member moves on. Saves from before the cap load with higher job levels lowered to 10, and ability `unlock_level`s must fit in 1 to 10.
 
 ## Developer view
 

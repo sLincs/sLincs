@@ -18,9 +18,8 @@ func test_chemist_commands_follow_job_level() -> void:
 	var ally := place(st, "pip", Vector2i.RIGHT)
 	st.inventory = {"healing_potion": 1}
 	for job in st.db.table("jobs"):
-		if job != "chemist":
-			var skills := BattleUnit.learned_skills(st.db, job, 99)
-			check(not "item" in skills and not "throw" in skills, job)
+		var skills := BattleUnit.learned_skills(st.db, job, Jobs.MAX_LEVEL)
+		check_eq("item" in skills and "throw" in skills, job in ["chemist", "ranger"], job)
 	for level in [1, 2, 3, 5, 6, 7]:
 		var rec := {"job": "chemist", "team": "player", "level": 50, "job_level": level}
 		var u := BattleUnit.from_record(st.db, rec, "chemist")
@@ -204,9 +203,9 @@ func test_a_thrown_weapon_hits_as_if_wielded_and_is_used_up() -> void:
 	gob.max_hp = 999
 	gob.hp = 999
 	st.inventory = {"hatchet": 1, "iron_blade": 1}
-	check_eq(st.thrown_offense(chemist, st.db.get_record("items", "hatchet")), chemist.atk - 4 + 6, "the hatchet's ATK replaces the iron blade's")
+	check_eq(st.thrown_offense(chemist, st.db.get_record("items", "hatchet")), chemist.atk - 3 + 6, "the hatchet's ATK replaces the pistol's")
 	var f: Dictionary = st.forecast_item(chemist, gob.cell, "hatchet", "throw")[0].forecast
-	var expected := Combat.compute_on_map(st.map, chemist, gob, {"kind": "physical", "power": 1.0, "offense": chemist.atk + 2})
+	var expected := Combat.compute_on_map(st.map, chemist, gob, {"kind": "physical", "power": 1.0, "offense": chemist.atk + 3})
 	check_eq([f.kind, f["min"], f.miss, f.dodge, f.block], ["physical", expected, 5, 10, 10], "physical, with the Throw Item skill's chances")
 	st.rules = [{"hit": 100}]
 	var out := st.use_item(chemist, gob.cell, "hatchet", "throw")

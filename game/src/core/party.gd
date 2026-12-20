@@ -57,9 +57,9 @@ class Member:
 	func jp_in(job_id: String) -> int:
 		return jp.get(job_id, 0)
 
-	## Sets a job's level (1 to MAX_LEVEL) and clears its banked JP. For dev tools and story grants.
+	## Sets a job's level (1 to Jobs.MAX_LEVEL) and clears its banked JP. For dev tools and story grants.
 	func set_job_level(job_id: String, value: int) -> void:
-		job_levels[job_id] = clampi(value, 1, Party.MAX_LEVEL)
+		job_levels[job_id] = clampi(value, 1, Jobs.MAX_LEVEL)
 		jp.erase(job_id)
 
 	## Worn item ids in slot order, the way battles and CharacterArt read them.
@@ -150,7 +150,7 @@ func join(db: GameData, unit_id: String) -> Member:
 	m.unit_id = unit_id
 	m.job = str(rec.get("job", ""))
 	m.level = clampi(int(rec.get("level", 1)), 1, MAX_LEVEL)
-	m.job_level = clampi(int(rec.get("job_level", m.level)), 1, MAX_LEVEL)
+	m.job_level = clampi(int(rec.get("job_level", m.level)), 1, Jobs.MAX_LEVEL)
 	for item_id: Variant in rec.get("equipment", []):
 		var slot := slot_of(db, str(item_id))
 		if slot in GEAR_SLOTS and not m.gear.has(slot):
@@ -303,7 +303,7 @@ static func completed_set(db: GameData, job: String, worn: PackedStringArray) ->
 		var complete := true
 		for item_id in gear_set.pieces:
 			if not item_id in worn or db.get_record("items", item_id).get("rarity") != "legendary" \
-					or _wear_problem(db, item_id, job, MAX_LEVEL, MAX_LEVEL) != "":
+					or _wear_problem(db, item_id, job, MAX_LEVEL, Jobs.MAX_LEVEL) != "":
 				complete = false
 				break
 		if complete:
@@ -495,12 +495,12 @@ static func earn_jp(m: Member, job_id: String, amount: int) -> int:
 	var level := m.level_in(job_id)
 	var banked := m.jp_in(job_id) + maxi(0, amount)
 	var gained := 0
-	while level < MAX_LEVEL and banked >= Jobs.jp_to_next(level):
+	while level < Jobs.MAX_LEVEL and banked >= Jobs.jp_to_next(level):
 		banked -= Jobs.jp_to_next(level)
 		level += 1
 		gained += 1
 	m.job_levels[job_id] = level
-	m.jp[job_id] = banked if level < MAX_LEVEL else 0
+	m.jp[job_id] = banked if level < Jobs.MAX_LEVEL else 0
 	return gained
 
 
@@ -559,10 +559,10 @@ static func from_dict(db: GameData, data: Variant) -> Party:
 		if int(data.version) >= 4:
 			m.job_level = 1
 			for job_id: Variant in e.jobs:
-				m.job_levels[str(job_id)] = int(e.jobs[job_id].level)
+				m.job_levels[str(job_id)] = mini(int(e.jobs[job_id].level), Jobs.MAX_LEVEL)
 				m.jp[str(job_id)] = int(e.jobs[job_id].jp)
 		else:
-			m.job_level = int(e.get("job_level", m.level))
+			m.job_level = mini(int(e.get("job_level", m.level)), Jobs.MAX_LEVEL)
 		for slot in GEAR_SLOTS:
 			if e.gear.has(slot):
 				m.gear[slot] = str(e.gear[slot])

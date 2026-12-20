@@ -15,17 +15,19 @@ extends RefCounted
 ## every job anyway (JobScreen.dev_view); these rules decide what players see.
 ##
 ## Members earn JP in the job they fought as, once per victory. Every job starts at Job Lv 1 and
-## levels run to Party.MAX_LEVEL. The JP numbers are placeholders.
+## levels run to MAX_LEVEL (character levels run higher, to Party.MAX_LEVEL). The JP numbers
+## are placeholders.
 
 enum State { HIDDEN, LOCKED, UNLOCKED }
 
+const MAX_LEVEL := 10  # top Job Lv for now
 const JP_PER_VICTORY := 100  # each surviving party member, in the job they fought as
 const JP_PER_LEVEL := 100  # Job Lv n to n + 1 takes n × this JP: 100, 200, 300...
 
 
 ## JP that takes a job from `level` to the next. 0 at the top level.
 static func jp_to_next(level: int) -> int:
-	return 0 if level >= Party.MAX_LEVEL else JP_PER_LEVEL * maxi(1, level)
+	return 0 if level >= MAX_LEVEL else JP_PER_LEVEL * maxi(1, level)
 
 
 static func is_assignable(db: GameData, job_id: String) -> bool:
@@ -148,8 +150,8 @@ static func problems(db: GameData) -> PackedStringArray:
 				errors.append("%s: %s isn't assignable, so nobody can level it" % [where, req])
 			elif _requires(db, str(req), id, {}):
 				errors.append("%s: %s leads back to %s" % [where, req, id])
-			if not (level is int or level is float) or level != floorf(level) or level < 2 or level > Party.MAX_LEVEL:
-				errors.append("%s.%s: expected a whole Job Lv from 2 to %d" % [where, req, Party.MAX_LEVEL])
+			if not (level is int or level is float) or level != floorf(level) or level < 2 or level > MAX_LEVEL:
+				errors.append("%s.%s: expected a whole Job Lv from 2 to %d" % [where, req, MAX_LEVEL])
 	if not db.table("jobs").is_empty() and not has_start:
 		errors.append("jobs: no starting job (assignable, without requirements)")
 	return errors
