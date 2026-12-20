@@ -26,6 +26,7 @@ const SCHEMA := {
 	"jobs": {
 		"name": "", "description": "",
 		"hp": 30, "mp": 10, "atk": 5, "def": 5, "mag": 5, "res": 5, "spd": 6,
+		"acc": 0, "eva": 0,  # accuracy and evade, flat percentage points (see Combat.dodge_chance)
 		"move": 4, "jump": 2, "move_pattern": "free", "attack": "strike", "abilities": [],
 		"weapons": [], "shields": true,  # weapon classes the job wields (empty: any); shield use
 		"armor": "heavy",  # heaviest items.armor_class the job wears: light, medium or heavy
@@ -48,7 +49,7 @@ const SCHEMA := {
 	},
 	"items": {
 		"name": "", "description": "", "slot": "weapon", "rarity": "common", "level": 1,
-		"atk": 0, "def": 0, "mag": 0, "res": 0, "spd": 0, "price": 0, "ability": "",
+		"atk": 0, "def": 0, "mag": 0, "res": 0, "spd": 0, "acc": 0, "eva": 0, "price": 0, "ability": "",
 		"restore_hp": 0, "restore_mp": 0,  # fixed amounts for healing and reviving items
 		"weapon_class": "", "jobs": [],
 		"armor_class": "",  # light, medium or heavy, against jobs.armor; "" fits every job

@@ -206,7 +206,7 @@ func test_a_thrown_weapon_hits_as_if_wielded_and_is_used_up() -> void:
 	check_eq(st.thrown_offense(chemist, st.db.get_record("items", "hatchet")), chemist.atk - 3 + 6, "the hatchet's ATK replaces the pistol's")
 	var f: Dictionary = st.forecast_item(chemist, gob.cell, "hatchet", "throw")[0].forecast
 	var expected := Combat.compute_on_map(st.map, chemist, gob, {"kind": "physical", "power": 1.0, "offense": chemist.atk + 3})
-	check_eq([f.kind, f["min"], f.miss, f.dodge, f.block], ["physical", expected, 5, 10, 10], "physical, with the Throw Item skill's chances")
+	check_eq([f.kind, f["min"], f.miss, f.dodge, f.block], ["physical", expected, 5, 10 - chemist.acc, 10], "physical, with the Throw Item skill's chances (the Chemist's ACC trims the dodge)")
 	st.rules = [{"hit": 100}]
 	var out := st.use_item(chemist, gob.cell, "hatchet", "throw")
 	check(out.valid and out.results.size() == 1 and out.results[0].change < 0, "the hatchet hits")

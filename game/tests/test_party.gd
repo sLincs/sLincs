@@ -116,7 +116,7 @@ func test_compare_shows_before_and_after_without_changing_gear() -> void:
 	var p := _party({"chain_coat": 1})
 	var imani := p.member("imani")
 	var coat := p.compare(db, imani, "armor", "chain_coat")
-	check_eq(coat.change, {"hp": 0, "mp": 0, "atk": 0, "def": 3, "mag": 0, "res": 0, "spd": -1, "move": 0, "jump": 0}, "DEF 4 and SPD -1 replace DEF 1")
+	check_eq(coat.change, {"hp": 0, "mp": 0, "atk": 0, "def": 3, "mag": 0, "res": 0, "spd": -1, "acc": 0, "eva": 0, "move": 0, "jump": 0}, "DEF 4 and SPD -1 replace DEF 1")
 	check_eq(int(coat.after.def), int(coat.before.def) + 3)
 	check_eq(p.compare(db, imani, "weapon", "").change.atk, -2, "taking off the Practice Sword")
 	check_eq(imani.gear.armor, "cloth_tunic", "a comparison changes nothing")

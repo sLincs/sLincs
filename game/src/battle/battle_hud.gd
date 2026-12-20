@@ -366,7 +366,7 @@ func set_actor(u: BattleUnit, db: GameData, submerged: bool = false) -> void:
 			remaining = "Cannot be revived"
 		lines.append("[color=#ff7766]Knocked out · %s[/color]" % remaining)
 	lines.append("HP %d/%d    MP %d/%d" % [u.hp, u.max_hp, u.mp, u.max_mp])
-	lines.append("ATK %d  DEF %d  MAG %d  RES %d  SPD %d" % [u.atk, u.def, u.mag, u.res, u.spd])
+	lines.append("ATK %d  DEF %d  MAG %d  RES %d  SPD %d  ACC %d  EVA %d" % [u.atk, u.def, u.mag, u.res, u.spd, u.acc, u.eva])
 	lines.append("Move %d%s   Jump %d" % [u.move, " (straight lines)" if u.move_pattern == "line" else "", u.jump])
 	lines.append("Facing  Map %s" % str(BattleMap.FACINGS.find_key(u.facing)).capitalize())
 	if u.guarding:

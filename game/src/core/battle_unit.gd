@@ -6,7 +6,8 @@ extends RefCounted
 const GROWTH_PER_LEVEL := 0.08  # base stats grow 8% per level above 1
 const SPD_GROWTH_PER_LEVEL := 0.02  # speed grows slower, so high levels don't take every turn
 const KO_TURNS := 5  # countdown shown when knocked out; it ticks after each of the unit's turns
-const STATS: PackedStringArray = ["atk", "def", "mag", "res", "spd"]
+const STATS: PackedStringArray = ["atk", "def", "mag", "res", "spd", "acc", "eva"]
+const FLAT_STATS: PackedStringArray = ["acc", "eva"]  # percentage points: no growth with level
 
 enum State { ACTIVE, KO, PERISHED, FLED }
 
@@ -26,6 +27,8 @@ var def := 0
 var mag := 0
 var res := 0
 var spd := 1
+var acc := 0  # accuracy: cancels a target's evade, point for point (Combat.dodge_chance)
+var eva := 0  # evade: adds to the dodge chance of attacks that can be dodged
 var move := 3
 var jump := 1
 var move_pattern := "free"  # "free": any path; "line": straight north, south, east or west
@@ -92,7 +95,10 @@ static func from_record(db: GameData, rec: Dictionary, unit_id: String, instance
 	u.max_mp = maxi(0, roundi(float(job_rec.get("mp", 0)) * mult))
 	for s in STATS:
 		var m := 1.0 + SPD_GROWTH_PER_LEVEL * (u.level - 1) if s == "spd" else mult
-		u.base[s] = roundi(float(job_rec.get(s, 1)) * m)
+		if s in FLAT_STATS:
+			u.base[s] = int(job_rec.get(s, 0))
+		else:
+			u.base[s] = roundi(float(job_rec.get(s, 1)) * m)
 	u.move = int(job_rec.get("move", 3))
 	u.jump = int(job_rec.get("jump", 1))
 	u.move_pattern = str(job_rec.get("move_pattern", "free"))

@@ -30,8 +30,8 @@ const MAX_LEVEL := 99
 ## Gear slots in screen order. Potions and throwing items live only in the stash. Screens show
 ## the slots by Items.slot_name (armor is Chest, hands Gloves, feet Boots, amulet Necklace).
 const GEAR_SLOTS: PackedStringArray = ["weapon", "shield", "head", "armor", "hands", "legs", "feet", "amulet", "ring", "belt"]
-## Derived numbers, in screen order. Gear changes only BattleUnit.STATS (atk to spd).
-const STATS: PackedStringArray = ["hp", "mp", "atk", "def", "mag", "res", "spd", "move", "jump"]
+## Derived numbers, in screen order. Gear changes only BattleUnit.STATS (atk to eva).
+const STATS: PackedStringArray = ["hp", "mp", "atk", "def", "mag", "res", "spd", "acc", "eva", "move", "jump"]
 
 
 ## One member's state between battles.

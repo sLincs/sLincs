@@ -11,6 +11,7 @@ const FACING_MULT := {"front": 1.0, "side": 1.25, "back": 1.5}
 const DEFENSE_MULT := {"front": 1.0, "side": 0.75, "back": 0.5}
 const OFFENSE_SCALE := 2.0
 const HEAL_SCALE := 1.5
+const MAX_DODGE := 80  # no attack is dodged more often than this
 const PROTECT_MULT := 2.0 / 3.0  # Protect (physical) and Shell (magical) damage
 const PATH_CLEARANCE := 2  # height steps a throw clears above the straight line between tile tops
 
@@ -110,6 +111,17 @@ static func change_hp(defender: BattleUnit, amount: int, heal: bool) -> int:
 	return defender.hp - before
 
 
+## Percent chance target dodges ability from attacker on that side. Only attacks that can be
+## dodged (a `dodge` above 0) qualify: the ability's dodge plus target's EVA minus attacker's ACC,
+## then cut for side and back attacks, capped at MAX_DODGE. Spells and heals with 0 stay at 0.
+static func dodge_chance(attacker: BattleUnit, target: BattleUnit, ability: Dictionary, side: String = "front") -> int:
+	var base := int(ability.get("dodge", 0))
+	if base <= 0:
+		return 0
+	var chance := maxi(0, base + target.eva - attacker.acc)
+	return mini(MAX_DODGE, roundi(chance * float(DEFENSE_MULT[side])))
+
+
 ## What an ability will do to a target, before any dice: the numbers the HUD shows and the AI scores.
 ## rules: scripted damage rules from a battle file; the first matching rule wins. A rule can set
 ## "hit" (0-100), "pct" ([min, max] damage as % of the target's max HP), "crit" (chance 0-100),
@@ -126,7 +138,9 @@ static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, a
 	# One mutually exclusive percentage per outcome. The remainder is a successful hit.
 	for outcome in GameData.FAILED_OUTCOMES:
 		var chance := int(ability.get(outcome, 0))
-		if outcome == "dodge" or outcome == "block":
+		if outcome == "dodge":
+			chance = dodge_chance(attacker, target, ability, side)
+		elif outcome == "block":
 			chance = roundi(chance * float(DEFENSE_MULT[side]))
 		f[outcome] = clampi(chance, 0, f.hit)
 		f.hit -= f[outcome]

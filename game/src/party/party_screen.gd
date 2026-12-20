@@ -764,7 +764,7 @@ func _show(m: Party.Member) -> void:
 	_bars.add_child(MenuStyle.bar("MP", u.mp, u.max_mp, "MpBar"))
 
 	MenuStyle.clear(_stats)
-	for stat in ["atk", "mag", "def", "res", "spd", "move", "jump"]:
+	for stat in ["atk", "mag", "def", "res", "spd", "acc", "eva", "move", "jump"]:
 		_stats.add_child(MenuStyle.label(stat.to_upper() if stat.length() == 3 else stat.capitalize(), "Small"))
 		var value := MenuStyle.label(str(u.get(stat)))
 		value.custom_minimum_size.x = 34

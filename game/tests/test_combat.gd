@@ -175,3 +175,44 @@ func test_hit_and_four_failure_outcomes_share_one_seeded_roll() -> void:
 			check(result.amount == 0 and not result.crit)
 		seen[result.outcome] = true
 	check_eq(seen.size(), 5)
+
+
+func test_evade_and_accuracy_set_the_dodge_chance() -> void:
+	var a := make_unit()
+	var d := make_unit()
+	var slash := {"kind": "physical", "miss": 5, "dodge": 10, "block": 10}
+	check_eq(Combat.dodge_chance(a, d, slash), 10, "no ACC or EVA: the ability's own dodge")
+	d.eva = 15
+	check_eq(Combat.dodge_chance(a, d, slash), 25, "EVA adds")
+	a.acc = 10
+	check_eq(Combat.dodge_chance(a, d, slash), 15, "ACC cancels EVA point for point")
+	a.acc = 40
+	check_eq(Combat.dodge_chance(a, d, slash), 0, "never below zero")
+	a.acc = 0
+	d.eva = 15
+	check_eq(Combat.dodge_chance(a, d, slash, "side"), roundi(25 * 0.75))
+	check_eq(Combat.dodge_chance(a, d, slash, "back"), roundi(25 * 0.5), "harder to dodge from behind")
+	d.eva = 200
+	check_eq(Combat.dodge_chance(a, d, slash), Combat.MAX_DODGE)
+	check_eq(Combat.dodge_chance(a, d, {"kind": "magical", "dodge": 0}), 0, "spells that can't be dodged stay that way")
+	d.eva = 15
+	var m := make_map(["00"])
+	a.cell = Vector2i(0, 0)
+	d.cell = Vector2i(1, 0)
+	d.facing = Vector2i.LEFT
+	var f := Combat.forecast(m, a, d, slash)
+	check_eq([f.miss, f.dodge, f.block, f.hit], [5, 25, 10, 60], "the forecast's hit chance")
+
+
+func test_accuracy_and_evade_come_from_job_and_gear_without_level_growth() -> void:
+	var db := GameData.load_all()
+	var rec := {"job": "samurai", "level": 1, "equipment": []}
+	var low := BattleUnit.from_record(db, rec, "x")
+	rec.level = 50
+	var high := BattleUnit.from_record(db, rec, "x")
+	check_eq([low.acc, low.eva], [5, 20], "the Samurai is hard to hit")
+	check_eq([high.acc, high.eva], [low.acc, low.eva], "flat at every level")
+	check(high.atk > low.atk, "unlike ATK")
+	rec.equipment = ["swift_boots"]
+	check_eq(BattleUnit.from_record(db, rec, "x").eva, 25, "gear adds EVA")
+	check_eq(BattleUnit.from_record(db, {"job": "gunslinger"}, "x").acc, 15, "the Gunslinger is the surest shot")
