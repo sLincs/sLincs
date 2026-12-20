@@ -41,6 +41,9 @@ const SCHEMA := {
 		"command": "",  # a passive that unlocks a battle command once learned: item or throw
 		"dual_wield": false,  # a passive that lets the off hand (shield slot) hold a one-handed weapon
 		"clear_path": false,  # trees, rocks and high ground between user and target block it
+		"area": 0,  # tiles around the target it also reaches (Manhattan distance), like items.area
+		"life_steal": 0,  # percent of the damage dealt that heals the user
+		"needs_free_hand": false,  # unusable with both hands full: two-handed weapon, shield or second weapon
 	},
 	"items": {
 		"name": "", "description": "", "slot": "weapon", "rarity": "common", "level": 1,
@@ -103,7 +106,7 @@ const ENUMS := {
 	"terrain": {"prop": ["", "tree"]},  # model drawn on top of the tile
 	"jobs": {"move_pattern": ["free", "line"], "weapons": WEAPON_CLASSES, "armor": ARMOR_CLASSES},
 	"abilities": {
-		"kind": ["physical", "magical", "heal", "revive", "guard", "passive"],
+		"kind": ["physical", "magical", "heal", "revive", "guard", "steal", "passive"],
 		"target": ["enemy", "ally"],
 		"menu": ["skill", "shield", "passive"],
 		"weapon_class": WEAPON_CLASS_OR_NONE,

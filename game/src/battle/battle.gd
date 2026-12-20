@@ -825,11 +825,17 @@ func _use_ability(u: BattleUnit, target: BattleUnit, ability_id: String) -> bool
 	_refresh_unit(u)
 	hud.show_message("%s: %s → %s" % [u.display_name, label, target.display_name])
 	await _lunge(u, target, out.kind == "physical")
-	_show_outcome(target, out)
+	for result: Dictionary in out.results:
+		_show_outcome(result.unit, result)
+	if int(out.drain) > 0:
+		_float_text(u, "+%d HP" % out.drain, Color(0.4, 1.0, 0.5))
+		_refresh_unit(u)
+	if str(out.stole) != "":
+		hud.show_message("%s stole %s!" % [u.display_name, db.get_record("items", out.stole).get("name", out.stole)])
 	hud.set_actor(actor, db, state.is_submerged(actor.cell))
 	hud.set_timeline(state.timeline())
 	await _pause(0.7)
-	await _after_knockouts(u, [out])
+	await _after_knockouts(u, out.results)
 	return true
 
 
@@ -883,6 +889,9 @@ func _show_outcome(target: BattleUnit, out: Dictionary) -> void:
 			color = Color(0.5, 1.0, 0.7)
 		"guard":
 			text = "Shield up"
+			color = GOLD
+		"steal":
+			text = "Stolen!"
 			color = GOLD
 		"heal":
 			if out.amount > 0:
@@ -1322,6 +1331,11 @@ func _point_at(c: Variant, from_mouse: bool = false) -> void:
 		hud.show_item_forecast(actor, "%s %s" % [verb, db.get_record("items", target_item).get("name", target_item)], entries)
 	elif phase == Phase.TARGET:
 		var ab := state.ability(target_ability)
+		if u != null and state.can_target(actor, u, ab) and int(ab.get("area", 0)) > 0:
+			for cell in state.area_cells(c, int(ab.area)):
+				var mark := _make_mark(AREA_COLOR)
+				mark.position = MapBuilder.cell_to_world(map, cell) + Vector3.UP * 0.04
+				area_root.add_child(mark)
 		if u != null and state.can_target(actor, u, ab):
 			hud.show_forecast(actor, u, str(ab.get("name", target_ability)), state.forecast(actor, u, target_ability))
 		else:

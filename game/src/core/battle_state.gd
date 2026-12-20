@@ -305,14 +305,55 @@ func can_target(u: BattleUnit, target: BattleUnit, ab: Dictionary, from: Vector2
 		return false
 	if not in_reach(origin, target.cell, ab):
 		return false
-	match Combat.effect_kind(target, ab):
+	return affects(u, target, ab)
+
+
+## Whether ab would act on t, wherever t stands: the targeting rules of can_target() without the
+## reach. An area ability touches every unit in its area that this allows. Steal needs a foe
+## wearing something.
+func affects(u: BattleUnit, t: BattleUnit, ab: Dictionary) -> bool:
+	match Combat.effect_kind(t, ab):
 		"harm":
-			return target.is_alive()
+			return t.is_alive()
 		"revive":
-			return target.is_down() and not u.is_enemy_of(target)
+			return t.is_down() and not u.is_enemy_of(t)
 		"guard", "heal":
-			return target.is_alive() and not u.is_enemy_of(target)
-	return target.is_alive() and target != u
+			return t.is_alive() and not u.is_enemy_of(t)
+		"steal":
+			return t.is_alive() and u.is_enemy_of(t) and not t.equipment.is_empty()
+	return t.is_alive() and t != u
+
+
+## Tiles within radius of center (Manhattan distance), center first, then ring by ring.
+func area_cells(center: Vector2i, radius: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = [center]
+	for dist in range(1, radius + 1):
+		for c in map.cells():
+			if Pathfinder.distance(c, center) == dist:
+				out.append(c)
+	return out
+
+
+## Everyone an ability aimed at target would touch: target first, then the others in its `area`
+## that affects() allows, ring by ring. Attacks hit allies in the area too (friendly fire), never
+## the user.
+func ability_targets(u: BattleUnit, target: BattleUnit, ab: Dictionary) -> Array[BattleUnit]:
+	var out: Array[BattleUnit] = [target]
+	for c in area_cells(target.cell, int(ab.get("area", 0))).slice(1):
+		var t := unit_at(c)
+		if t != null and t != u and affects(u, t, ab):
+			out.append(t)
+	return out
+
+
+## Why u can't use ability_id right now, or "": MP, and a free hand for skills that need one.
+func ability_problem(u: BattleUnit, ability_id: String) -> String:
+	var ab := ability(ability_id)
+	if u.mp < int(ab.get("mp_cost", 0)):
+		return "Not enough MP."
+	if ab.get("needs_free_hand", false) and u.hands_full(db):
+		return "Needs a free hand."
+	return ""
 
 
 func forecast(u: BattleUnit, target: BattleUnit, ability_id: String) -> Dictionary:
@@ -394,9 +435,10 @@ func options_for(u: BattleUnit, menu: String) -> Array[Dictionary]:
 	for ability_id in u.menu_abilities(db, menu):
 		var ab := ability(ability_id)
 		var cost := int(ab.get("mp_cost", 0))
+		var problem := ability_problem(u, ability_id)
 		out.append({
 			"id": ability_id, "label": str(ab.get("name", ability_id)) + (" (%d MP)" % cost if cost > 0 else ""),
-			"enabled": u.mp >= cost, "reason": "" if u.mp >= cost else "Not enough MP.",
+			"enabled": problem == "", "reason": problem,
 			"ability": ability_id, "description": str(ab.get("description", "")),
 		})
 	return out
@@ -529,19 +571,54 @@ func _take_item(item_id: String) -> void:
 		inventory.erase(item_id)
 
 
-## Invalid attempts consume nothing. A legal attempt spends the MP even if it fails.
+## Invalid attempts consume nothing. A legal attempt spends the MP even if it fails. Returns the
+## target's _resolve() result plus "results" (one per unit touched, target first: see
+## ability_targets), "drain" (HP life steal gave back to u) and "stole" (the item a steal took).
 func perform(u: BattleUnit, target: BattleUnit, ability_id: String) -> Dictionary:
 	var ab := ability(ability_id)
-	var invalid := {"valid": false, "outcome": "invalid", "hit": false, "change": 0, "ko": false}
+	var invalid := {"valid": false, "outcome": "invalid", "hit": false, "change": 0, "ko": false, "results": []}
 	if ab.is_empty() or not can_target(u, target, ab):
 		return invalid
-	if not u.abilities.has(ability_id) or u.mp < int(ab.get("mp_cost", 0)):
+	if not u.abilities.has(ability_id) or ability_problem(u, ability_id) != "":
 		return invalid
 	if target.cell != u.cell:
 		u.facing = axis_toward(Vector2(target.cell - u.cell))
-	var f := Combat.forecast(map, u, target, ab, rules)
+	var forecasts: Array[Dictionary] = []
+	for t in ability_targets(u, target, ab):
+		forecasts.append({"unit": t, "forecast": Combat.forecast(map, u, t, ab, rules)})
 	u.mp = maxi(0, u.mp - int(ab.get("mp_cost", 0)))
-	return _resolve(target, f)
+	var results: Array[Dictionary] = []
+	var dealt := 0
+	for e in forecasts:
+		var res := _resolve(e.unit, e.forecast)
+		results.append(res)
+		if str(res.kind) in ["physical", "magical", "harm"]:
+			dealt -= int(res.change)
+	var out: Dictionary = results[0].duplicate()
+	out["results"] = results
+	out["drain"] = 0
+	out["stole"] = ""
+	var steal_pct := int(ab.get("life_steal", 0))
+	if steal_pct > 0 and dealt > 0 and u.is_alive():
+		out.drain = Combat.change_hp(u, floori(dealt * steal_pct / 100.0), true)
+	if str(out.kind) == "steal" and out.hit:
+		out.stole = _steal_from(target, u)
+	return out
+
+
+## A successful steal: one item target wears, picked with the battle's RNG. A player's thief puts
+## it in the party stash; anyone else carries it off as if the story stole it (steal()).
+func _steal_from(target: BattleUnit, by: BattleUnit) -> String:
+	if target.equipment.is_empty():
+		return ""
+	var item_id := target.equipment[rng.randi_range(0, target.equipment.size() - 1)]
+	if by.team != "player":
+		steal(item_id, target, by)
+		return item_id
+	target.equipment.remove_at(target.equipment.find(item_id))
+	target.refresh_stats(db)
+	_add_item(item_id)
+	return item_id
 
 
 ## Rolls a forecast against target and applies it: {"valid", "unit", "outcome", "kind", "hit",
@@ -569,6 +646,8 @@ func _resolve(target: BattleUnit, f: Dictionary) -> Dictionary:
 		"guard":
 			target.guarding = true
 			out.guard = true
+		"steal":
+			pass  # perform() takes the item: it knows the thief
 		_:
 			out.change = Combat.change_hp(target, r.amount, f.kind == "heal")
 			if f.kind != "heal" and target.hp <= 0 and target.state == BattleUnit.State.ACTIVE:
@@ -591,13 +670,7 @@ func item_cells(u: BattleUnit, command: String) -> Array[Vector2i]:
 ## Tiles an item covers aimed at center: the center, then every tile within its `area` (Manhattan
 ## distance). A potion's area of 1 adds the tiles north, south, east and west of the target.
 func item_area(center: Vector2i, item_id: String) -> Array[Vector2i]:
-	var radius := int(db.get_record("items", item_id).get("area", 0))
-	var out: Array[Vector2i] = [center]
-	for dist in range(1, radius + 1):
-		for c in map.cells():
-			if Pathfinder.distance(c, center) == dist:
-				out.append(c)
-	return out
+	return area_cells(center, int(db.get_record("items", item_id).get("area", 0)))
 
 
 ## The ability an item acts with, at no MP cost. A potion or flask uses its own `ability`. A

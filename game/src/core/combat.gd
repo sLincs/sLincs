@@ -136,7 +136,7 @@ static func forecast(map: BattleMap, attacker: BattleUnit, target: BattleUnit, a
 				f.note = "Healing and revival damage the undead."
 			else:
 				f.restore_mp = int(ability.get("restore_mp", 0))
-		"guard":
+		"guard", "steal":
 			pass
 		_:
 			f["min"] = compute_on_map(map, attacker, target, ability)

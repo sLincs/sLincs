@@ -15,6 +15,7 @@ const GUARD_NEAR := 5  # raise a shield after moving if a foe stands this close
 const UNREACHABLE := 10000  # walk distance for cells with no path to a foe
 const HELD_REVIVE_AT := 1  # a held-back unit revives only allies whose countdown shows this or less
 const RESCUE_AT := 1  # with nothing in reach, walk to a fallen ally whose countdown shows this or less
+const FRIENDLY_FIRE_WEIGHT := 1.5  # an area attack that also hits allies counts their damage this much against it
 const POINTLESS := 0.05  # an attack under this share of the target's max HP, with no KO chance, wastes the turn
 
 
@@ -31,7 +32,7 @@ static func plan(state: BattleState, u: BattleUnit) -> Dictionary:
 	for ability_id in u.abilities:
 		var ab := state.ability(ability_id)
 		var kind := str(ab.get("kind"))
-		if u.mp < int(ab.get("mp_cost", 0)) or kind == "guard":
+		if state.ability_problem(u, ability_id) != "" or kind == "guard":
 			continue
 		if held and kind != "revive":
 			continue
@@ -45,6 +46,7 @@ static func plan(state: BattleState, u: BattleUnit) -> Dictionary:
 				var s := score(state, u, t, ability_id)
 				if s == -INF:
 					continue
+				s += area_score(state, u, t, ability_id)
 				s -= float(stops[c]["cost"]) * MOVE_COST_WEIGHT
 				if s > best_score:
 					best_score = s
@@ -101,6 +103,23 @@ static func score(state: BattleState, u: BattleUnit, t: BattleUnit, ability_id: 
 	return minf(avg, float(t.hp)) * hit + KO_BONUS * ko
 
 
+## What an area ability adds beyond its target: the score for each other unit it would touch that
+## the AI wants to touch, minus the damage it would do to its own side.
+static func area_score(state: BattleState, u: BattleUnit, t: BattleUnit, ability_id: String) -> float:
+	var ab := state.ability(ability_id)
+	if int(ab.get("area", 0)) <= 0:
+		return 0.0
+	var total := 0.0
+	for o in state.ability_targets(u, t, ab).slice(1):
+		var s := score(state, u, o, ability_id)
+		if s != -INF:
+			total += s
+		elif not u.is_enemy_of(o) and str(ab.get("kind")) in ["physical", "magical"]:
+			var f := state.forecast(u, o, ability_id)
+			total -= FRIENDLY_FIRE_WEIGHT * minf(float(f["max"]), float(o.hp)) * float(f.hit) / 100.0
+	return total
+
+
 ## The stop cell closest to the nearest foe worth chasing: one u's basic attack can hurt and the
 ## battle doesn't save for last. Stays put if there is none.
 static func approach_cell(state: BattleState, u: BattleUnit, stops: Dictionary) -> Vector2i:
@@ -142,7 +161,7 @@ static func _ally_to_rescue(state: BattleState, u: BattleUnit) -> BattleUnit:
 	var can_revive := false
 	for ability_id in u.abilities:
 		var ab := state.ability(ability_id)
-		if str(ab.get("kind")) == "revive" and u.mp >= int(ab.get("mp_cost", 0)):
+		if str(ab.get("kind")) == "revive" and state.ability_problem(u, ability_id) == "":
 			can_revive = true
 	if not can_revive:
 		return null

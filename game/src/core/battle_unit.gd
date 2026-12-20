@@ -121,6 +121,18 @@ func refresh_stats(db: GameData) -> void:
 			abilities.append(s)
 
 
+## Both hands busy: a two-handed weapon, a shield, or a weapon in each hand.
+func hands_full(db: GameData) -> bool:
+	var weapons := 0
+	for item_id in equipment:
+		var item := db.get_record("items", item_id)
+		if item.get("slot") == "shield" or str(item.get("weapon_class", "")) in GameData.TWO_HANDED:
+			return true
+		if item.get("slot") == "weapon":
+			weapons += 1
+	return weapons >= 2
+
+
 ## Abilities learned for a command menu or the roster's passive list.
 func menu_abilities(db: GameData, menu: String) -> PackedStringArray:
 	var out := PackedStringArray()
