@@ -22,11 +22,10 @@ Everyone starts as a Squire. A job's `requirements` in `jobs.json` list the job 
 | Fletcher | Chemist Lv 3 | short bow · heavy |
 | Brawler | Squire Lv 4, Priest Lv 2 | dagger · heavy |
 | Knight | Squire Lv 5, Chemist Lv 5 | long sword, two-handed sword, shield · heavy |
-| Stormcaller | Wizard Lv 5 | staff |
-| Starseer | Priest Lv 5, Wizard Lv 3 | staff |
-| Warden | Knight Lv 4, Priest Lv 3 | long sword, dagger, shield |
+| Monk | White Mage Lv 3, Squire Lv 3, Brawler Lv 6 | fists only · light |
 | White Knight | Priest Lv 6, Knight Lv 6, Chemist Lv 5, Squire Lv 5 | long sword, shield · medium |
 | Black Knight | Knight Lv 6, Wizard Lv 6, Chemist Lv 5, Squire Lv 5 | long sword, two-handed sword, shield · heavy |
+| Warden | White Knight Lv 5, Black Knight Lv 5 | great-axe, two-handed sword · extra heavy |
 | Ninja | Thief Lv 7, Chemist Lv 7, Squire Lv 7 | dagger (Dual Wield at Job Lv 5) · light |
 | Archer | Fletcher Lv 8 | short bow, long bow · heavy |
 | Ranger | Knight Lv 7, Archer Lv 10 | short bow, long bow, crossbow + shield · heavy |
@@ -58,7 +57,14 @@ Abilities, stats, strengths and weaknesses are placeholders to tune. Guns, cross
 - **Knight paths:** White Knight (holy strikes at short-bow range, 4 tiles, two hitting a small area, two healing the knight for part of the damage), Black Knight (reach 3, blasts within 2 tiles, stronger strikes, more DEF, life steal on three skills), or Lancer (Jump and Dragon Dive over any height; took over the Skyreaver's jumps).
 - **Thief chain:** Thief (Steal: the only job that can; Backstab), Ninja (Twin Cut, Shuriken, Dual Wield), then Samurai (Spirit Edge, Wind Slash and Blade Storm sword magic, all needing a free hand, so they fail while dual wielding; Jump) or Assassin (Sleep Dart, Hidden Shot, Beguile = Charm, Nightfall Cut).
 - **Guns:** Chemist (Gun Shot, 5 tiles) and Gunslinger (Longbarrel Rifle, 7 tiles: one past the Ranger's best long bow; Quick Draw, Deadeye, Knockout Round). No other job wields a gun.
-- Stormcaller, Starseer, Warden and Brawler are earlier drafts kept as they were.
+- **Monk** fights with empty hands. Mending Palm (Job Lv 1, 3 MP) has an 80% chance to heal about one MAG worth of HP. Rekindle (Job Lv 4, 6 MP) has a 65% chance to revive with 15% of max HP. Each technique affects one ally exactly one step north, south, east or west. Both follow the usual rule for undead.
+- **Warden** has 14 base DEF, the highest of any job, and moves four tiles. Only Wardens wear extra heavy armor. Great-Axe, Great-Sword and Warden Plate each have a 3% chance on the Forest Road Bonus roll. Wardens can also use existing two-handed swords.
+
+### Taunt
+
+Choose an enemy up to three tiles away. Taunt costs 3 MP and challenges that foe alone. Taunt II (Job Lv 4, 5 MP) adds enemies within one tile of the target. Taunt III (Job Lv 8, 7 MP) expands the radius to two tiles. Earlier ranks stay available to conserve MP. Each foe rolls an independent 80% chance. Ward blocks the effect.
+
+For two of the affected unit’s turns it may move, wait or attack the caster. Even area attacks and thrown items can only hit that Warden. The AI closes the distance if it cannot attack. Damage does not break Taunt. It expires at the end of the second turn or if the caster falls, leaves or stops being an enemy. A new successful Taunt replaces the previous one.
 
 Numbers, abilities and levels are placeholders to tune. No new job has art yet. Tests in `test_jobs.gd` hold the design rules: requirements, who wields guns, the Gunslinger's reach, and the White and Black Knight trade-offs.
 
@@ -86,7 +92,7 @@ Debug builds (the editor and debug exports) open in **dev view**: every job is l
 
 - A won battle gives every party member still on the field (standing, or knocked out and recovered) **100 JP** in the job they fought as. Perished members and AI-controlled guests get none. The result screen lists it: "JP +100 · Squire: Lincs, Imani, Pip, Lys".
 - Job Lv n to n + 1 costs n × 100 JP: 100 for Lv 2, then 200, 300... Lv 3 takes 300 JP in total, Lv 5 1,000, Lv 6 1,500. Both numbers are placeholders (`Jobs.JP_PER_VICTORY`, `Jobs.JP_PER_LEVEL`).
-- `BattleState.end_battle` reports the JP and `Party.award_jp` applies it. Battles don't field the party yet, so JP won in battle doesn't reach the roster until that bridge exists.
+- `BattleState.end_battle` reports the JP and `Party.award_jp` applies it. World map victories carry JP back to the roster.
 
 ## Changing jobs
 
@@ -94,15 +100,15 @@ Debug builds (the editor and debug exports) open in **dev view**: every job is l
 - Assigning takes effect at once. Gear the new job can't use goes back to the stash with the reason (a Glory piece needs a Squire; Squires can't wield shields). General gear stays on. Then every empty slot takes the best stash item the new job can wear (`Party.best_gear`: the top wearable entry in the Equip list, so higher level, then rarer), weapon first so a two-handed weapon leaves the off hand empty. The note lists both: "Back to the stash: Practice Sword. Equipped: Tinker's Pistol, Bronze Square Shield."
 - Abilities come from the current job's level in it. Switching back restores that job's level and skills.
 - Guests (Odran) are story-locked: their Change Job is greyed out.
-- Since version 4, each member stores `jobs: {"job_id": {"level", "jp"}}`. Version 5 adds GP and Quest Points (QP) for the whole party. Versions 1 to 3 still load.
+- Since version 4, each member stores `jobs: {"job_id": {"level", "jp"}}`. Version 5 adds GP and Quest Points (QP) for the whole party. Party version 6 converts Stormcaller progress to Wizard and Starseer progress to White Mage. Levels count as their JP cost, added to any existing progress up to the level cap. Incompatible gear returns to the stash. Versions 1 to 3 still load.
 
 ## Controls
 
-Left and right (or up and down) turn the stone turntable to bring the next job to the front. Enter, Space or gamepad A assigns it. Esc, gamepad B or right-click goes back. Q/E, PageUp/PageDown or LB/RB switch members, skipping guests. Debug builds add F2 and − / =.
+Left and right (or up and down) turn the stone turntable to bring the next job to the front. The job tiles ignore mouse movement and clicks. Enter, Space or gamepad A assigns the selected job. Esc, gamepad B or right-click goes back. Q/E, PageUp/PageDown or LB/RB switch members, skipping guests. Debug builds add F2 and − / =.
 
 ## Open
 
-1. **Owner review:** requirements picked here for White Mage (Priest 3), Time Caster (Priest 3, Chemist 3) and Black Knight (Knight 6, Wizard 6, Chemist 5, Squire 5); Lancer polearms are one-handed (shield allowed); Samurai wears light armor; Stormcaller, Starseer, Warden and Brawler kept.
-2. **Not built yet:** elements (fire, ice, lightning, holy) and the Priest's elemental resistances; evasion for the "hard to hit" Samurai; smaller dual-wield crossbows; art for every new job and weapon.
+1. **Owner review:** requirements picked here for White Mage (Priest 3), Time Caster (Priest 3, Chemist 3) and Black Knight (Knight 6, Wizard 6, Chemist 5, Squire 5); Lancer polearms are one-handed (shield allowed); Samurai wears light armor.
+2. **Not built yet:** elements (fire, ice, lightning, holy) and the Priest's elemental resistances; smaller dual-wield crossbows; art for every new job and weapon.
 3. **JP numbers** (100 per win, n × 100 per level) and whether battles should award different amounts.
 4. **Edge cases of the visibility rule:** requirements met in any order count, and single-requirement jobs skip the greyed-out state.

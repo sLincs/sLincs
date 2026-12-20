@@ -29,7 +29,7 @@ const SCHEMA := {
 		"acc": 0, "eva": 0,  # accuracy and evade, flat percentage points (see Combat.dodge_chance)
 		"move": 4, "jump": 2, "move_pattern": "free", "attack": "strike", "abilities": [],
 		"weapons": [], "shields": true,  # weapon classes the job wields (empty: any); shield use
-		"armor": "heavy",  # heaviest items.armor_class the job wears: light, medium or heavy
+		"armor": "heavy",  # heaviest items.armor_class the job wears: light through extra heavy
 		"undead": false,  # healing and revival hurt this job (see Combat.effect_kind)
 		"assignable": false,  # in the job tree: party members can take it in Job Assignment
 		"requirements": {},  # {"job_id": job_level} it takes to unlock; none: a starting job (see Jobs)
@@ -52,7 +52,7 @@ const SCHEMA := {
 		"atk": 0, "def": 0, "mag": 0, "res": 0, "spd": 0, "acc": 0, "eva": 0, "price": 0, "ability": "",
 		"restore_hp": 0, "restore_mp": 0,  # fixed amounts for healing and reviving items
 		"weapon_class": "", "jobs": [],
-		"armor_class": "",  # light, medium or heavy, against jobs.armor; "" fits every job
+		"armor_class": "",  # light through extra heavy, against jobs.armor; "" fits every job
 		"attack": "",  # a weapon's own Attack (such as a gun's long shot); none: the job's attack
 		"area": 0,  # tiles around the target an item also reaches when used or thrown (potions: 1)
 		"discard": "drop",  # how the Items screen removes it: drop, empty, destroy or keep (never)
@@ -86,16 +86,13 @@ const OPTIONAL_REFS := {"items": ["ability", "attack"], "units": ["loot"], "king
 ## Weapon classes for jobs.weapons, plus "" (none) for items and abilities.
 const WEAPON_CLASSES := [
 	"dagger", "long_sword", "two_handed_sword", "short_bow", "long_bow", "crossbow", "gun", "staff",
-	"book", "polearm",
+	"book", "polearm", "great_axe",
 ]
-const WEAPON_CLASS_OR_NONE := [
-	"", "dagger", "long_sword", "two_handed_sword", "short_bow", "long_bow", "crossbow", "gun", "staff",
-	"book", "polearm",
-]
+const WEAPON_CLASS_OR_NONE := [""] + WEAPON_CLASSES
 ## Weapon classes that take both hands: no shield and nothing in the off hand.
-const TWO_HANDED := ["two_handed_sword", "short_bow", "long_bow", "book"]
+const TWO_HANDED := ["great_axe", "two_handed_sword", "short_bow", "long_bow", "book"]
 ## Armor weights, lightest first. A job wears its `armor` weight and anything lighter.
-const ARMOR_CLASSES := ["light", "medium", "heavy"]
+const ARMOR_CLASSES := ["light", "medium", "heavy", "extra_heavy"]
 ## Item types. The gear slots are Party.GEAR_SLOTS. A consumable (potion) is used with the Item
 ## command. Throwing items can only be thrown. Misc and quest items stay in the stash.
 const ITEM_SLOTS := ["weapon", "shield", "head", "armor", "hands", "legs", "feet", "amulet", "ring", "belt", "consumable", "throwing", "misc", "quest"]
@@ -106,10 +103,10 @@ const ITEM_CATEGORIES := ["items", "head", "necklace", "chest", "belt", "gloves"
 const ENUMS := {
 	"kingdoms": {"quarter": ["sw", "nw", "ne", "se"]},
 	"terrain": {"prop": ["", "tree"]},  # model drawn on top of the tile
-	"jobs": {"move_pattern": ["free", "line"], "weapons": WEAPON_CLASSES, "armor": ARMOR_CLASSES},
+	"jobs": {"move_pattern": ["free", "line"], "weapons": WEAPON_CLASSES + ["fists"], "armor": ARMOR_CLASSES},
 	"abilities": {
 		"kind": ["physical", "magical", "heal", "revive", "guard", "steal", "status", "passive"],
-		"status": ["", "haste", "slow", "protect", "shell", "ward", "sleep", "stop", "charm"],
+		"status": ["", "haste", "slow", "protect", "shell", "ward", "sleep", "stop", "charm", "taunt"],
 		"target": ["enemy", "ally"],
 		"menu": ["skill", "shield", "passive"],
 		"weapon_class": WEAPON_CLASS_OR_NONE,
@@ -118,7 +115,7 @@ const ENUMS := {
 	"items": {
 		"slot": ITEM_SLOTS,
 		"weapon_class": WEAPON_CLASS_OR_NONE,
-		"armor_class": ["", "light", "medium", "heavy"],
+		"armor_class": [""] + ARMOR_CLASSES,
 		"rarity": ["common", "uncommon", "rare", "epic", "legendary"],
 		"discard": ["drop", "empty", "destroy", "keep"],
 		"categories": ITEM_CATEGORIES,

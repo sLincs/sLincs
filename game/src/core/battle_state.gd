@@ -296,6 +296,28 @@ func in_reach(from: Vector2i, to: Vector2i, ab: Dictionary) -> bool:
 	return not bool(ab.get("clear_path", false)) or Combat.clear_path(map, db.table("terrain"), from, to)
 
 
+## A challenge ends early if the caster falls, flees or is no longer an enemy.
+func taunt_target(u: BattleUnit) -> BattleUnit:
+	if not u.statuses.has("taunt"):
+		return null
+	var caster := find_unit(u.taunted_by)
+	if caster != null and caster.is_alive() and u.is_enemy_of(caster):
+		return caster
+	return null
+
+
+func _clear_broken_taunts() -> void:
+	for u in units:
+		if u.statuses.has("taunt") and taunt_target(u) == null:
+			u.clear_taunt()
+
+
+## A taunted unit can move or wait, but only attacks against the caster are legal.
+func _obeys_taunt(u: BattleUnit, t: BattleUnit, ab: Dictionary) -> bool:
+	var caster := taunt_target(u)
+	return caster == null or (t == caster and Combat.effect_kind(t, ab) in ["physical", "magical", "harm"])
+
+
 ## Whether u, standing at `from` (default: its own cell), may use the ability on target.
 ## Attacks can hit anyone standing in range, allies included: that's friendly fire.
 ## Healing and revival target standing undead on either side for damage.
@@ -312,6 +334,8 @@ func can_target(u: BattleUnit, target: BattleUnit, ab: Dictionary, from: Vector2
 ## reach. An area ability touches every unit in its area that this allows. Steal needs a foe
 ## wearing something.
 func affects(u: BattleUnit, t: BattleUnit, ab: Dictionary) -> bool:
+	if not _obeys_taunt(u, t, ab):
+		return false
 	match Combat.effect_kind(t, ab):
 		"harm":
 			return t.is_alive()
@@ -322,14 +346,19 @@ func affects(u: BattleUnit, t: BattleUnit, ab: Dictionary) -> bool:
 		"steal":
 			return t.is_alive() and u.is_enemy_of(t) and not t.equipment.is_empty()
 		"status":
+			if ab.get("status") == "taunt":
+				return t.is_alive() and u.is_enemy_of(t)
 			if str(ab.get("target", "enemy")) == "ally":
 				return t.is_alive() and not u.is_enemy_of(t)
 	return t.is_alive() and t != u
 
 
 ## Tiles within radius of center (Manhattan distance), center first, then ring by ring.
-func area_cells(center: Vector2i, radius: int) -> Array[Vector2i]:
+## While taunted, even a splash is confined to the caster's tile.
+func area_cells(center: Vector2i, radius: int, user: BattleUnit = null) -> Array[Vector2i]:
 	var out: Array[Vector2i] = [center]
+	if user != null and taunt_target(user) != null:
+		return out
 	for dist in range(1, radius + 1):
 		for c in map.cells():
 			if Pathfinder.distance(c, center) == dist:
@@ -342,21 +371,28 @@ func area_cells(center: Vector2i, radius: int) -> Array[Vector2i]:
 ## the user.
 func ability_targets(u: BattleUnit, target: BattleUnit, ab: Dictionary) -> Array[BattleUnit]:
 	var out: Array[BattleUnit] = [target]
-	for c in area_cells(target.cell, int(ab.get("area", 0))).slice(1):
+	for c in area_cells(target.cell, int(ab.get("area", 0)), u).slice(1):
 		var t := unit_at(c)
 		if t != null and t != u and affects(u, t, ab):
 			out.append(t)
 	return out
 
 
-## Why u can't use ability_id right now, or "": MP, and a free hand for skills that need one.
+func _taunt_problem(u: BattleUnit, ab: Dictionary) -> String:
+	var caster := taunt_target(u)
+	if caster != null and not _obeys_taunt(u, caster, ab):
+		return "Taunted. Attack %s." % caster.display_name
+	return ""
+
+
+## Why u cannot use ability_id right now, or "" if available.
 func ability_problem(u: BattleUnit, ability_id: String) -> String:
 	var ab := ability(ability_id)
 	if u.mp < int(ab.get("mp_cost", 0)):
 		return "Not enough MP."
 	if ab.get("needs_free_hand", false) and u.hands_full(db):
 		return "Needs a free hand."
-	return ""
+	return _taunt_problem(u, ab)
 
 
 func forecast(u: BattleUnit, target: BattleUnit, ability_id: String) -> Dictionary:
@@ -429,6 +465,8 @@ func options_for(u: BattleUnit, menu: String) -> Array[Dictionary]:
 			if count <= 0 or not Items.fits_command(item, menu):
 				continue
 			var reason := Items.command_problem(item, menu)
+			if reason == "" and u.statuses.has("taunt"):
+				reason = _taunt_problem(u, item_effect(u, item_id, menu))
 			out.append({
 				"id": item_id, "label": "%s ×%d" % [item.get("name", item_id), count],
 				"enabled": reason == "", "reason": reason,
@@ -467,12 +505,13 @@ func timeline(count: int = 9) -> Array[BattleUnit]:
 	return TurnQueue.preview(units, count)
 
 
-## Starts u's turn: the shield comes down and every status loses a turn. False when u sleeps or
+## Starts u's turn: the shield comes down and statuses except Taunt tick. False when u sleeps or
 ## is stopped: the turn passes without acting (end it with end_turn, nothing moved or done).
 func begin_turn(u: BattleUnit) -> bool:
 	u.guarding = false
 	var skip := u.skips_turns()
 	u.tick_statuses(db)
+	_clear_broken_taunts()
 	return not skip
 
 
@@ -482,6 +521,10 @@ func end_turn(u: BattleUnit, moved: bool, acted: bool, facing: Vector2i) -> bool
 		if not facing in BattleMap.DIRS:
 			return false
 		u.facing = facing
+	if u.statuses.has("taunt"):
+		u.statuses.taunt -= 1
+		if u.statuses.taunt <= 0:
+			u.clear_taunt()
 	TurnQueue.end_turn(u, moved, acted)
 	_count_turn(u)
 	return true
@@ -602,11 +645,12 @@ func perform(u: BattleUnit, target: BattleUnit, ability_id: String) -> Dictionar
 		res["status"] = ""
 		var chance := int(e.forecast.status_chance)
 		if res.hit and chance > 0 and e.unit.is_alive() and (chance >= 100 or rng.randi_range(1, 100) <= chance):
-			if e.unit.add_status(db, str(ab.status), int(ab.get("status_turns", 3))):
+			if e.unit.add_status(db, str(ab.status), int(ab.get("status_turns", 3)), u.id):
 				res.status = str(ab.status)
 		results.append(res)
 		if str(res.kind) in ["physical", "magical", "harm"]:
 			dealt -= int(res.change)
+	_clear_broken_taunts()
 	var out: Dictionary = results[0].duplicate()
 	out["results"] = results
 	out["drain"] = 0
@@ -684,8 +728,8 @@ func item_cells(u: BattleUnit, command: String) -> Array[Vector2i]:
 
 ## Tiles an item covers aimed at center: the center, then every tile within its `area` (Manhattan
 ## distance). A potion's area of 1 adds the tiles north, south, east and west of the target.
-func item_area(center: Vector2i, item_id: String) -> Array[Vector2i]:
-	return area_cells(center, int(db.get_record("items", item_id).get("area", 0)))
+func item_area(center: Vector2i, item_id: String, user: BattleUnit = null) -> Array[Vector2i]:
+	return area_cells(center, int(db.get_record("items", item_id).get("area", 0)), user)
 
 
 ## The ability an item acts with, at no MP cost. A potion or flask uses its own `ability`. A
@@ -733,9 +777,9 @@ func item_targets(u: BattleUnit, center: Vector2i, item_id: String, command: Str
 	var ab := item_effect(u, item_id, command)
 	if ab.is_empty():
 		return out
-	for c in item_area(center, item_id):
+	for c in item_area(center, item_id, u):
 		var t := unit_at(c)
-		if t != null and item_touches(ab, t):
+		if t != null and item_touches(ab, t) and _obeys_taunt(u, t, ab):
 			out.append(t)
 	return out
 
@@ -776,6 +820,7 @@ func use_item(u: BattleUnit, center: Vector2i, item_id: String, command: String)
 	var results: Array[Dictionary] = []
 	for e in entries:
 		results.append(_resolve(e.unit, e.forecast))
+	_clear_broken_taunts()
 	return {"valid": true, "item": item_id, "command": command, "center": center, "results": results}
 
 
@@ -868,6 +913,7 @@ func apply_command(cmd: Dictionary, ctx: Dictionary = {}) -> Dictionary:
 			return {}
 		var path := flee_path(u)
 		u.state = BattleUnit.State.FLED
+		_clear_broken_taunts()
 		fled.append(u)
 		return {"type": "flee", "unit": u, "path": path}
 	if cmd.has("arrive"):

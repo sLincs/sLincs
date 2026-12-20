@@ -137,8 +137,8 @@ func test_dev_view_lists_every_job_and_assigns_any() -> void:
 	var screen := _mount()
 	var jobs := screen.open_jobs(2)
 	check(jobs.dev_tools and jobs.dev_view, "debug builds open in dev view")
-	check_eq(_rows(jobs), ["squire", "chemist", "priest", "wizard", "knight", "fletcher", "brawler", "white_mage", "time_caster", "thief", "white_knight", "archer", "stormcaller", "warden", "starseer", "ninja", "warlock", "saint", "black_knight", "lancer", "ranger", "samurai", "assassin", "gunslinger"])
-	check_eq(jobs._list_title.text, "ALL JOBS · 24")
+	check_eq(_rows(jobs), ["squire", "chemist", "priest", "wizard", "knight", "fletcher", "brawler", "white_mage", "time_caster", "thief", "white_knight", "archer", "ninja", "warlock", "saint", "black_knight", "lancer", "monk", "ranger", "warden", "samurai", "assassin", "gunslinger"])
+	check_eq(jobs._list_title.text, "ALL JOBS · 23")
 	check("DEV VIEW" in jobs._view.text and "F2" in jobs._hints.text)
 	check("HIDDEN" in _texts(jobs._row_of("white_knight")) and not jobs._row_of("white_knight").disabled)
 	jobs._row_of("white_knight").grab_focus()
@@ -171,7 +171,7 @@ func test_dev_keys_switch_views_and_walk_the_tree() -> void:
 	_key(KEY_MINUS)
 	check(jobs._row_of("wizard").disabled, "back to Chemist Lv 2")
 	_key(KEY_F2)
-	check(jobs.dev_view and jobs._rows.size() == 24)
+	check(jobs.dev_view and jobs._rows.size() == 23)
 	screen.free()
 
 
@@ -241,4 +241,29 @@ func test_long_details_scroll_inside_the_panel_instead_of_stretching_the_page() 
 	jobs._row_of("squire").grab_focus()
 	check_eq(jobs._detail_scroll.scroll_vertical, 0, "the next job starts at the top")
 	rec.description = before
+	screen.free()
+
+
+func test_mouse_cannot_turn_or_assign_the_job_wheel() -> void:
+	var screen := _mount()
+	var jobs := _open(screen, 0)
+	var tile := jobs._row_of("chemist")
+	jobs._ring.size = Vector2(700, 400)
+	jobs._ring.global_position = Vector2(40, 60)
+	check_eq(tile.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	var motion := InputEventMouseMotion.new()
+	motion.position = tile.get_global_rect().get_center()
+	_root().push_input(motion, true)
+	check_eq(jobs._job, "squire", "hover leaves the selected job alone")
+	for down in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.position = motion.position
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		_root().push_input(click, true)
+	check_eq(jobs.member().job, "squire", "clicking cannot assign a job")
+	check(_focus() == jobs._row_of("squire"))
+	_press("ui_right")
+	_press("ui_accept")
+	check_eq(jobs.member().job, "chemist", "keyboard assignment still works")
 	screen.free()

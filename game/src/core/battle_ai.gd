@@ -16,7 +16,7 @@ const UNREACHABLE := 10000  # walk distance for cells with no path to a foe
 const HELD_REVIVE_AT := 1  # a held-back unit revives only allies whose countdown shows this or less
 const RESCUE_AT := 1  # with nothing in reach, walk to a fallen ally whose countdown shows this or less
 const FRIENDLY_FIRE_WEIGHT := 1.5  # an area attack that also hits allies counts their damage this much against it
-const STATUS_VALUE := {"stop": 30.0, "sleep": 25.0, "charm": 30.0, "slow": 15.0, "haste": 18.0, "protect": 12.0, "shell": 10.0, "ward": 8.0}
+const STATUS_VALUE := {"taunt": 22.0, "stop": 30.0, "sleep": 25.0, "charm": 30.0, "slow": 15.0, "haste": 18.0, "protect": 12.0, "shell": 10.0, "ward": 8.0}
 const POINTLESS := 0.05  # an attack under this share of the target's max HP, with no KO chance, wastes the turn
 
 
@@ -29,7 +29,8 @@ static func plan(state: BattleState, u: BattleUnit) -> Dictionary:
 	var home := u.cell
 	var best := {"cell": home, "ability": "", "menu": "", "target": null}
 	var best_score := -INF
-	var held := state.held_back(u)
+	var caster := state.taunt_target(u)
+	var held := caster == null and state.held_back(u)
 	for ability_id in u.abilities:
 		var ab := state.ability(ability_id)
 		var kind := str(ab.get("kind"))
@@ -55,6 +56,9 @@ static func plan(state: BattleState, u: BattleUnit) -> Dictionary:
 		u.cell = home
 	if best.target != null:
 		return best
+	if caster != null:
+		best.cell = closest_stop(state, u, stops, [caster])
+		return best
 	var fallen := _ally_to_rescue(state, u)
 	best.cell = closest_stop(state, u, stops, [fallen]) if fallen != null else approach_cell(state, u, stops)
 	if best.cell == home and state.is_submerged(home):
@@ -74,6 +78,9 @@ static func plan(state: BattleState, u: BattleUnit) -> Dictionary:
 
 ## How much the AI wants to use an ability on target from u's current cell. -INF means never.
 static func score(state: BattleState, u: BattleUnit, t: BattleUnit, ability_id: String) -> float:
+	var caster := state.taunt_target(u)
+	if caster != null and (caster != t or not state.affects(u, t, state.ability(ability_id))):
+		return -INF
 	var f := state.forecast(u, t, ability_id)
 	var hit := float(f.hit) / 100.0
 	if hit <= 0:
@@ -94,14 +101,15 @@ static func score(state: BattleState, u: BattleUnit, t: BattleUnit, ability_id: 
 		"status":
 			return status_score(state, u, t, f)
 		"harm":
-			if state.held_back(u):
+			if state.held_back(u) and caster == null:
 				return -INF  # A revival against an undead foe would be an attack.
-	if not u.is_enemy_of(t) or state.saved_for_last(t):
+	var forced := caster == t
+	if not u.is_enemy_of(t) or (not forced and state.saved_for_last(t)):
 		return -INF
 	var crit := float(f.crit) / 100.0
 	var avg := (1.0 - crit) * (float(f["min"]) + float(f["max"])) * 0.5 + crit * float(f.crit_amount)
 	var ko := Combat.ko_chance(f, t.hp)
-	if ko <= 0.0 and avg < float(t.max_hp) * POINTLESS:
+	if not forced and ko <= 0.0 and avg < float(t.max_hp) * POINTLESS:
 		return -INF  # a scratch on a tank: better to go after someone it can hurt
 	var extra := status_score(state, u, t, f)
 	return minf(avg, float(t.hp)) * hit + KO_BONUS * ko + (extra if extra != -INF else 0.0)

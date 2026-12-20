@@ -175,3 +175,101 @@ func test_protect_and_shell_cut_damage_by_a_third() -> void:
 	check_eq(int(st.forecast(gob, odran, "zap")["max"]), maxi(1, floori(magic * 2.0 / 3.0)))
 	odran.knock_out()
 	check(odran.statuses.is_empty(), "a knockout clears statuses")
+
+
+func _fighter(st: BattleState, job: String, level: int, cell: Vector2i, team: String = "player") -> BattleUnit:
+	var rec := {"job": job, "job_level": level, "team": team}
+	return st.add_unit(BattleUnit.from_record(st.db, rec, job, "%s_%d" % [job, st.units.size()]), cell)
+
+
+func test_monk_restores_one_adjacent_ally_with_less_certainty_than_a_white_mage() -> void:
+	var st := make_state(["00000", "00000", "00000", "00000", "00000"])
+	var monk := _fighter(st, "monk", 4, Vector2i(2, 2))
+	var mage := _fighter(st, "white_mage", 6, Vector2i.ZERO)
+	var ally := place(st, "pip", Vector2i(2, 1))
+	check_eq(monk.attack, "punch")
+	for skill in ["palm_mend", "rekindle"]:
+		var ab := st.ability(skill)
+		var revive: bool = skill == "rekindle"
+		ally.hp = 1
+		if revive:
+			ally.knock_out()
+		var forecast := st.forecast(monk, ally, skill)
+		var full := st.forecast(mage, ally, "raise" if revive else "mend")
+		check(forecast.hit > 0 and forecast.hit < full.hit)
+		check(forecast["min"] > 0 and forecast["min"] < full["min"])
+		check_eq(ab.area, 0)
+		check(not st.can_target(monk, monk, ab))
+		for offset in [Vector2i(1, 1), Vector2i(2, 0)]:
+			ally.cell = monk.cell + offset
+			check(not st.perform(monk, ally, skill).valid)
+		for dir in BattleMap.DIRS:
+			ally.cell = monk.cell + dir
+			check(st.can_target(monk, ally, ab))
+		ab.miss = 100
+		check(not st.perform(monk, ally, skill).hit)
+		check_eq(ally.hp, 0 if revive else 1)
+		ab.miss = 0
+		var out := st.perform(monk, ally, skill)
+		check(out.hit and ally.is_alive())
+		check_eq(out.change, forecast["min"])
+
+
+func test_taunt_ranks_cover_more_foes_but_skip_allies_and_respect_ward() -> void:
+	var st := make_state(["0000000", "0000000"])
+	var warden := _fighter(st, "warden", 8, Vector2i.ZERO)
+	var target := place(st, "goblin", Vector2i(3, 0))
+	var near := place(st, "goblin", Vector2i(4, 0))
+	var far := place(st, "goblin", Vector2i(5, 0))
+	var outside := place(st, "goblin", Vector2i(6, 0))
+	var ally := place(st, "pip", Vector2i(2, 0))
+	var warded := place(st, "goblin", Vector2i(3, 1))
+	warded.add_status(st.db, "ward", 3)
+	var ranks := ["taunt", "taunt_ii", "taunt_iii"]
+	for radius in ranks.size():
+		var id: String = ranks[radius]
+		var ab := st.ability(id)
+		var level: int = [1, 4, 8][radius]
+		check(id in BattleUnit.learned_skills(st.db, "warden", level))
+		check(not id in BattleUnit.learned_skills(st.db, "warden", level - 1))
+		check_eq(ab.area, radius)
+		check(not st.can_target(warden, ally, ab))
+		check_eq(st.forecast(warden, target, id).status_chance, 80)
+		ab.status_chance = 100
+		check_eq(st.forecast(warden, warded, id).status_chance, 0)
+		var out := st.perform(warden, target, id)
+		check(out.valid and out.status == "taunt" and out.change == 0)
+		check_eq(near.statuses.has("taunt"), radius >= 1)
+		check_eq(far.statuses.has("taunt"), radius >= 2)
+		for untouched in [ally, outside, warded, warden]:
+			check(not untouched.statuses.has("taunt"))
+	st.ability("taunt").miss = 100
+	target.clear_taunt()
+	check(not st.perform(warden, target, "taunt").hit)
+	check(st.taunt_target(target) == null)
+
+
+func test_taunt_locks_skills_and_items_to_the_caster_for_two_full_turns() -> void:
+	var st := make_state(["000", "000"])
+	var warden := _fighter(st, "warden", 1, Vector2i.ZERO, "enemy")
+	var other := _fighter(st, "warden", 1, Vector2i.DOWN, "enemy")
+	var chemist := _fighter(st, "chemist", 6, Vector2i.RIGHT)
+	st.inventory = {"fire_flask": 2, "healing_potion": 1}
+	_teach(st, chemist, "burst", {"kind": "magical", "range": 3, "area": 1, "mp_cost": 2})
+	st.ability("taunt").status_chance = 100
+	st.perform(warden, chemist, "taunt")
+	for turn in 2:
+		check(st.begin_turn(chemist))
+		check_eq(st.taunt_target(chemist), warden)
+		check(not st.perform(chemist, other, "burst").valid)
+		check(not st.use_item(chemist, other.cell, "fire_flask", "throw").valid)
+		check(not st.can_use_item(chemist, chemist.cell, "healing_potion", "item"))
+		if turn == 0:
+			check_eq(_units(st.perform(chemist, warden, "burst").results), [warden.id])
+		else:
+			check_eq(_units(st.use_item(chemist, warden.cell, "fire_flask", "throw").results), [warden.id])
+		check(st.end_turn(chemist, false, true, Vector2i.LEFT))
+	check_eq(st.inventory.fire_flask, 1)
+	check(st.taunt_target(chemist) == null)
+	check(st.can_target(chemist, other, st.ability("burst")))
+	check(st.can_use_item(chemist, other.cell, "fire_flask", "throw"))

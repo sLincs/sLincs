@@ -22,5 +22,15 @@
     "items": {"rejuvenation_potion": 30, "swift_boots": 25, "silver_opal_ring": 25, "javelin": 20}
   },
   "forest_road_spoils": {"name": "Forest Road Spoils", "items": {"healing_potion": 100}},
-  "forest_road_bonus": {"name": "Forest Road Bonus", "items": {"hatchet": 30, "iron_dagger": 20, "silver_ruby_ring": 10}}
+  "forest_road_bonus": {
+    "name": "Forest Road Bonus",
+    "items": {
+      "hatchet": 30,
+      "iron_dagger": 20,
+      "silver_ruby_ring": 10,
+      "great_axe": 3,
+      "great_sword": 3,
+      "warden_plate": 3
+    }
+  }
 }

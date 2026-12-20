@@ -520,10 +520,12 @@ func show_forecast(attacker: BattleUnit, target: BattleUnit, ability_name: Strin
 	if str(f.kind) in ["physical", "magical"]:
 		lines.append("From the %s" % f.side)
 	match str(f.kind):
-		"heal":
-			lines.append("Restores %d HP" % f["min"])
-		"revive":
-			lines.append("Revives with %d HP" % f["min"])
+		"heal", "revive":
+			var effect := "Restores %d HP" if f.kind == "heal" else "Revives with %d HP"
+			var odds := "[b]%d%%[/b]  " % f.hit if f.hit < 100 else ""
+			lines.append(odds + (effect % f["min"]))
+		"status":
+			pass  # The forecast note gives the chance of the effect taking hold.
 		"guard":
 			lines.append("Halves damage until the next turn")
 		_:

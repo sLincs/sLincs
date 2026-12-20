@@ -22,10 +22,10 @@ func test_a_new_squire_sees_squire_chemist_and_priest() -> void:
 
 func test_developers_list_every_job_in_tree_order_with_its_player_state() -> void:
 	var db := GameData.load_all()
-	check_eq(Array(Jobs.tree_order(db)), ["squire", "chemist", "priest", "wizard", "knight", "fletcher", "brawler", "white_mage", "time_caster", "thief", "white_knight", "archer", "stormcaller", "warden", "starseer", "ninja", "warlock", "saint", "black_knight", "lancer", "ranger", "samurai", "assassin", "gunslinger"], "starting jobs first")
+	check_eq(Array(Jobs.tree_order(db)), ["squire", "chemist", "priest", "wizard", "knight", "fletcher", "brawler", "white_mage", "time_caster", "thief", "white_knight", "archer", "ninja", "warlock", "saint", "black_knight", "lancer", "monk", "ranger", "warden", "samurai", "assassin", "gunslinger"], "starting jobs first")
 	var everything := Jobs.listed(db, {"squire": 3}, "squire", true)
 	check_eq(everything.map(func(e: Dictionary) -> String: return e.id), Array(Jobs.tree_order(db)))
-	check_eq(everything.map(func(e: Dictionary) -> Jobs.State: return e.state), [UNLOCKED, UNLOCKED, UNLOCKED, LOCKED, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, UNLOCKED, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN])
+	check_eq(everything.map(func(e: Dictionary) -> Jobs.State: return e.state), [UNLOCKED, UNLOCKED, UNLOCKED, LOCKED, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, UNLOCKED, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN, HIDDEN])
 
 
 func test_wizard_appears_at_squire_3_and_unlocks_at_chemist_3() -> void:
@@ -98,7 +98,7 @@ func test_white_knight_shows_greyed_out_one_job_away() -> void:
 
 func test_the_current_job_is_always_listed() -> void:
 	var db := GameData.load_all()
-	check_eq(_shown(db, {"white_knight": 50}, "white_knight"), ["squire", "chemist", "priest", "white_knight"], "Odran")
+	check_eq(_shown(db, {"white_knight": 50}, "white_knight"), ["squire", "chemist", "priest", "white_knight", "warden"], "Odran is one prerequisite away from Warden")
 	check_eq(_shown(db, {"goblin": 3}, "goblin"), ["goblin", "squire", "chemist", "priest"], "a job outside the tree comes first")
 
 
@@ -141,9 +141,11 @@ func test_job_tree_data_is_checked() -> void:
 
 func test_the_roster_and_its_requirements() -> void:
 	var db := GameData.load_all()
-	for gone in ["runeblade", "bladedancer", "herbalist", "shade", "skyreaver", "vanguard", "mender", "arcanist", "skirmisher"]:
+	for gone in ["runeblade", "bladedancer", "herbalist", "shade", "skyreaver", "vanguard", "mender", "arcanist", "skirmisher", "starseer", "stormcaller"]:
 		check(db.get_record("jobs", gone).is_empty(), gone + " is removed")
 	var expected := {
+		"monk": {"white_mage": 3, "squire": 3, "brawler": 6},
+		"warden": {"white_knight": 5, "black_knight": 5},
 		"thief": {"squire": 3}, "ninja": {"thief": 7, "chemist": 7, "squire": 7},
 		"samurai": {"ninja": 10, "knight": 10}, "assassin": {"ninja": 10, "chemist": 10},
 		"gunslinger": {"chemist": 10, "assassin": 10}, "warlock": {"time_caster": 10, "wizard": 10},

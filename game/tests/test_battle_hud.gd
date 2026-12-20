@@ -75,3 +75,17 @@ func test_only_the_public_objective_appears_during_the_ambush() -> void:
 	check(not hud._objective.is_visible_in_tree())
 	check(not hud._timeline.is_visible_in_tree(), "no turns after combat")
 	hud.free()
+
+
+func test_forecast_shows_monk_odds_and_taunt_without_a_false_damage_line() -> void:
+	var st := make_state(["00"])
+	var actor := place(st, "pip", Vector2i.ZERO)
+	var target := place(st, "lys", Vector2i.RIGHT)
+	var hud := _mount()
+	hud.show_forecast(actor, target, "Mending Palm", st.forecast(actor, target, "palm_mend"))
+	check("80%" in hud._forecast.get_parsed_text())
+	target.team = "enemy"
+	hud.show_forecast(actor, target, "Taunt", st.forecast(actor, target, "taunt"))
+	var text := hud._forecast.get_parsed_text()
+	check("Taunt 80%" in text and not "Damage 0" in text and not "Hit 100%" in text, text)
+	hud.free()

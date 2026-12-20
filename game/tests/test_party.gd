@@ -164,7 +164,7 @@ func test_gp_and_qp_load_from_starts_and_survive_json() -> void:
 	sample.qp = 12345
 	Party.earn_jp(sample.member("lincs"), "squire", 35)
 	var save := sample.to_dict()
-	check_eq(save.version, 5)
+	check_eq(save.version, 6)
 	var loaded := Party.from_dict(db, JSON.parse_string(JSON.stringify(save)))
 	check(loaded != null and loaded.to_dict() == save, "balances and JP are independent")
 	save.version = 4
@@ -588,3 +588,64 @@ func test_job_progress_round_trips_through_json() -> void:
 	check_eq(JSON.stringify(loaded.to_dict()), text, "same data after a trip through JSON")
 	var back := loaded.member("lincs")
 	check_eq([back.job, back.job_level, back.level_in("squire"), back.jp_in("squire")], ["chemist", 1, 5, 120])
+
+
+func test_monk_and_warden_change_jobs_with_the_right_gear() -> void:
+	var db := GameData.load_all()
+	var p := _party({"great_axe": 1, "great_sword": 1, "warden_plate": 1, "bronze_square_shield": 1})
+	var m := p.member("lincs")
+	m.set_job_level("white_knight", 5)
+	m.set_job_level("black_knight", 5)
+	check(p.unequip(m, "armor"))
+	check(p.change_job(db, m, "warden"))
+	check_eq(m.gear.armor, "warden_plate")
+	check(m.gear.weapon in ["great_axe", "great_sword"])
+	check(not m.gear.has("shield"))
+	check(p.equip_problem(db, m, "weapon", "grandfathers_sword") != "")
+	check(p.equip_problem(db, m, "shield", "bronze_square_shield") != "")
+	for id in ["great_axe", "great_sword", "bronze_two_handed_sword"]:
+		check(Party.is_two_handed(db, id))
+		check(Party.loadout_problems(db, [id], 1, "warden").is_empty())
+	for job: String in Jobs.tree_order(db):
+		if job != "warden":
+			check(not Party.loadout_problems(db, ["warden_plate"], 99, job).is_empty(), job)
+			check(db.get_record("jobs", job).def < db.get_record("jobs", "warden").def)
+			check(db.get_record("jobs", job).armor != "extra_heavy")
+	m.set_job_level("squire", 3)
+	m.set_job_level("brawler", 6)
+	m.set_job_level("white_mage", 3)
+	check(p.change_job(db, m, "monk"))
+	check(not m.gear.has("weapon") and not m.gear.has("shield"))
+	check_eq(p.owned("warden_plate"), 1)
+	for id: String in db.table("items"):
+		if db.get_record("items", id).slot in ["weapon", "shield"]:
+			check(not Party.loadout_problems(db, [id], 99, "monk", 10).is_empty(), id)
+
+
+func test_v5_retired_jobs_keep_earned_jp_and_return_incompatible_gear() -> void:
+	var db := GameData.load_all()
+	var save := _party().to_dict()
+	save.version = 5
+	var caster: Dictionary = save.members[0]
+	caster.job = "starseer"
+	caster.jobs = {"starseer": {"level": 3, "jp": 30}, "stormcaller": {"level": 2, "jp": 20},
+		"wizard": {"level": 3, "jp": 10}}
+	caster.gear = {"weapon": "oak_staff", "armor": "chain_coat"}
+	var tank: Dictionary = save.members[1]
+	tank.job = "warden"
+	tank.gear = {"weapon": "bronze_dagger", "shield": "bronze_square_shield"}
+	tank.jobs.warden = {"level": 4, "jp": 25}
+	var p := Party.from_dict(db, save)
+	check(p != null, str(Party.validate_dict(db, save)))
+	if p == null:
+		return
+	var m := p.member("lincs")
+	check_eq([m.job, m.job_level, m.jp_in(m.job)], ["white_mage", 3, 30])
+	check_eq([m.level_in("wizard"), m.jp_in("wizard")], [3, 130])
+	check_eq(m.gear, {"weapon": "oak_staff"})
+	check_eq(p.member("imani").job_level, 4)
+	check(p.member("imani").gear.is_empty())
+	check_eq(p.inventory, {"chain_coat": 1, "bronze_dagger": 1, "bronze_square_shield": 1})
+	check_eq(Party.from_dict(db, p.to_dict()).to_dict(), p.to_dict(), "no double conversion")
+	save.version = 6
+	check(Party.from_dict(db, save) == null, "new saves reject retired IDs")

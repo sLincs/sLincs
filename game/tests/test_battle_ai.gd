@@ -151,3 +151,24 @@ func test_submerged_ai_never_attacks_or_guards_until_ashore() -> void:
 	plan = BattleAI.plan(st, odran)
 	check_eq(plan.cell, Vector2i.RIGHT)
 	check(plan.target == gob, "can attack a submerged enemy after reaching shore")
+
+
+func test_taunt_overrides_an_easy_kill_and_the_scratch_rule_until_the_caster_falls() -> void:
+	var st := make_state(["000000"])
+	var warden := place(st, "rhen", Vector2i.ZERO)
+	var gob := place(st, "goblin", Vector2i(3, 0))
+	var pip := place(st, "pip", Vector2i(4, 0))
+	pip.hp = 1
+	gob.move = 1
+	warden.def = 999
+	check_eq(BattleAI.plan(st, gob).target, pip)
+	gob.add_status(st.db, "taunt", 2, warden.id)
+	var chase := BattleAI.plan(st, gob)
+	check(chase.target == null and chase.cell == Vector2i(2, 0), "pursue the caster, even out of reach")
+	gob.cell = chase.cell
+	var plan := BattleAI.plan(st, gob)
+	check(plan.target == warden and plan.cell == Vector2i.RIGHT, "attack even for one damage")
+	warden.knock_out()
+	st.begin_turn(gob)
+	check(not gob.statuses.has("taunt"))
+	check_eq(BattleAI.plan(st, gob).target, pip)

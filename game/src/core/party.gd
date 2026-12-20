@@ -18,7 +18,8 @@ extends RefCounted
 
 signal balances_changed
 
-const VERSION := 5  # v2 job level, v3 MP potions, v4 progress per job, v5 GP and QP
+const VERSION := 6  # v2 job level, v3 MP potions, v4 per job, v5 balances, v6 retired jobs
+const RETIRED_JOBS := {"stormcaller": "wizard", "starseer": "white_mage"}
 const MAX_BALANCE := (1 << 53) - 1  # largest safe integer after a JSON round trip
 const LEGACY_POTIONS := {
 	"elixir_potion": "magic_potion",
@@ -344,7 +345,7 @@ static func _wear_problem(db: GameData, item_id: String, job: String, level: int
 		return "%ss can't wield shields." % job_rec.get("name", job)
 	var weight := str(item.get("armor_class", ""))
 	if weight != "" and GameData.ARMOR_CLASSES.find(weight) > GameData.ARMOR_CLASSES.find(str(job_rec.get("armor", "heavy"))):
-		return "%ss can't wear %s armor." % [job_rec.get("name", job), weight]
+		return "%ss can't wear %s armor." % [job_rec.get("name", job), weight.replace("_", " ")]
 	if item.get("slot") == "weapon":
 		return _weapon_problem(db, str(item.get("weapon_class", "")), job, job_level)
 	return ""
@@ -694,6 +695,8 @@ static func from_dict(db: GameData, data: Variant) -> Party:
 			if e.gear.has(slot):
 				m.gear[slot] = str(e.gear[slot])
 		m.gear_locked = e.gear_locked
+		if int(data.version) < 6:
+			p._migrate_jobs(db, m)
 		p.members.append(m)
 	for item_id: Variant in data.inventory:
 		p.add_item(_saved_item_id(str(item_id), int(data.version)), int(data.inventory[item_id]))
@@ -701,6 +704,37 @@ static func from_dict(db: GameData, data: Variant) -> Party:
 		p.gp = int(data.gp)
 		p.qp = int(data.qp)
 	return p
+
+
+## Roll retired jobs into their closest surviving school, including JP spent to gain levels.
+## Old Wardens lose their shield and one-handed weapons, old casters their heavier armor.
+func _migrate_jobs(db: GameData, m: Member) -> void:
+	var recheck := m.job == "warden" or RETIRED_JOBS.has(m.job)
+	for old: String in RETIRED_JOBS:
+		if not m.job_levels.has(old):
+			continue
+		var points := m.jp_in(old)
+		for lv in range(1, m.level_in(old)):
+			points += Jobs.jp_to_next(lv)
+		earn_jp(m, RETIRED_JOBS[old], points)
+		m.job_levels.erase(old)
+		m.jp.erase(old)
+	if recheck:
+		m.job = RETIRED_JOBS.get(m.job, m.job)
+		for off in gear_off_for(db, m, m.job):
+			m.gear.erase(off.slot)
+			add_item(off.item)
+
+
+## Validate old saves against their original equipment rules before migrating any member.
+static func _legacy_job_data(db: GameData) -> GameData:
+	var legacy := GameData.new()
+	legacy.tables = db.tables.duplicate()
+	legacy.tables.jobs = db.table("jobs").duplicate()
+	for id: String in RETIRED_JOBS:
+		legacy.tables.jobs[id] = {"weapons": ["staff"], "shields": false, "armor": "heavy"}
+	legacy.tables.jobs.warden = {"weapons": ["long_sword", "dagger"], "shields": true, "armor": "heavy"}
+	return legacy
 
 
 ## Why data can't load as a party: types, known ids, levels 1 to MAX_LEVEL, gear in the right slot
@@ -714,6 +748,8 @@ static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 		errors.append("version: expected a whole number")
 	elif version > VERSION:
 		errors.append("version %d is newer than this game reads (%d)" % [version, VERSION])
+	if version < 6:
+		db = _legacy_job_data(db)
 	var list: Variant = data.get("members")
 	if not list is Array:
 		errors.append("members: expected a list")
@@ -731,7 +767,8 @@ static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 		elif seen.has(unit_id):
 			errors.append("%s.unit: %s is listed twice" % [where, unit_id])
 		seen[unit_id] = true
-		if db.get_record("jobs", str(e.get("job", ""))).is_empty():
+		var job := str(e.get("job", ""))
+		if db.get_record("jobs", job).is_empty():
 			errors.append("%s.job: unknown job '%s'" % [where, e.get("job", "")])
 		var level: Variant = e.get("level")
 		var level_ok := _is_level(level)
@@ -743,7 +780,7 @@ static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 			var jobs: Variant = e.get("jobs")
 			job_level_ok = _check_jobs(db, jobs, where, errors)
 			if job_level_ok:
-				job_level = jobs.get(str(e.get("job", "")), {"level": 1}).level
+				job_level = jobs.get(job, {"level": 1}).level
 		else:
 			job_level = e.get("job_level", level if version == 1 else null)
 			job_level_ok = _is_level(job_level)
@@ -762,7 +799,7 @@ static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 			elif not fits_slot(db, item_id, str(slot)):
 				errors.append("%s.gear.%s: '%s' doesn't go in this slot" % [where, slot, item_id])
 			elif level_ok and job_level_ok:
-				var reason := _gear_problem(db, gear, str(slot), str(e.get("job", "")), int(level), int(job_level))
+				var reason := _gear_problem(db, gear, str(slot), job, int(level), int(job_level))
 				if reason != "":
 					errors.append("%s.gear.%s: %s: %s" % [where, slot, item_id, reason])
 	errors.append_array(_inventory_problems(db, data.get("inventory"), version))

@@ -293,7 +293,7 @@ func _add_row(job_id: String, state: Jobs.State) -> void:
 	b.theme_type_variation = "UnitTile"
 	b.size = TILE
 	b.set_meta("job", job_id)
-	b.tooltip_text = Jobs.job_name(db, job_id)
+	b.mouse_filter = MOUSE_FILTER_IGNORE  # Moving tiles must never steal focus from the selectors.
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)
 	b.add_child(col)
@@ -322,7 +322,6 @@ func _add_row(job_id: String, state: Jobs.State) -> void:
 		tags.add_child(MenuStyle.badge("CURRENT", MenuStyle.GOLD))
 	elif dev_view and state != Jobs.State.UNLOCKED:
 		var tag := MenuStyle.badge(_state_name(state).to_upper(), MenuStyle.DEV)
-		tag.tooltip_text = "How players see this job now. Dev view lets you assign it anyway."
 		tags.add_child(tag)
 	elif state == Jobs.State.LOCKED:
 		tags.add_child(MenuStyle.badge("Locked", MenuStyle.BAD))
@@ -332,7 +331,6 @@ func _add_row(job_id: String, state: Jobs.State) -> void:
 		figure.modulate.a = 0.5
 	b.disabled = state == Jobs.State.LOCKED and not dev_view
 	MenuStyle.pass_mouse(b)
-	b.mouse_entered.connect(b.grab_focus)
 	b.focus_entered.connect(_on_row_focus.bind(job_id))
 	b.pressed.connect(assign.bind(job_id))
 	_ring.add_child(b)
@@ -465,7 +463,10 @@ func _fill_detail(m: Party.Member, job_id: String) -> void:
 		for o: Dictionary in off:
 			var line := HBoxContainer.new()
 			line.add_child(MenuStyle.item_name(art, db.get_record("items", o.item)))
-			line.add_child(MenuStyle.label(str(o.reason), "Small"))
+			var reason := MenuStyle.label(str(o.reason), "Small")
+			reason.size_flags_horizontal = SIZE_EXPAND_FILL
+			reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			line.add_child(reason)
 			_detail.add_child(line)
 	if not on.is_empty():
 		_detail.add_child(MenuStyle.heading("Equips from the stash"))

@@ -52,6 +52,7 @@ var guarding: bool:  # shield raised until this unit's next turn
 		else:
 			status_effects.erase("guard")
 var statuses: Dictionary[String, int] = {}  # status id -> own turns left (see STATUSES)
+var taunted_by := ""  # battle instance ID, never the shared unit template
 var cell := Vector2i.ZERO
 var facing := Vector2i(0, 1)
 var ct := 0  # charge time; acts at TurnQueue.READY
@@ -60,15 +61,16 @@ var base := {}  # stats before equipment, for refresh_stats()
 
 
 ## Timed battle statuses from abilities (`status`, `status_chance`, `status_turns`). Each lasts that
-## many of the unit's own turns, counted down as each turn ends (BattleState.end_turn).
+## many of the unit's own turns. Taunt ticks at turn end, the others at turn start.
 ##   haste   SPD × 1.5             slow    SPD × 0.5 (each cancels the other)
 ##   protect physical damage × 2/3  shell   magical damage × 2/3
 ##   ward    no new harmful status
 ##   sleep   skips its turns; damage wakes it
 ##   stop    skips its turns; nothing wakes it early
 ##   charm   fights for the other side, played by the AI; damage breaks it
-const STATUSES := ["haste", "slow", "protect", "shell", "ward", "sleep", "stop", "charm"]
-const HARMFUL_STATUSES := ["slow", "sleep", "stop", "charm"]
+##   taunt   can attack only the caster until the end of the last affected turn
+const STATUSES := ["haste", "slow", "protect", "shell", "ward", "sleep", "stop", "charm", "taunt"]
+const HARMFUL_STATUSES := ["slow", "sleep", "stop", "charm", "taunt"]
 const STATUS_SPD := {"haste": 1.5, "slow": 0.5}
 
 
@@ -211,9 +213,13 @@ func skips_turns() -> bool:
 
 ## Puts status on for turns of the unit's own turns. Haste and Slow cancel each other. Returns false
 ## when Ward keeps a harmful status off.
-func add_status(db: GameData, status: String, turns: int) -> bool:
+func add_status(db: GameData, status: String, turns: int, source_id: String = "") -> bool:
 	if status in HARMFUL_STATUSES and statuses.has("ward"):
 		return false
+	if status == "taunt":
+		if source_id == "":
+			return false
+		taunted_by = source_id
 	var opposite := {"haste": "slow", "slow": "haste"}
 	statuses.erase(opposite.get(status, ""))
 	statuses[status] = maxi(1, turns)
@@ -221,13 +227,20 @@ func add_status(db: GameData, status: String, turns: int) -> bool:
 	return true
 
 
-## One of the unit's turns ended: every status loses a turn and ends at zero.
+## Start of turn. Taunt needs to stay active during the last action.
 func tick_statuses(db: GameData) -> void:
 	for id: String in statuses.keys():
+		if id == "taunt":
+			continue
 		statuses[id] -= 1
 		if statuses[id] <= 0:
 			statuses.erase(id)
 	refresh_stats(db)
+
+
+func clear_taunt() -> void:
+	statuses.erase("taunt")
+	taunted_by = ""
 
 
 ## Damage wakes a sleeper and breaks a charm.
@@ -247,6 +260,7 @@ func knock_out() -> void:
 		if statuses.has(id):  # undo the speed change without the tables refresh_stats needs
 			spd = maxi(1, roundi(spd / float(STATUS_SPD[id])))
 	statuses.clear()
+	taunted_by = ""
 
 
 ## One of a knocked-out unit's turns ends: the countdown ticks 5, 4, 3, 2, 1, 0. The tick after
@@ -271,6 +285,7 @@ func restore_after_victory(db: GameData) -> void:
 		return
 	status_effects.clear()
 	statuses.clear()
+	taunted_by = ""
 	refresh_stats(db)
 	if is_down():
 		revive(max_hp)

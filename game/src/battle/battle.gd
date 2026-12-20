@@ -446,7 +446,6 @@ func _next_turn() -> void:
 		_end_turn(actor.facing)
 		return
 	if _player_controls(actor):
-		hud.show_message("%s's turn" % actor.display_name)
 		_enter_menu()
 	else:
 		_run_ai_turn()
@@ -610,6 +609,8 @@ func _enter_menu() -> void:
 	target_command = ""
 	_clear_marks()
 	hud.hide_forecast()
+	var caster := state.taunt_target(actor)
+	hud.show_message("Taunted! Attack only %s." % caster.display_name if caster != null else "%s's turn" % actor.display_name)
 	hud.show_commands(actor.display_name, state.commands_for(actor, moved, acted))
 	_refresh_hover()
 
@@ -669,10 +670,7 @@ func _enter_target(ability_id: String) -> void:
 	hud.hide_menus()
 	_clear_marks()
 	var ab := state.ability(ability_id)
-	for c in state.cells_in_range(actor.cell, ab):
-		_add_mark(c, TARGET_COLOR)
-	hud.show_message("%s: pick a target" % ab.get("name", ability_id))
-	_point_at(actor.cell)
+	_aim(state.cells_in_range(actor.cell, ab), str(ab.get("name", ability_id)))
 
 
 ## Aiming a potion (command "item") or anything thrown ("throw"): the tiles in reach, then the
@@ -684,10 +682,24 @@ func _enter_item_target(item_id: String, command: String) -> void:
 	target_command = command
 	hud.hide_menus()
 	_clear_marks()
-	for c in state.item_cells(actor, command):
-		_add_mark(c, TARGET_COLOR)
 	var item_name := str(db.get_record("items", item_id).get("name", item_id))
-	hud.show_message("%s %s: pick a target" % ["Throw" if command == "throw" else "Use", item_name])
+	_aim(state.item_cells(actor, command), "%s %s" % ["Throw" if command == "throw" else "Use", item_name])
+
+
+func _aim(cells: Array[Vector2i], label: String) -> void:
+	var caster := state.taunt_target(actor)
+	if caster != null:
+		if caster.cell in cells:
+			_add_mark(caster.cell, TARGET_COLOR)
+			hud.show_message("%s · Taunted by %s" % [label, caster.display_name])
+			_point_at(caster.cell)
+		else:
+			hud.show_message("Taunted by %s, out of reach." % caster.display_name)
+			_point_at(actor.cell)
+		return
+	for c in cells:
+		_add_mark(c, TARGET_COLOR)
+	hud.show_message("%s: pick a target" % label)
 	_point_at(actor.cell)
 
 
@@ -699,7 +711,6 @@ func _cancel() -> bool:
 		return false
 	if phase == Phase.FACING and moved and (acted or state.is_submerged(actor.cell)):
 		return false
-	hud.show_message("%s's turn" % actor.display_name)
 	_enter_menu()
 	return true
 
@@ -741,7 +752,6 @@ func _after_action() -> void:
 	elif moved and (acted or state.is_submerged(actor.cell)):
 		_choose_facing()
 	else:
-		hud.show_message("%s's turn" % actor.display_name)
 		_enter_menu()
 
 
@@ -1335,7 +1345,7 @@ func _point_at(c: Variant, from_mouse: bool = false) -> void:
 		if entries.is_empty():
 			hud.hide_forecast()
 			return
-		for cell in state.item_area(c, target_item):
+		for cell in state.item_area(c, target_item, actor):
 			var mark := _make_mark(AREA_COLOR)
 			mark.position = MapBuilder.cell_to_world(map, cell) + Vector3.UP * 0.04
 			area_root.add_child(mark)
@@ -1344,7 +1354,7 @@ func _point_at(c: Variant, from_mouse: bool = false) -> void:
 	elif phase == Phase.TARGET:
 		var ab := state.ability(target_ability)
 		if u != null and state.can_target(actor, u, ab) and int(ab.get("area", 0)) > 0:
-			for cell in state.area_cells(c, int(ab.area)):
+			for cell in state.area_cells(c, int(ab.area), actor):
 				var mark := _make_mark(AREA_COLOR)
 				mark.position = MapBuilder.cell_to_world(map, cell) + Vector3.UP * 0.04
 				area_root.add_child(mark)
