@@ -32,6 +32,8 @@ var _status_hover := ""
 var _map_select := OptionButton.new()
 var _save_as_name := LineEdit.new()
 var _name_edit := LineEdit.new()
+var _area_edit := LineEdit.new()
+var _size := OptionButton.new()
 var _width := SpinBox.new()
 var _depth := SpinBox.new()
 var _tool := OptionButton.new()
@@ -99,6 +101,22 @@ func _build_ui() -> void:
 		map.name = t
 		_mark_dirty(false))
 	row2.add_child(_name_edit)
+	_label(row2, "Area")
+	_area_edit.placeholder_text = "Area 1"
+	_area_edit.custom_minimum_size.x = 90
+	_area_edit.tooltip_text = "Group tag for reference. Not shown in battle."
+	_area_edit.text_changed.connect(func(t: String) -> void:
+		map.area = t
+		_mark_dirty(false))
+	row2.add_child(_area_edit)
+	_label(row2, "Size")
+	_size.add_item("Unclassed")
+	for s in BattleMap.SIZES:
+		_size.add_item(s.capitalize())
+	_size.item_selected.connect(func(i: int) -> void:
+		map.size = BattleMap.SIZES[i - 1] if i > 0 else ""
+		_mark_dirty(false))
+	row2.add_child(_size)
 	_label(row2, "W")
 	_spin(row2, _width, 1, BattleMap.MAX_SIZE)
 	_label(row2, "D")
@@ -244,6 +262,8 @@ func _set_map(m: BattleMap, p: String) -> void:
 	dirty = false
 	_undo.clear()
 	_name_edit.text = map.name
+	_area_edit.text = map.area
+	_size.select(BattleMap.SIZES.find(map.size) + 1)
 	_width.value = map.width
 	_depth.value = map.depth
 	_canvas.map = map

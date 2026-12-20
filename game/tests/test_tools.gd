@@ -201,3 +201,19 @@ func test_open_named_map_in_editor() -> void:
 	check(not ed.open_map("missing_map"))
 	check_eq(ed.path, "res://maps/forest_road.json")
 	ed.free()
+
+
+func test_editor_keeps_map_area_and_size() -> void:
+	var ed: Control = _mount(MapEditor.new())
+	check(ed.open_map("shepherds_fold"))
+	check_eq(ed._area_edit.text, "Area 1")
+	check_eq(ed._size.get_item_text(ed._size.selected), "Small")
+	ed._size.select(3)
+	ed._size.item_selected.emit(3)
+	check_eq(ed.map.size, "large")
+	check(ed.dirty, "a new size class is an unsaved change")
+	var saved := BattleMap.from_dict(ed.map.to_dict())
+	check_eq([saved.area, saved.size], ["Area 1", "large"], "area and size survive a save")
+	saved.size = "huge"
+	check("unknown size" in ", ".join(saved.validate(ed.db)))
+	ed.free()

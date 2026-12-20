@@ -5,6 +5,9 @@ extends RefCounted
 ## Height is in steps (0..MAX_HEIGHT). Terrain is a one-character id from data/terrain.json.
 ##
 ## File format (res://maps/*.json):
+##   name:           shown in battle
+##   area:           optional group tag for our own reference, such as "Area 1"
+##   size:           optional size class, one of SIZES (the Forest Road is the extra large benchmark)
 ##   heights:        one array of ints per row (z), one int per column (x)
 ##   terrain:        one string per row, one terrain character per column, "." for no tile
 ##   player_spawns:  [[x, z], ...]  party members are placed here in roster order
@@ -15,8 +18,11 @@ const MAX_SIZE := 48
 const VOID := "."
 const FACINGS := {"north": Vector2i.UP, "east": Vector2i.RIGHT, "south": Vector2i.DOWN, "west": Vector2i.LEFT}
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const SIZES: PackedStringArray = ["small", "medium", "large", "extra_large"]
 
 var name := "Untitled"
+var area := ""  # group tag, such as "Area 1"; never shown in battle
+var size := ""  # one of SIZES, or "" when unclassed
 var width := 8
 var depth := 8
 var heights := PackedInt32Array()
@@ -120,6 +126,8 @@ static func from_dict(d: Dictionary) -> BattleMap:
 	var dp := int(d.get("depth", rows.size() if rows.size() > 0 else 8))
 	var m := BattleMap.create(w, dp)
 	m.name = str(d.get("name", "Untitled"))
+	m.area = str(d.get("area", ""))
+	m.size = str(d.get("size", ""))
 	for z in mini(rows.size(), m.depth):
 		var row: Array = rows[z]
 		for x in mini(row.size(), m.width):
@@ -153,7 +161,7 @@ func to_dict() -> Dictionary:
 	for e in enemies:
 		foes.append({"unit": e.unit, "cell": [e.cell.x, e.cell.y]})
 	return {
-		"name": name, "width": width, "depth": depth,
+		"name": name, "area": area, "size": size, "width": width, "depth": depth,
 		"heights": rows, "terrain": trows,
 		"player_spawns": spawns, "enemies": foes,
 	}
@@ -192,6 +200,8 @@ func validate(db: GameData) -> PackedStringArray:
 		if used.has(c):
 			errors.append("two spawns share cell %s" % c)
 		used[c] = true
+	if size != "" and size not in SIZES:
+		errors.append("unknown size '%s' (use %s)" % [size, ", ".join(SIZES)])
 	if player_spawns.is_empty():
 		errors.append("no player spawns")
 	if enemies.is_empty():

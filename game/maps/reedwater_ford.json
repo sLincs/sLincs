@@ -1,0 +1,51 @@
+{
+  "name": "Reedwater Ford",
+  "area": "Area 1",
+  "size": "medium",
+  "width": 19,
+  "depth": 16,
+  "heights": [
+    [0, 0, 0, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 2, 0, 0, 0],
+    [0, 2, 2, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 2, 2, 0, 0],
+    [2, 2, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 3, 3, 3, 3, 0],
+    [2, 2, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 3, 3, 3, 3, 4],
+    [2, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4],
+    [2, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4],
+    [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4],
+    [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4],
+    [1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4],
+    [1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 2, 2, 3, 3, 3],
+    [1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 2, 2, 3, 3, 0],
+    [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 0],
+    [0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 0, 0],
+    [0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 0, 0, 0, 0],
+    [0, 0, 0, 1, 0, 0, 0, 1, 1, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 1, 0, 0, 0, 1, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  ],
+  "terrain": [
+    "...tftgggfwwwfgg...",
+    ".gtfggfgfgwwwfggg..",
+    "tfggtgggfwwwwfxxxt.",
+    "gtfgggggfwwwfgxsxdd",
+    "gggggggfwwwwfgsdddg",
+    "gggggggfwwwwfdddggg",
+    "gggdddddssssddggggg",
+    "ddddgggfwwwwfgggggt",
+    "ggggggfwwwwwfggxggg",
+    "gffffgfwdgwwfgfftgg",
+    "gddddggwgdwwfgfggt.",
+    "gfffffwwwwwfgfgffg.",
+    ".ddddwwwwffggggtg..",
+    "..ggfwwwfgggftg....",
+    "...fwwwfgggxg......",
+    "...fwwwfgg........."
+  ],
+  "player_spawns": [[1, 6], [0, 6], [1, 8], [2, 6], [0, 8], [2, 8]],
+  "enemies": [
+    {"unit": "brigand", "cell": [13, 7]},
+    {"unit": "brigand_archer", "cell": [15, 3]},
+    {"unit": "brigand", "cell": [12, 9]},
+    {"unit": "brigand_archer", "cell": [17, 5]},
+    {"unit": "hedge_mage", "cell": [16, 7]}
+  ]
+}
