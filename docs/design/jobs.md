@@ -74,8 +74,8 @@ Debug builds (the editor and debug exports) open in **dev view**: every job is l
 
 ## Changing jobs
 
-- The page shows, before anything changes: stats now → as the new job, the job's level and JP, its requirements (Met, or the current level in red), the abilities learned in it so far and the level of the next one, and any gear the new job can't use.
-- Assigning takes effect at once. Gear the new job can't use goes back to the stash with the reason (a Glory piece needs a Squire; Squires can't wield shields). General gear stays on.
+- The page shows, before anything changes: stats now → as the new job, the job's level and JP, its requirements (Met, or the current level in red), the abilities learned in it so far and the level of the next one, any gear the new job can't use, and the stash gear it will put on.
+- Assigning takes effect at once. Gear the new job can't use goes back to the stash with the reason (a Glory piece needs a Squire; Squires can't wield shields). General gear stays on. Then every empty slot takes the best stash item the new job can wear (`Party.best_gear`: the top wearable entry in the Equip list, so higher level, then rarer), weapon first so a two-handed weapon leaves the off hand empty. The note lists both: "Back to the stash: Practice Sword. Equipped: Tinker's Pistol, Bronze Square Shield."
 - Abilities come from the current job's level in it. Switching back restores that job's level and skills.
 - Guests (Odran) are story-locked: their Change Job is greyed out.
 - Since version 4, each member stores `jobs: {"job_id": {"level", "jp"}}`. Version 5 adds GP and Quest Points (QP) for the whole party. Versions 1 to 3 still load.

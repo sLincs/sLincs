@@ -300,7 +300,7 @@ func _add_row(job_id: String, state: Jobs.State) -> void:
 	col.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var figure := MenuStyle.Figure.new()
 	figure.size_flags_vertical = SIZE_EXPAND_FILL
-	var trial := Party.as_job(db, m, job_id)
+	var trial := party.preview_job(db, m, job_id)
 	var look := art.dressed(db, m.unit_id, job_id, trial.equipment())
 	figure.show_frames(look.frames, art.scale_of(m.unit_id))
 	col.add_child(figure)
@@ -370,7 +370,7 @@ func _show_job(job_id: String) -> void:
 	var level := m.level_in(job_id)
 	_plate_level.text = "Job Lv %d%s" % [level, " · Mastered" if level >= Jobs.MAX_LEVEL else ""]
 	_plate_job.text = Jobs.job_name(db, job_id)
-	_refresh_stats(m, Party.as_job(db, m, job_id))
+	_refresh_stats(m, party.preview_job(db, m, job_id))
 	_fill_detail(m, job_id)
 	_refresh_status(m, job_id)
 
@@ -456,14 +456,23 @@ func _fill_detail(m: Party.Member, job_id: String) -> void:
 		_detail.add_child(MenuStyle.label("Next ability at Job Lv %d" % next, "Small"))
 
 	var off: Array[Dictionary] = []
+	var on: Array[Dictionary] = []
 	if job_id != m.job:
 		off = Party.gear_off_for(db, m, job_id)
+		on = party.gear_on_for(db, m, job_id)
 	if not off.is_empty():
 		_detail.add_child(MenuStyle.heading("Goes back to the stash"))
 		for o: Dictionary in off:
 			var line := HBoxContainer.new()
 			line.add_child(MenuStyle.item_name(art, db.get_record("items", o.item)))
 			line.add_child(MenuStyle.label(str(o.reason), "Small"))
+			_detail.add_child(line)
+	if not on.is_empty():
+		_detail.add_child(MenuStyle.heading("Equips from the stash"))
+		for o: Dictionary in on:
+			var line := HBoxContainer.new()
+			line.add_child(MenuStyle.item_name(art, db.get_record("items", o.item)))
+			line.add_child(MenuStyle.label(Items.slot_name(str(o.slot)), "Small"))
 			_detail.add_child(line)
 
 
@@ -510,22 +519,30 @@ func _refresh_hints() -> void:
 # --- intents ---------------------------------------------------------------
 
 ## Makes job_id the member's job when the rules allow it (any job in dev view). Gear the new job
-## can't use goes back to the stash, and the note says so.
+## can't use goes back to the stash, the best stash gear fills the empty slots, and the note says
+## both.
 func assign(job_id: String) -> bool:
 	var m := member()
 	var off := Party.gear_off_for(db, m, job_id)
+	var on := party.gear_on_for(db, m, job_id)
 	if not party.change_job(db, m, job_id, dev_view):
 		return false
 	var who := Party.display_name(db, m)
 	_note = "%s is now a %s." % [who, Jobs.job_name(db, job_id)]
 	if not off.is_empty():
-		var names := PackedStringArray()
-		for o: Dictionary in off:
-			names.append(str(db.get_record("items", o.item).get("name", o.item)))
-		_note += " Back to the stash: %s." % ", ".join(names)
+		_note += " Back to the stash: %s." % _item_names(off)
+	if not on.is_empty():
+		_note += " Equipped: %s." % _item_names(on)
 	_note_color = MenuStyle.GOOD
 	_show_member(job_id)
 	return true
+
+
+func _item_names(entries: Array[Dictionary]) -> String:
+	var names := PackedStringArray()
+	for o: Dictionary in entries:
+		names.append(str(db.get_record("items", o.item).get("name", o.item)))
+	return ", ".join(names)
 
 
 ## Dev view on: every job listed and assignable. Off: exactly what players see.

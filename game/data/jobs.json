@@ -18,7 +18,8 @@
     "shields": true,
     "undead": false,
     "assignable": false,
-    "requirements": {}
+    "requirements": {},
+    "armor": "heavy"
   },
   "arcanist": {
     "name": "Arcanist",
@@ -39,7 +40,8 @@
     "shields": true,
     "undead": false,
     "assignable": false,
-    "requirements": {}
+    "requirements": {},
+    "armor": "heavy"
   },
   "mender": {
     "name": "Mender",
@@ -60,7 +62,8 @@
     "shields": true,
     "undead": false,
     "assignable": false,
-    "requirements": {}
+    "requirements": {},
+    "armor": "heavy"
   },
   "skirmisher": {
     "name": "Skirmisher",
@@ -81,7 +84,8 @@
     "shields": true,
     "undead": false,
     "assignable": false,
-    "requirements": {}
+    "requirements": {},
+    "armor": "heavy"
   },
   "beast": {
     "name": "Beast",
@@ -102,7 +106,8 @@
     "shields": true,
     "undead": false,
     "assignable": false,
-    "requirements": {}
+    "requirements": {},
+    "armor": "heavy"
   },
   "squire": {
     "name": "Squire",
@@ -123,7 +128,8 @@
     "shields": false,
     "undead": false,
     "assignable": true,
-    "requirements": {}
+    "requirements": {},
+    "armor": "heavy"
   },
   "white_knight": {
     "name": "White Knight",
@@ -153,7 +159,8 @@
     "shields": true,
     "undead": false,
     "assignable": true,
-    "requirements": {"priest": 6, "knight": 6, "chemist": 5, "squire": 5}
+    "requirements": {"priest": 6, "knight": 6, "chemist": 5, "squire": 5},
+    "armor": "heavy"
   },
   "goblin": {
     "name": "Goblin",
@@ -174,7 +181,8 @@
     "shields": true,
     "undead": false,
     "assignable": false,
-    "requirements": {}
+    "requirements": {},
+    "armor": "heavy"
   },
   "chemist": {
     "name": "Chemist",
@@ -195,7 +203,8 @@
     "shields": true,
     "undead": false,
     "assignable": true,
-    "requirements": {}
+    "requirements": {},
+    "armor": "heavy"
   },
   "priest": {
     "name": "Priest",
@@ -216,7 +225,8 @@
     "shields": true,
     "undead": false,
     "assignable": true,
-    "requirements": {}
+    "requirements": {},
+    "armor": "heavy"
   },
   "wizard": {
     "name": "Wizard",
@@ -237,7 +247,8 @@
     "shields": true,
     "undead": false,
     "assignable": true,
-    "requirements": {"squire": 3, "chemist": 3}
+    "requirements": {"squire": 3, "chemist": 3},
+    "armor": "heavy"
   },
   "knight": {
     "name": "Knight",
@@ -258,7 +269,8 @@
     "shields": true,
     "undead": false,
     "assignable": true,
-    "requirements": {"squire": 5, "chemist": 5}
+    "requirements": {"squire": 5, "chemist": 5},
+    "armor": "heavy"
   },
   "fletcher": {
     "name": "Fletcher",
@@ -279,7 +291,8 @@
     "shields": false,
     "undead": false,
     "assignable": true,
-    "requirements": {"chemist": 3}
+    "requirements": {"chemist": 3},
+    "armor": "heavy"
   },
   "archer": {
     "name": "Archer",
@@ -300,7 +313,8 @@
     "shields": false,
     "undead": false,
     "assignable": true,
-    "requirements": {"fletcher": 8}
+    "requirements": {"fletcher": 8},
+    "armor": "heavy"
   },
   "ranger": {
     "name": "Ranger",
@@ -321,7 +335,8 @@
     "shields": true,
     "undead": false,
     "assignable": true,
-    "requirements": {"knight": 7, "archer": 10}
+    "requirements": {"knight": 7, "archer": 10},
+    "armor": "heavy"
   },
   "shade": {
     "name": "Shade",
@@ -342,7 +357,8 @@
     "shields": false,
     "undead": false,
     "assignable": true,
-    "requirements": {"squire": 3, "fletcher": 2}
+    "requirements": {"squire": 3, "fletcher": 2},
+    "armor": "heavy"
   },
   "brawler": {
     "name": "Brawler",
@@ -363,7 +379,8 @@
     "shields": false,
     "undead": false,
     "assignable": true,
-    "requirements": {"squire": 4, "priest": 2}
+    "requirements": {"squire": 4, "priest": 2},
+    "armor": "heavy"
   },
   "herbalist": {
     "name": "Herbalist",
@@ -384,7 +401,8 @@
     "shields": false,
     "undead": false,
     "assignable": true,
-    "requirements": {"chemist": 4, "priest": 3}
+    "requirements": {"chemist": 4, "priest": 3},
+    "armor": "heavy"
   },
   "stormcaller": {
     "name": "Stormcaller",
@@ -405,7 +423,8 @@
     "shields": false,
     "undead": false,
     "assignable": true,
-    "requirements": {"wizard": 5}
+    "requirements": {"wizard": 5},
+    "armor": "heavy"
   },
   "warden": {
     "name": "Warden",
@@ -426,7 +445,8 @@
     "shields": true,
     "undead": false,
     "assignable": true,
-    "requirements": {"knight": 4, "priest": 3}
+    "requirements": {"knight": 4, "priest": 3},
+    "armor": "heavy"
   },
   "skyreaver": {
     "name": "Skyreaver",
@@ -447,7 +467,8 @@
     "shields": false,
     "undead": false,
     "assignable": true,
-    "requirements": {"knight": 3, "fletcher": 3}
+    "requirements": {"knight": 3, "fletcher": 3},
+    "armor": "heavy"
   },
   "runeblade": {
     "name": "Runeblade",
@@ -468,7 +489,8 @@
     "shields": true,
     "undead": false,
     "assignable": true,
-    "requirements": {"knight": 5, "wizard": 4}
+    "requirements": {"knight": 5, "wizard": 4},
+    "armor": "heavy"
   },
   "starseer": {
     "name": "Starseer",
@@ -489,7 +511,8 @@
     "shields": false,
     "undead": false,
     "assignable": true,
-    "requirements": {"priest": 5, "wizard": 3}
+    "requirements": {"priest": 5, "wizard": 3},
+    "armor": "heavy"
   },
   "bladedancer": {
     "name": "Bladedancer",
@@ -510,6 +533,7 @@
     "shields": false,
     "undead": false,
     "assignable": true,
-    "requirements": {"shade": 4, "brawler": 3}
+    "requirements": {"shade": 4, "brawler": 3},
+    "armor": "heavy"
   }
 }

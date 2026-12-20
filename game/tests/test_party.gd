@@ -120,8 +120,8 @@ func test_compare_shows_before_and_after_without_changing_gear() -> void:
 	check_eq(int(coat.after.def), int(coat.before.def) + 3)
 	check_eq(p.compare(db, imani, "weapon", "").change.atk, -2, "taking off the Practice Sword")
 	check_eq(imani.gear.armor, "cloth_tunic", "a comparison changes nothing")
-	check_eq(p.equipment_with(imani, "weapon", ""), PackedStringArray(["leather_cap", "cloth_tunic", "leather_gloves", "leather_boots"]))
-	check_eq(p.equipment_with(imani, "shield", "dawnsworn_shield")[1], "dawnsworn_shield", "slot order")
+	check_eq(p.equipment_with(db, imani, "weapon", ""), PackedStringArray(["leather_cap", "cloth_tunic", "leather_gloves", "leather_boots"]))
+	check_eq(p.equipment_with(db, imani, "shield", "dawnsworn_shield")[1], "dawnsworn_shield", "slot order")
 
 
 func test_perished_members_leave_with_their_gear() -> void:
@@ -300,7 +300,7 @@ func test_starting_loadouts_and_the_dev_sample_are_valid() -> void:
 			var problems := Party.loadout_problems(db, rec.equipment, int(rec.level), rec.job, int(rec.job_level))
 			check(problems.is_empty(), "%s: %s" % [id, ", ".join(problems)])
 	check_eq(Party.loadout_problems(db, ["iron_blade", "oak_staff", "healing_tonic", "dawnsworn_helm"], 1, "squire"),
-		PackedStringArray(["iron_blade and oak_staff in one weapon slot", "healing_tonic, which can't be worn", "dawnsworn_helm: Requires Lv 46."]))
+		PackedStringArray(["healing_tonic, which can't be worn", "oak_staff: Squires can't dual wield.", "dawnsworn_helm: Requires Lv 46."]))
 	var def: Variant = JsonUtil.load_file(SAMPLE)
 	check(Party.validate_start(db, def).is_empty(), ", ".join(Party.validate_start(db, def)))
 	check_eq(FileAccess.get_file_as_string(SAMPLE), JsonUtil.pretty(def) + "\n", "formatted (run scripts/format-data.sh)")
@@ -453,23 +453,95 @@ func test_changing_jobs_returns_gear_the_new_job_cant_use() -> void:
 	var p := Party.load_start(db, "res://battles/opening_ambush.json")
 	var lys := p.member("lys")
 	check(p.equip(db, lys, "head", "glory_helm"))
-	var trial := Party.as_job(db, lys, "chemist")
 	check_eq(Party.gear_off_for(db, lys, "chemist"), [{"slot": "weapon", "item": "practice_sword", "reason": "Chemists can't wield this weapon."},
 		{"slot": "head", "item": "glory_helm", "reason": "Requires Squire."}] as Array[Dictionary])
+	var on := p.gear_on_for(db, lys, "chemist")
+	var trial := p.preview_job(db, lys, "chemist")
 	check(lys.job == "squire" and lys.gear.head == "glory_helm", "a preview changes nothing")
 	check(p.change_job(db, lys, "chemist"))
-	check(not lys.gear.has("head") and p.owned("glory_helm") == 1, "the Squire set's helm went back to the stash")
-	check(not lys.gear.has("weapon") and p.owned("practice_sword") == 1, "Chemists shoot guns, so the sword went back too")
+	check(p.owned("glory_helm") == 1 and p.owned("practice_sword") == 1, "the Squire's sword and set helm went back to the stash")
 	check_eq(lys.gear.armor, "cloth_tunic", "general gear stays on")
-	check_eq(p.stats(db, lys), p.stats(db, trial), "the preview matched")
-	check(p.equip(db, lys, "weapon", "tinkers_pistol"), "Chemists wield guns")
+	check_eq([lys.gear.weapon, lys.gear.shield], ["tinkers_pistol", "bronze_square_shield"], "the best gun and shield came out of the stash")
+	check_eq(on.map(func(o: Dictionary) -> String: return o.slot).slice(0, 3), ["weapon", "shield", "head"], "every empty slot fills, weapon first")
+	check_eq(lys.gear, trial.gear, "the preview matched")
+	check_eq(p.stats(db, lys), p.stats(db, trial))
 	check_eq(p.battle_unit(db, lys).attack, "gun_shot", "the gun gives its own Attack")
-	check(p.equip(db, lys, "shield", "bronze_square_shield"), "Chemists carry shields")
 	check_eq(Party.gear_off_for(db, lys, "squire").map(func(g: Dictionary) -> String: return g.reason),
 		["Squires can't wield this weapon.", "Squires can't wield shields."])
 	check(p.change_job(db, lys, "squire"))
 	check_eq(p.owned("bronze_square_shield"), 1)
+	check_eq(lys.gear.weapon, "glory_long_sword", "back as a Squire: the best sword in the stash")
 	check(Party.from_dict(db, p.to_dict()) != null, "the party still loads")
+
+
+func test_two_handed_weapons_leave_no_hand_for_a_shield() -> void:
+	var db := GameData.load_all()
+	var p := Party.create(db, ["rhen"], {"bronze_two_handed_sword": 1, "bronze_square_shield": 1, "ash_bow": 1, "iron_crossbow": 1})
+	var rhen := p.member("rhen")
+	rhen.level = 10
+	check(p.equip(db, rhen, "shield", "bronze_square_shield"))
+	check_eq(p.equipment_with(db, rhen, "weapon", "bronze_two_handed_sword").has("bronze_square_shield"), false, "the preview drops the shield")
+	check(p.equip(db, rhen, "weapon", "bronze_two_handed_sword"), "a two-handed weapon goes on...")
+	check(not rhen.gear.has("shield") and p.owned("bronze_square_shield") == 1, "...and the shield goes back")
+	check_eq(p.equip_problem(db, rhen, "shield", "bronze_square_shield"), "The two-handed weapon needs both hands.")
+	check(p.equip(db, rhen, "weapon", "ash_bow"), "bows take both hands too")
+	check_eq(p.equip_problem(db, rhen, "shield", "bronze_square_shield"), "The two-handed weapon needs both hands.")
+	check(p.equip(db, rhen, "weapon", "iron_crossbow") and p.equip(db, rhen, "shield", "bronze_square_shield"), "a crossbow is one-handed")
+	check_eq(Party.loadout_problems(db, ["ash_bow", "bronze_square_shield"], 10, "vanguard"), PackedStringArray(["bronze_square_shield: The two-handed weapon needs both hands."]))
+	var saved := p.to_dict()
+	saved.members[0].gear.weapon = "ash_bow"
+	check(Party.from_dict(db, saved) == null, "saves can't hold a bow and a shield")
+	for weapon_class in ["two_handed_sword", "short_bow", "long_bow", "book"]:
+		check(weapon_class in GameData.TWO_HANDED, weapon_class)
+	for weapon_class in ["crossbow", "gun", "dagger", "long_sword", "polearm"]:
+		check(not weapon_class in GameData.TWO_HANDED, weapon_class)
+
+
+func test_jobs_wear_armor_up_to_their_weight() -> void:
+	var db := GameData.load_all()
+	var p := Party.create(db, ["rhen"], {"steel_armor": 1, "chain_coat": 1, "leather_vest": 1, "iron_helm": 1})
+	var rhen := p.member("rhen")
+	rhen.level = 10
+	check_eq(p.equip_problem(db, rhen, "armor", "steel_armor"), "", "heavy by default")
+	db.get_record("jobs", "vanguard").armor = "medium"
+	check_eq(p.equip_problem(db, rhen, "armor", "steel_armor"), "Vanguards can't wear heavy armor.")
+	check_eq(p.equip_problem(db, rhen, "armor", "chain_coat"), "", "medium fits")
+	check_eq(p.equip_problem(db, rhen, "armor", "leather_vest"), "", "lighter fits too")
+	db.get_record("jobs", "vanguard").armor = "light"
+	check_eq(p.equip_problem(db, rhen, "armor", "chain_coat"), "Vanguards can't wear medium armor.")
+	check_eq(p.equip_problem(db, rhen, "head", "iron_helm"), "", "pieces without a weight fit every job")
+	check_eq(Party.gear_off_for(db, rhen, "vanguard"), [{"slot": "armor", "item": "chain_coat", "reason": "Vanguards can't wear medium armor."}] as Array[Dictionary])
+	check(db.validate().is_empty(), "\n".join(db.validate()))
+	db.get_record("items", "bronze_square_shield").armor_class = "heavy"
+	check("weapons and shields have no armor_class" in "\n".join(db.validate()))
+
+
+func test_dual_wield_puts_a_one_handed_weapon_in_the_off_hand() -> void:
+	var db := GameData.load_all()
+	var grip := GameData.new_record("abilities")
+	grip.merge({"name": "Twin Grip", "kind": "passive", "menu": "passive", "dual_wield": true, "unlock_level": 2}, true)
+	db.tables["abilities"]["twin_grip"] = grip
+	db.get_record("jobs", "vanguard").abilities.append("twin_grip")
+	check(db.validate().is_empty(), "\n".join(db.validate()))
+	var p := Party.create(db, ["rhen"], {"iron_dagger": 2, "bronze_two_handed_sword": 1, "bronze_square_shield": 1})
+	var rhen := p.member("rhen")
+	rhen.level = 10
+	rhen.job_level = 1
+	check_eq(p.equip_problem(db, rhen, "shield", "iron_dagger"), "Requires Twin Grip (Job Lv 2).")
+	check(not "iron_dagger" in p.slot_options(db, rhen, "shield").map(func(o: Dictionary) -> String: return o.id), "the shield slot lists weapons only once learned")
+	rhen.job_level = 2
+	check("iron_dagger" in p.slot_options(db, rhen, "shield").map(func(o: Dictionary) -> String: return o.id))
+	check(p.equip(db, rhen, "weapon", "iron_dagger") and p.equip(db, rhen, "shield", "iron_dagger"), "a dagger in each hand")
+	check_eq(p.owned("iron_dagger"), 0)
+	check_eq(p.battle_unit(db, rhen).atk, p.battle_unit(db, rhen, ["iron_blade"]).atk - 4 + 3 + 3, "both weapons add ATK")
+	check_eq(p.equip_problem(db, rhen, "shield", "bronze_two_handed_sword"), "Two-handed weapons can't go in the off hand.")
+	check(Party.from_dict(db, p.to_dict()) != null, "an off-hand weapon saves")
+	check_eq(Party.gear_from_list(db, ["iron_dagger", "leather_vest", "iron_dagger"]), {"weapon": "iron_dagger", "armor": "leather_vest", "shield": "iron_dagger"} as Dictionary[String, String])
+	check(Party.loadout_problems(db, ["iron_dagger", "iron_dagger"], 10, "vanguard", 2).is_empty())
+	check_eq(Party.loadout_problems(db, ["iron_dagger", "iron_dagger"], 10, "vanguard", 1), PackedStringArray(["iron_dagger: Requires Twin Grip (Job Lv 2)."]))
+	check_eq(Party.gear_off_for(db, rhen, "squire").map(func(g: Dictionary) -> String: return g.reason), ["Squires can't dual wield."], "the off hand empties for a job without it")
+	check(p.equip(db, rhen, "weapon", "bronze_two_handed_sword"), "a two-handed weapon...")
+	check(not rhen.gear.has("shield") and p.owned("iron_dagger") == 2, "...sends the off-hand weapon back")
 
 
 func test_victories_earn_jp_in_the_job_fought_as() -> void:

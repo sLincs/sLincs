@@ -28,6 +28,7 @@ const SCHEMA := {
 		"hp": 30, "mp": 10, "atk": 5, "def": 5, "mag": 5, "res": 5, "spd": 6,
 		"move": 4, "jump": 2, "move_pattern": "free", "attack": "strike", "abilities": [],
 		"weapons": [], "shields": true,  # weapon classes the job wields (empty: any); shield use
+		"armor": "heavy",  # heaviest items.armor_class the job wears: light, medium or heavy
 		"undead": false,  # healing and revival hurt this job (see Combat.effect_kind)
 		"assignable": false,  # in the job tree: party members can take it in Job Assignment
 		"requirements": {},  # {"job_id": job_level} it takes to unlock; none: a starting job (see Jobs)
@@ -38,6 +39,7 @@ const SCHEMA := {
 		"miss": 0, "dodge": 0, "block": 0, "resist": 0,
 		"weapon_class": "",  # a passive that lets its job wield this class once learned
 		"command": "",  # a passive that unlocks a battle command once learned: item or throw
+		"dual_wield": false,  # a passive that lets the off hand (shield slot) hold a one-handed weapon
 		"clear_path": false,  # trees, rocks and high ground between user and target block it
 	},
 	"items": {
@@ -45,6 +47,7 @@ const SCHEMA := {
 		"atk": 0, "def": 0, "mag": 0, "res": 0, "spd": 0, "price": 0, "ability": "",
 		"restore_hp": 0, "restore_mp": 0,  # fixed amounts for healing and reviving items
 		"weapon_class": "", "jobs": [],
+		"armor_class": "",  # light, medium or heavy, against jobs.armor; "" fits every job
 		"attack": "",  # a weapon's own Attack (such as a gun's long shot); none: the job's attack
 		"area": 0,  # tiles around the target an item also reaches when used or thrown (potions: 1)
 		"discard": "drop",  # how the Items screen removes it: drop, empty, destroy or keep (never)
@@ -78,10 +81,16 @@ const OPTIONAL_REFS := {"items": ["ability", "attack"], "units": ["loot"], "king
 ## Weapon classes for jobs.weapons, plus "" (none) for items and abilities.
 const WEAPON_CLASSES := [
 	"dagger", "long_sword", "two_handed_sword", "short_bow", "long_bow", "crossbow", "gun", "staff",
+	"book", "polearm",
 ]
 const WEAPON_CLASS_OR_NONE := [
 	"", "dagger", "long_sword", "two_handed_sword", "short_bow", "long_bow", "crossbow", "gun", "staff",
+	"book", "polearm",
 ]
+## Weapon classes that take both hands: no shield and nothing in the off hand.
+const TWO_HANDED := ["two_handed_sword", "short_bow", "long_bow", "book"]
+## Armor weights, lightest first. A job wears its `armor` weight and anything lighter.
+const ARMOR_CLASSES := ["light", "medium", "heavy"]
 ## Item types. The gear slots are Party.GEAR_SLOTS. A consumable (potion) is used with the Item
 ## command. Throwing items can only be thrown. Misc and quest items stay in the stash.
 const ITEM_SLOTS := ["weapon", "shield", "head", "armor", "hands", "legs", "feet", "amulet", "ring", "belt", "consumable", "throwing", "misc", "quest"]
@@ -92,7 +101,7 @@ const ITEM_CATEGORIES := ["items", "head", "necklace", "chest", "belt", "gloves"
 const ENUMS := {
 	"kingdoms": {"quarter": ["sw", "nw", "ne", "se"]},
 	"terrain": {"prop": ["", "tree"]},  # model drawn on top of the tile
-	"jobs": {"move_pattern": ["free", "line"], "weapons": WEAPON_CLASSES},
+	"jobs": {"move_pattern": ["free", "line"], "weapons": WEAPON_CLASSES, "armor": ARMOR_CLASSES},
 	"abilities": {
 		"kind": ["physical", "magical", "heal", "revive", "guard", "passive"],
 		"target": ["enemy", "ally"],
@@ -103,6 +112,7 @@ const ENUMS := {
 	"items": {
 		"slot": ITEM_SLOTS,
 		"weapon_class": WEAPON_CLASS_OR_NONE,
+		"armor_class": ["", "light", "medium", "heavy"],
 		"rarity": ["common", "uncommon", "rare", "epic", "legendary"],
 		"discard": ["drop", "empty", "destroy", "keep"],
 		"categories": ITEM_CATEGORIES,
@@ -218,6 +228,10 @@ func validate() -> PackedStringArray:
 				var unlock: Variant = rec.get("unlock_level")
 				if (unlock is float or unlock is int) and (unlock < 1 or unlock > Jobs.MAX_LEVEL or unlock != int(unlock)):
 					errors.append("%s.unlock_level: expected a whole Job Lv from 1 to %d" % [where, Jobs.MAX_LEVEL])
+			if t == "abilities" and rec.get("dual_wield", false) == true and rec.get("kind") != "passive":
+				errors.append("%s: only a passive can grant dual wield" % where)
+			if t == "items" and rec.get("armor_class", "") != "" and rec.get("slot") in ["weapon", "shield"]:
+				errors.append("%s: weapons and shields have no armor_class" % where)
 			if t == "abilities" and rec.get("command", "") != "" and rec.get("kind") != "passive":
 				errors.append("%s: only a passive can grant a command" % where)
 			if t == "units":

@@ -258,7 +258,7 @@ func _add_row(content: Control, item_id: String, reason: String) -> void:
 func worn_preview() -> PackedStringArray:
 	if _candidate.is_empty() or _candidate.reason != "":
 		return member().equipment()
-	return party.equipment_with(member(), _candidate.slot, _candidate.item)
+	return party.equipment_with(db, member(), _candidate.slot, _candidate.item)
 
 
 func _try(item_id: String, reason: String) -> void:

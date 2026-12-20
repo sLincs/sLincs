@@ -19,7 +19,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "ash_bow": {
     "name": "Ash Bow",
@@ -41,7 +42,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": "quick_shot"
+    "attack": "quick_shot",
+    "armor_class": ""
   },
   "yew_long_bow": {
     "name": "Yew Long Bow",
@@ -63,7 +65,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": "aimed_shot"
+    "attack": "aimed_shot",
+    "armor_class": ""
   },
   "iron_crossbow": {
     "name": "Iron Crossbow",
@@ -85,7 +88,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": "bolt_shot"
+    "attack": "bolt_shot",
+    "armor_class": ""
   },
   "tinkers_pistol": {
     "name": "Tinker's Pistol",
@@ -107,7 +111,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": "gun_shot"
+    "attack": "gun_shot",
+    "armor_class": ""
   },
   "oak_staff": {
     "name": "Oak Staff",
@@ -129,7 +134,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "leather_vest": {
     "name": "Leather Vest",
@@ -151,7 +157,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": "light"
   },
   "chain_coat": {
     "name": "Chain Coat",
@@ -173,7 +180,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": "medium"
   },
   "swift_boots": {
     "name": "Swift Boots",
@@ -195,7 +203,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "healing_tonic": {
     "name": "Healing Tonic",
@@ -217,7 +226,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "practice_sword": {
     "name": "Practice Sword",
@@ -239,7 +249,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "grandfathers_sword": {
     "name": "Grandfather's Sword",
@@ -261,7 +272,8 @@
     "area": 0,
     "discard": "keep",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "cloth_tunic": {
     "name": "Cloth Tunic",
@@ -283,7 +295,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": "light"
   },
   "leather_cap": {
     "name": "Leather Cap",
@@ -305,7 +318,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "leather_gloves": {
     "name": "Leather Gloves",
@@ -327,7 +341,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "leather_boots": {
     "name": "Leather Boots",
@@ -349,7 +364,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "dawnsworn_blade": {
     "name": "Dawnsworn Blade",
@@ -371,7 +387,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "dawnsworn_shield": {
     "name": "Dawnsworn Shield",
@@ -393,7 +410,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "dawnsworn_helm": {
     "name": "Dawnsworn Helm",
@@ -415,7 +433,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "dawnsworn_plate": {
     "name": "Dawnsworn Plate",
@@ -437,7 +456,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": "medium"
   },
   "dawnsworn_gauntlets": {
     "name": "Dawnsworn Gauntlets",
@@ -459,7 +479,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "dawnsworn_greaves": {
     "name": "Dawnsworn Greaves",
@@ -481,7 +502,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "rusty_knife": {
     "name": "Rusty Knife",
@@ -503,7 +525,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "glory_long_sword": {
     "name": "Glory Long Sword",
@@ -525,7 +548,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "glory_helm": {
     "name": "Glory Helm",
@@ -547,7 +571,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "glory_armor": {
     "name": "Glory Armor",
@@ -569,7 +594,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": "heavy"
   },
   "glory_gauntlets": {
     "name": "Glory Gauntlets",
@@ -591,7 +617,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "glory_greaves": {
     "name": "Glory Greaves",
@@ -613,7 +640,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "glory_amulet": {
     "name": "Glory Amulet",
@@ -635,7 +663,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "glory_ring": {
     "name": "Glory Ring",
@@ -657,7 +686,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "glory_belt": {
     "name": "Glory Belt",
@@ -679,7 +709,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "bronze_helm": {
     "name": "Bronze Helm",
@@ -701,7 +732,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "bronze_armor": {
     "name": "Bronze Armor",
@@ -723,7 +755,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": "heavy"
   },
   "bronze_gauntlets": {
     "name": "Bronze Gauntlets",
@@ -745,7 +778,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "bronze_greaves": {
     "name": "Bronze Greaves",
@@ -767,7 +801,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "bronze_long_sword": {
     "name": "Bronze Long Sword",
@@ -789,7 +824,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "bronze_dagger": {
     "name": "Bronze Dagger",
@@ -811,7 +847,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "bronze_two_handed_sword": {
     "name": "Bronze Two-Handed Sword",
@@ -833,7 +870,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "bronze_square_shield": {
     "name": "Bronze Square Shield",
@@ -855,7 +893,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "iron_helm": {
     "name": "Iron Helm",
@@ -877,7 +916,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "iron_armor": {
     "name": "Iron Armor",
@@ -899,7 +939,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": "heavy"
   },
   "iron_gauntlets": {
     "name": "Iron Gauntlets",
@@ -921,7 +962,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "iron_greaves": {
     "name": "Iron Greaves",
@@ -943,7 +985,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "iron_long_sword": {
     "name": "Iron Long Sword",
@@ -965,7 +1008,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "iron_dagger": {
     "name": "Iron Dagger",
@@ -987,7 +1031,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "iron_two_handed_sword": {
     "name": "Iron Two-Handed Sword",
@@ -1009,7 +1054,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "iron_square_shield": {
     "name": "Iron Square Shield",
@@ -1031,7 +1077,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "steel_helm": {
     "name": "Steel Helm",
@@ -1053,7 +1100,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "steel_armor": {
     "name": "Steel Armor",
@@ -1075,7 +1123,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": "heavy"
   },
   "steel_gauntlets": {
     "name": "Steel Gauntlets",
@@ -1097,7 +1146,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "steel_greaves": {
     "name": "Steel Greaves",
@@ -1119,7 +1169,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "steel_long_sword": {
     "name": "Steel Long Sword",
@@ -1141,7 +1192,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "steel_dagger": {
     "name": "Steel Dagger",
@@ -1163,7 +1215,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "steel_two_handed_sword": {
     "name": "Steel Two-Handed Sword",
@@ -1185,7 +1238,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "steel_square_shield": {
     "name": "Steel Square Shield",
@@ -1207,7 +1261,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "ember_amulet": {
     "name": "Ember Amulet",
@@ -1229,7 +1284,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "harbor_amulet": {
     "name": "Harbor Amulet",
@@ -1251,7 +1307,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "moon_amulet": {
     "name": "Moon Amulet",
@@ -1273,7 +1330,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "willow_amulet": {
     "name": "Willow Amulet",
@@ -1295,7 +1353,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "ash_belt": {
     "name": "Ash Belt",
@@ -1317,7 +1376,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "riveted_belt": {
     "name": "Riveted Belt",
@@ -1339,7 +1399,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "courier_belt": {
     "name": "Courier Belt",
@@ -1361,7 +1422,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "forge_belt": {
     "name": "Forge Belt",
@@ -1383,7 +1445,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "copper_ruby_ring": {
     "name": "Copper Ruby Ring",
@@ -1405,7 +1468,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "silver_ruby_ring": {
     "name": "Silver Ruby Ring",
@@ -1427,7 +1491,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "gold_ruby_ring": {
     "name": "Gold Ruby Ring",
@@ -1449,7 +1514,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "rose_ruby_ring": {
     "name": "Rose Ruby Ring",
@@ -1471,7 +1537,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "copper_jade_ring": {
     "name": "Copper Jade Ring",
@@ -1493,7 +1560,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "silver_jade_ring": {
     "name": "Silver Jade Ring",
@@ -1515,7 +1583,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "gold_jade_ring": {
     "name": "Gold Jade Ring",
@@ -1537,7 +1606,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "rose_jade_ring": {
     "name": "Rose Jade Ring",
@@ -1559,7 +1629,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "copper_pearl_ring": {
     "name": "Copper Pearl Ring",
@@ -1581,7 +1652,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "silver_pearl_ring": {
     "name": "Silver Pearl Ring",
@@ -1603,7 +1675,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "gold_pearl_ring": {
     "name": "Gold Pearl Ring",
@@ -1625,7 +1698,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "rose_pearl_ring": {
     "name": "Rose Pearl Ring",
@@ -1647,7 +1721,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "copper_opal_ring": {
     "name": "Copper Opal Ring",
@@ -1669,7 +1744,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "silver_opal_ring": {
     "name": "Silver Opal Ring",
@@ -1691,7 +1767,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "gold_opal_ring": {
     "name": "Gold Opal Ring",
@@ -1713,7 +1790,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "rose_opal_ring": {
     "name": "Rose Opal Ring",
@@ -1735,7 +1813,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "healing_potion": {
     "name": "Healing Potion",
@@ -1757,7 +1836,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "large_healing_potion": {
     "name": "Large Healing Potion",
@@ -1779,7 +1859,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "super_healing_potion": {
     "name": "Super Healing Potion",
@@ -1801,7 +1882,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "huge_healing_potion": {
     "name": "Huge Healing Potion",
@@ -1823,7 +1905,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "revive": {
     "name": "Revive",
@@ -1845,7 +1928,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "magic_potion": {
     "name": "Magic Potion",
@@ -1867,7 +1951,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "large_magic_potion": {
     "name": "Large Magic Potion",
@@ -1889,7 +1974,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "super_magic_potion": {
     "name": "Super Magic Potion",
@@ -1911,7 +1997,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "huge_magic_potion": {
     "name": "Huge Magic Potion",
@@ -1933,7 +2020,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "rejuvenation_potion": {
     "name": "Rejuvenation Potion",
@@ -1955,7 +2043,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "large_rejuvenation_potion": {
     "name": "Large Rejuvenation Potion",
@@ -1977,7 +2066,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "super_rejuvenation_potion": {
     "name": "Super Rejuvenation Potion",
@@ -1999,7 +2089,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "huge_rejuvenation_potion": {
     "name": "Huge Rejuvenation Potion",
@@ -2021,7 +2112,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "anti_poison_potion": {
     "name": "Anti-Poison Potion",
@@ -2043,7 +2135,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "wake_up_potion": {
     "name": "Wake-Up Potion",
@@ -2065,7 +2158,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "charm_reversal_potion": {
     "name": "Charm-Reversal Potion",
@@ -2087,7 +2181,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "remove_slow_potion": {
     "name": "Remove-Slow Potion",
@@ -2109,7 +2204,8 @@
     "area": 1,
     "discard": "empty",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "throwing_knife": {
     "name": "Throwing Knife",
@@ -2131,7 +2227,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "hatchet": {
     "name": "Hatchet",
@@ -2153,7 +2250,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "javelin": {
     "name": "Javelin",
@@ -2175,7 +2273,8 @@
     "area": 0,
     "discard": "drop",
     "categories": [],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   },
   "fire_flask": {
     "name": "Fire Flask",
@@ -2197,6 +2296,7 @@
     "area": 1,
     "discard": "destroy",
     "categories": ["items"],
-    "attack": ""
+    "attack": "",
+    "armor_class": ""
   }
 }

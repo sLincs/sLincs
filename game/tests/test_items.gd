@@ -123,7 +123,7 @@ func test_greaves_go_on_the_legs_and_boots_on_the_feet() -> void:
 	check(p.equip(db, pip, "legs", "bronze_greaves"))
 	check_eq(pip.gear.feet, "leather_boots", "the boots stay on")
 	check(Party.loadout_problems(db, pip.equipment(), 1, "squire").is_empty())
-	check_eq(p.stats(db, pip).def - p.stats(db, pip, p.equipment_with(pip, "legs", "")).def, 2, "the greaves add their defense")
+	check_eq(p.stats(db, pip).def - p.stats(db, pip, p.equipment_with(db, pip, "legs", "")).def, 2, "the greaves add their defense")
 	check_eq(p.equip_problem(db, pip, "weapon", "throwing_knife"), "Throwing Knife can't be worn.")
 	var art := CharacterArt.load_manifest()
 	check("legs" in art.dressed(db, "pip", "squire", pip.equipment()).layers, "greaves draw over the boots")

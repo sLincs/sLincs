@@ -17,7 +17,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "shield_bash": {
     "name": "Shield Bash",
@@ -37,7 +38,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "twin_cut": {
     "name": "Twin Cut",
@@ -57,7 +59,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "quick_shot": {
     "name": "Quick Shot",
@@ -77,7 +80,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "aimed_shot": {
     "name": "Aimed Shot",
@@ -97,7 +101,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "ember": {
     "name": "Ember",
@@ -117,7 +122,8 @@
     "resist": 10,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "frost_lance": {
     "name": "Frost Lance",
@@ -137,7 +143,8 @@
     "resist": 10,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "mend": {
     "name": "Mend",
@@ -157,7 +164,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "bite": {
     "name": "Bite",
@@ -177,7 +185,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "radiant_cleave": {
     "name": "Radiant Cleave",
@@ -197,7 +206,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "dawn_lance": {
     "name": "Dawn Lance",
@@ -217,7 +227,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "mending_light": {
     "name": "Mending Light",
@@ -237,7 +248,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "second_dawn": {
     "name": "Second Dawn",
@@ -257,7 +269,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "verdict": {
     "name": "Verdict",
@@ -277,7 +290,8 @@
     "resist": 10,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "sanctuary": {
     "name": "Sanctuary",
@@ -297,7 +311,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "bulwark": {
     "name": "Bulwark",
@@ -317,7 +332,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "two_handed": {
     "name": "Two Handed!",
@@ -337,7 +353,8 @@
     "resist": 0,
     "weapon_class": "two_handed_sword",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "item": {
     "name": "Item",
@@ -357,7 +374,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "item",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "throw": {
     "name": "Throw Item",
@@ -377,7 +395,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "throw",
-    "clear_path": true
+    "clear_path": true,
+    "dual_wield": false
   },
   "flame_burst": {
     "name": "Flame Burst",
@@ -397,7 +416,8 @@
     "resist": 10,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "pin_shot": {
     "name": "Pin Shot",
@@ -417,7 +437,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": true
+    "clear_path": true,
+    "dual_wield": false
   },
   "arc_volley": {
     "name": "Arc Volley",
@@ -437,7 +458,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "heartseeker": {
     "name": "Heartseeker",
@@ -457,7 +479,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": true
+    "clear_path": true,
+    "dual_wield": false
   },
   "backstab": {
     "name": "Backstab",
@@ -477,7 +500,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "gutter_dart": {
     "name": "Gutter Dart",
@@ -497,7 +521,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": true
+    "clear_path": true,
+    "dual_wield": false
   },
   "nightfall_cut": {
     "name": "Nightfall Cut",
@@ -517,7 +542,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "haymaker": {
     "name": "Haymaker",
@@ -537,7 +563,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "second_wind": {
     "name": "Second Wind",
@@ -557,7 +584,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "rising_knee": {
     "name": "Rising Knee",
@@ -577,7 +605,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "poultice": {
     "name": "Poultice",
@@ -597,7 +626,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "thornspray": {
     "name": "Thornspray",
@@ -617,7 +647,8 @@
     "resist": 10,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "waking_draught": {
     "name": "Waking Draught",
@@ -637,7 +668,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "thunderclap": {
     "name": "Thunderclap",
@@ -657,7 +689,8 @@
     "resist": 10,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "gale_spear": {
     "name": "Gale Spear",
@@ -677,7 +710,8 @@
     "resist": 10,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "tempest": {
     "name": "Tempest",
@@ -697,7 +731,8 @@
     "resist": 10,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "rampart_strike": {
     "name": "Rampart Strike",
@@ -717,7 +752,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "steadfast": {
     "name": "Steadfast",
@@ -737,7 +773,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "oathmend": {
     "name": "Oathmend",
@@ -757,7 +794,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "plunge": {
     "name": "Plunge",
@@ -777,7 +815,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "cleaving_dive": {
     "name": "Cleaving Dive",
@@ -797,7 +836,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "rune_edge": {
     "name": "Rune Edge",
@@ -817,7 +857,8 @@
     "resist": 10,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "sigil_cut": {
     "name": "Sigil Cut",
@@ -837,7 +878,8 @@
     "resist": 10,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "rune_storm": {
     "name": "Rune Storm",
@@ -857,7 +899,8 @@
     "resist": 10,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "falling_star": {
     "name": "Falling Star",
@@ -877,7 +920,8 @@
     "resist": 10,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "moonbalm": {
     "name": "Moonbalm",
@@ -897,7 +941,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "starlit_return": {
     "name": "Starlit Return",
@@ -917,7 +962,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "crescent_cut": {
     "name": "Crescent Cut",
@@ -937,7 +983,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "whirl_step": {
     "name": "Whirl Step",
@@ -957,7 +1004,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "final_bow": {
     "name": "Final Bow",
@@ -977,7 +1025,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "gun_shot": {
     "name": "Gun Shot",
@@ -997,7 +1046,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": true
+    "clear_path": true,
+    "dual_wield": false
   },
   "bolt_shot": {
     "name": "Bolt Shot",
@@ -1017,7 +1067,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": true
+    "clear_path": true,
+    "dual_wield": false
   },
   "far_shot": {
     "name": "Far Shot",
@@ -1037,7 +1088,8 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": false
+    "clear_path": false,
+    "dual_wield": false
   },
   "piercing_arrow": {
     "name": "Piercing Arrow",
@@ -1057,6 +1109,7 @@
     "resist": 0,
     "weapon_class": "",
     "command": "",
-    "clear_path": true
+    "clear_path": true,
+    "dual_wield": false
   }
 }
