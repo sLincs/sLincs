@@ -1,6 +1,6 @@
 extends SceneTree
 ## Export the starting outfits as glTF with rigid joints and sampled motion.
-## godot --headless --path game -s res://cli/export_models.gd -- /absolute/output/directory
+## godot --headless --path game -s res://cli/export_models.gd -- [--enemies] /absolute/output/directory
 
 const Model := preload("res://src/battle/models/battle_model.gd")
 
@@ -11,13 +11,17 @@ func _initialize() -> void:
 
 func _export() -> void:
 	var args := OS.get_cmdline_user_args()
+	var enemies := not args.is_empty() and args[0] == "--enemies"
+	if enemies:
+		args.remove_at(0)
 	if args.size() != 1 or not args[0].is_absolute_path() or DirAccess.make_dir_recursive_absolute(args[0]) != OK:
 		printerr("Provide an absolute output directory after --")
 		quit(1)
 		return
 	var db := GameData.load_all()
 	var art := CharacterArt.load_manifest()
-	for id: String in db.table("units"):
+	var ids := Model.chapter_one_enemies() if enemies else db.table("units").keys()
+	for id: String in ids:
 		var unit := BattleUnit.from_data(db, id)
 		var model := Model.new()
 		model.name = id
@@ -34,7 +38,7 @@ func _export() -> void:
 			printerr("Failed to export ", id, " (", error_string(result), ")")
 			quit(1)
 			return
-	print("Exported %d models." % db.table("units").size())
+	print("Exported %d models." % ids.size())
 	quit()
 
 

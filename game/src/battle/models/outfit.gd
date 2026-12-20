@@ -50,6 +50,7 @@ var id: String
 var job: String
 var weapon := ""  # the held weapon's class
 const BOWS := ["short_bow", "long_bow", "crossbow"]  # drawn alike until each has art
+var palette: Array
 var skin: Color
 var cloth: Color
 var edge: Color
@@ -96,8 +97,27 @@ func build(db: GameData, art: CharacterArt, u: BattleUnit, cache: Dictionary = {
 		trim[record.slot] = accent if accent.a > 0.0 else GOLD
 		if record.slot == "weapon":
 			weapon = record.weapon_class
-	var colors: Array = COLORS.get(id, ["d89764", "47242d", "bb652c"])
-	skin = Color(colors[0])
+	_fit(db, u)
+	var head_key := "head:%s/%s/%s" % [id, gear.get("head", ""), trim.get("head", GOLD).to_html()]
+	if not cache.has(head_key):
+		cache[head_key] = with_lods(_sculpt_head())
+	var head: ArrayMesh = cache[head_key]
+	_torso()
+	_part("Head", "Torso", Vector3(0, 115, 1), head)
+	for side: int in [-1, 1]:
+		var suffix := "R" if side < 0 else "L"
+		_leg(side, suffix)
+		_arm(side, suffix)
+	if weapon != "":
+		_weapon()
+	if gear.has("shield"):
+		_shield()
+	return parts
+
+
+func _fit(db: GameData, u: BattleUnit) -> void:
+	palette = COLORS.get(id, ["d89764", "47242d", "bb652c"])
+	skin = Color(palette[0])
 	cloth = {"squire": LINEN, "archer": Color("#35745b"), "ranger": Color("#2c5e3c"), "thief": Color("#207682"),
 		"wizard": Color("#644689"), "white_mage": Color("#eeedd3"), "chemist": Color("#da9139"),
 		"white_knight": SILVER}.get(job, Color("#415e84"))
@@ -111,21 +131,10 @@ func build(db: GameData, art: CharacterArt, u: BattleUnit, cache: Dictionary = {
 	if not Party.completed_set(db, job, u.equipment).is_empty():
 		plate = Color("#ffe19c")
 		edge = Color("#752e29")
-	var head_key := "head:%s/%s/%s" % [id, gear.get("head", ""), trim.get("head", GOLD).to_html()]
-	if not cache.has(head_key):
-		cache[head_key] = with_lods(Head.new().sculpt(id, skin, Color(colors[1]), Color(colors[2]), gear.get("head", ""), trim.get("head", GOLD)))
-	var head: ArrayMesh = cache[head_key]
-	_torso()
-	_part("Head", "Torso", Vector3(0, 115, 1), head)
-	for side: int in [-1, 1]:
-		var suffix := "R" if side < 0 else "L"
-		_leg(side, suffix)
-		_arm(side, suffix)
-	if weapon != "":
-		_weapon()
-	if gear.has("shield"):
-		_shield()
-	return parts
+
+
+func _sculpt_head() -> ArrayMesh:
+	return Head.new().sculpt(id, skin, Color(palette[1]), Color(palette[2]), gear.get("head", ""), trim.get("head", GOLD))
 
 
 func _torso() -> void:

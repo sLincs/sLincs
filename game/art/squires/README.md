@@ -20,6 +20,18 @@ godot --headless --path game --script res://cli/export_models.gd -- "$HOME/sLinc
 
 Each GLB contains rigid parts with named pivots, vertex colors and Idle, Walk and Attack clips. The scene supplies lighting. The game drives these poses directly and also handles knockouts, revival and water depth.
 
+### Chapter I enemies
+
+See the [25 enemy models](../../../docs/screenshots/chapter-1-enemies.png) or run `scripts/play.sh enemies` for a live preview. Add a unit ID to start there, for example `scripts/play.sh enemies enemy_knight`. Q/E switches models, the left and right arrows rotate, Enter cycles Idle, Move, Attack and Knockout, and Esc exits. The preview uses the same model and gear as a battle. It leaves maps, encounters and saves alone.
+
+To export only these models, run the following command. The Walk clip covers each creature’s movement, including wingbeats for the Big Parrot and Bat. Battle movement supplies the flight path.
+
+```bash
+godot --headless --path game --script res://cli/export_models.gd -- --enemies "$HOME/sLincs-enemies"
+```
+
+The nine opponents with player jobs use `enemy_` followed by the job ID. The other sixteen share their ID with a non-assignable job. All start at level 2 for preview and can be edited in Tactics → Game Data. The Big Parrot flies up to eight tiles and the Bat up to four. Both cross obstacles and need an unoccupied, walkable, dry landing tile.
+
 ## Equipment and identity
 
 Each character's `unit_id` maps gameplay to the art ID. Lincs keeps `sq01`. `outfits`, `frames` and `faces` match by index; an outfit key names its gameplay item IDs and `faces` names its row group in the portrait and bubble atlases. The 2D art starts with the largest outfit for which the unit wears every required item. Give every gear state the story shows its own outfit. Optional `scale` changes a character’s size in battle (Odran 1.12). Each atlas has six columns in manifest order. Odran and the goblin repeat their equipped art in both row groups so the party strip always shows the correct face.

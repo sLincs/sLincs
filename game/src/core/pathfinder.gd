@@ -62,6 +62,22 @@ static func reachable_line(map: BattleMap, terrain_db: Dictionary, start: Vector
 	return result
 
 
+## Flight costs one per grid step. Only takeoff and landing touch the board.
+## BattleState.stop_cells removes occupied destinations as for ground movement.
+static func reachable_flight(map: BattleMap, terrain_db: Dictionary, start: Vector2i, move: int) -> Dictionary:
+	if not map.in_bounds(start):
+		return {}
+	var result := {start: {"cost": 0, "prev": start}}
+	for z in range(maxi(0, start.y - move), mini(map.depth, start.y + move + 1)):
+		var span := move - absi(z - start.y)
+		for x in range(maxi(0, start.x - span), mini(map.width, start.x + span + 1)):
+			var cell := Vector2i(x, z)
+			var t: Dictionary = terrain_db.get(map.terrain_at(cell), {})
+			if map.in_bounds(cell) and t.get("walkable", true) and not t.get("submerges", false):
+				result[cell] = {"cost": distance(start, cell), "prev": start}
+	return result
+
+
 ## Path from the start of a reachable() result to target, both ends included. Empty if unreachable.
 static func path_to(reach: Dictionary, target: Vector2i) -> Array[Vector2i]:
 	var path: Array[Vector2i] = []

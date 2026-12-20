@@ -290,14 +290,14 @@ func test_battle_validation_catches_mistakes() -> void:
 		"events": [
 			{"on": "sunrise", "do": []},
 			{"on": "ko:lincs", "do": [{"say": "stranger", "text": "hi"}, {"steal": "nothing"}, {"arrive": "odran", "cell": [99, 0]}]},
-			{"on": "ko:pip", "do": [{"steal": "grandfathers_sword", "from": "lincs", "by": "$enemey"}, {"flee": "ghost"}, {"wait": "soon"}]},
+			{"on": "ko:pip", "do": [{"steal": "grandfathers_sword", "from": "lincs", "by": "$enemey"}, {"flee": "no_such_unit"}, {"wait": "soon"}]},
 			{"on": "start", "do": [{"flee": "$attacker"}]},
 			{"on": "round:0", "do": [{"say": "lincs", "text": "Ow.", "mood": "grumpy"}]},
 		],
 		"ai": {"hold_back": {"odran": "never_set"}},
 	}
 	var errors := "\n".join(BattleState.validate_battle(db, bad))
-	for expected in ["objective must be nonempty text", "not on the player team", "unknown unit 'nobody'", "unknown item 'no_such_item'", "dragon", "sunrise", "stranger", "steal unknown item", "arrive needs a cell", "'$enemey' must be", "flee unknown unit 'ghost'", "wait needs a number", "'$attacker' only works in ko: events", "round needs a number", "say mood must be", "no event sets flag 'never_set'"]:
+	for expected in ["objective must be nonempty text", "not on the player team", "unknown unit 'nobody'", "unknown item 'no_such_item'", "dragon", "sunrise", "stranger", "steal unknown item", "arrive needs a cell", "'$enemey' must be", "flee unknown unit 'no_such_unit'", "wait needs a number", "'$attacker' only works in ko: events", "round needs a number", "say mood must be", "no event sets flag 'never_set'"]:
 		check(expected in errors, "reports: " + expected)
 
 

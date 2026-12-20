@@ -84,3 +84,48 @@ func sweep(path: Array, widths: Array, color: Color, depth := 1.0, axis := Vecto
 
 func rod(a: Vector3, b: Vector3, radius: float, color: Color, sides := 8) -> void:
 	sweep([a, a.lerp(b, 0.055), a.lerp(b, 0.945), b], [0, radius, radius, 0], color, 1.0, Vector3.RIGHT, sides)
+
+
+## Raised trim in the XY plane, turned with the piece it sits on.
+func hoop(center: Vector3, radius: float, tube: float, color: Color, basis := Basis.IDENTITY, segments := 20) -> void:
+	var path := []
+	var sizes := []
+	for i in segments + 1:
+		var a := TAU * i / segments
+		path.append(center + basis * Vector3(cos(a), sin(a), 0) * radius)
+		sizes.append(tube)
+	sweep(path, sizes, color, 1.0, basis.z, 6)
+
+
+## Glossy animal eyes with a dark rim, a vertical pupil and a pin of light.
+func eye(center: Vector3, size: float, iris: Color, turn: Basis, narrow := 0.82) -> void:
+	var ink := Color("#1c142b")
+	oval(center, Vector3(1.18, narrow+0.17, 0.51)*size, ink, turn, 12)
+	oval(center + turn.z*size*0.23, Vector3(1, narrow, 0.52)*size, iris, turn, 12)
+	oval(center + turn.z*size*0.56, Vector3(0.36, narrow*0.92, 0.3)*size, ink, turn)
+	oval(center + (turn*Vector3(-0.23, narrow*0.47, 0.81))*size, Vector3.ONE*size*0.2, Color.WHITE, turn, 6)
+
+
+## Beveled stone. Give each face its own normal so the edges stay sharp.
+func crag(p: Vector3, r: Vector3, tint: Color, turn := Basis.IDENTITY) -> void:
+	var first_vertex := _vertices.size()
+	var first_index := _indices.size()
+	loft(p, [[-r.y, 0, 0], [-r.y*0.93, r.x*0.79, r.z*0.73], [-r.y*0.42, r.x, r.z],
+		[r.y*0.58, r.x*0.93, r.z*0.96], [r.y*0.9, r.x*0.72, r.z*0.66, -r.z*0.14],
+		[r.y, 0, 0, -r.z*0.19]], tint, 6, turn)
+	var corners := _vertices.slice(first_vertex)
+	var tones := _colors.slice(first_vertex)
+	_vertices.resize(first_vertex)
+	_colors.resize(first_vertex)
+	_normals.resize(first_vertex)
+	for i in range(first_index, _indices.size(), 3):
+		var a := corners[_indices[i] - first_vertex]
+		var b := corners[_indices[i+1] - first_vertex]
+		var c := corners[_indices[i+2] - first_vertex]
+		var normal := (c-a).cross(b-a).normalized()
+		for j in range(i, i+3):
+			var k := _indices[j] - first_vertex
+			_indices[j] = _vertices.size()
+			_vertices.append(corners[k])
+			_colors.append(tones[k])
+			_normals.append(normal)

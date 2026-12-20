@@ -9,11 +9,15 @@
 #   party --options: open the Options tab
 #   items: the Inventory tab
 #   jobs: the same, opened on Job Assignment for the first member
+#   enemies [unit_id]: inspect chapter one models on a sample tile
 set -euo pipefail
 # shellcheck source=godot-env.sh
 . "$(dirname "$0")/godot-env.sh"
 if [ $# -eq 0 ]; then
   exec "$GODOT" --path .
+fi
+if [ "${1:-}" = enemies ]; then
+  exec "$GODOT" --path . -s res://cli/enemies.gd -- "${@:2}"
 fi
 if [ "${1:-}" = world ]; then
   exec "$GODOT" --path . res://scenes/world.tscn -- "${@:2}"

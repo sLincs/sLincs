@@ -42,6 +42,19 @@ func test_forecast_explains_rear_attack_chances() -> void:
 	hud.free()
 
 
+func test_flight_shows_range_once_without_repeating_the_class() -> void:
+	var hud := _mount()
+	var db := GameData.load_all()
+	hud.set_actor(BattleUnit.from_data(db, "big_parrot"), db)
+	var text := hud._unit_text.get_parsed_text()
+	check_eq(text.count("Big Parrot"), 1)
+	check("Fly 8" in text and not "Jump" in text)
+	hud.set_actor(BattleUnit.from_data(db, "lincs"), db)
+	text = hud._unit_text.get_parsed_text()
+	check("Lincs" in text and "Squire" in text and "Jump" in text)
+	hud.free()
+
+
 func test_revival_forecast_warns_of_damage_to_an_undead_ally() -> void:
 	var st := make_state(["00"])
 	var knight := place(st, "odran", Vector2i.ZERO)

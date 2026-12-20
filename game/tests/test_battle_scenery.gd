@@ -83,16 +83,51 @@ func test_every_unit_has_articulated_geometry() -> void:
 		model.dress(db, art, unit, cache)
 		var head := model.get_node("Rig/Torso/Head") as MeshInstance3D
 		check(head.mesh.get_surface_count() == 1, id)
+		# Appendages for rigs that don't walk on two or four legs.
+		var joint: String = {
+			"big_parrot": "Torso/WingL", "bat": "Torso/WingL", "rock_crab": "LegL0",
+			"ghost": "Torso/ArmR", "fire_bomb": "Torso/FinR", "water_bomb": "Torso/FinR",
+			"water_creature": "Coil", "earthworm": "Coil",
+		}.get(unit.job, "ThighL")
 		model.walking = true
 		model.pose(0.08)
-		var left := model.get_node("Rig/ThighL") as MeshInstance3D
-		var right := model.get_node("Rig/ThighR") as MeshInstance3D
-		check(left.rotation.x > 0 and right.rotation.x < 0, id)
+		var moving := model.get_node("Rig/" + joint) as MeshInstance3D
+		var contact := moving.rotation
+		if joint == "ThighL":
+			var right := model.get_node("Rig/ThighR") as MeshInstance3D
+			check(contact.x > 0 and right.rotation.x < 0, id)
 		model.walking = false
+		model.pose(0.0)
+		check(not contact.is_equal_approx(moving.rotation), id + " moves " + joint)
+		var rest := {}
+		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			rest[part] = part.transform
 		model.strike = 1.0
 		model.pose(0.0)
 		check(model.get_node("Rig/Torso").rotation.x > 0, id)
+		model.strike = 0.0
+		unit.knock_out()
+		model.dress(db, art, unit, cache)
+		var rig := model.get_node("Rig") as Node3D
+		check(rig.basis.y.normalized().dot(Vector3.UP) < 0.1, id + " falls")
+		unit.revive(1)
+		model.dress(db, art, unit, cache)
+		check(rig.basis.y.normalized().is_equal_approx(Vector3.UP), id + " stands again")
+		for part: MeshInstance3D in rest:
+			check(part.transform.is_equal_approx(rest[part]), "%s restores %s" % [id, part.name])
 		model.free()
+
+
+func test_chapter_one_enemies_are_available_for_the_editor_and_preview() -> void:
+	var db := GameData.load_all()
+	var designs := Model.chapter_one_enemies()
+	check_eq(designs.size(), 25)
+	for id: String in designs:
+		var unit := BattleUnit.from_data(db, id)
+		check_eq(unit.team, "enemy", id)
+		check_eq(unit.job, id.trim_prefix("enemy_"), id)
+		check_eq(Jobs.is_assignable(db, unit.job), id.begins_with("enemy_"), id)
+		check_eq(unit.is_undead(), id in ["skeletal_remains", "ghost", "zombie", "vampire"], id)
 
 
 func test_identical_outfits_share_meshes_and_pose_independently() -> void:

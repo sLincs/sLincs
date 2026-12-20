@@ -344,7 +344,7 @@ func set_actor(u: BattleUnit, db: GameData, submerged: bool = false) -> void:
 	_unit_panel.visible = u != null
 	if u == null:
 		return
-	var job: Dictionary = db.get_record("jobs", u.job)
+	var job_name := Jobs.job_name(db, u.job)
 	var tags := PackedStringArray()
 	if u.special:
 		tags.append("★ Special")
@@ -357,7 +357,8 @@ func set_actor(u: BattleUnit, db: GameData, submerged: bool = false) -> void:
 	if submerged and u.is_alive():
 		tags.append("Submerged · Move only")
 	var lines := PackedStringArray()
-	lines.append("[font_size=22][color=#%s]%s[/color][/font_size]   %s Lv %d" % [_hex(TEAM_COLORS.get(u.team, Color.WHITE)), u.display_name, job.get("name", u.job), u.level])
+	var role := "" if u.display_name == job_name else job_name + " "
+	lines.append("[font_size=22][color=#%s]%s[/color][/font_size]   %sLv %d" % [_hex(TEAM_COLORS.get(u.team, Color.WHITE)), u.display_name, role, u.level])
 	if not tags.is_empty():
 		lines.append("[color=#%s]%s[/color]" % [_hex(HIGHLIGHT), "  ·  ".join(tags)])
 	if u.is_down():
@@ -367,7 +368,10 @@ func set_actor(u: BattleUnit, db: GameData, submerged: bool = false) -> void:
 		lines.append("[color=#ff7766]Knocked out · %s[/color]" % remaining)
 	lines.append("HP %d/%d    MP %d/%d" % [u.hp, u.max_hp, u.mp, u.max_mp])
 	lines.append("ATK %d  DEF %d  MAG %d  RES %d  SPD %d  ACC %d  EVA %d" % [u.atk, u.def, u.mag, u.res, u.spd, u.acc, u.eva])
-	lines.append("Move %d%s   Jump %d" % [u.move, " (straight lines)" if u.move_pattern == "line" else "", u.jump])
+	if u.move_pattern == "fly":
+		lines.append("Fly %d   Lands on dry ground" % u.move)
+	else:
+		lines.append("Move %d%s   Jump %d" % [u.move, " (straight lines)" if u.move_pattern == "line" else "", u.jump])
 	lines.append("Facing  Map %s" % str(BattleMap.FACINGS.find_key(u.facing)).capitalize())
 	if u.guarding:
 		lines.append("[color=#%s]Shield raised: damage halved[/color]" % _hex(HIGHLIGHT))

@@ -806,10 +806,41 @@ func _run_ai_turn() -> void:
 
 # --- actions ---------------------------------------------------------------
 
+## A flight has no intermediate footfalls. Rise above the highest obstacle along
+## the route, glide across, then settle over the destination ring.
+func _fly(u: BattleUnit, from: Vector2i, to: Vector2i) -> void:
+	var node: Node3D = unit_nodes[u.id]
+	var a := MapBuilder.cell_to_world(map, from)
+	var b := MapBuilder.cell_to_world(map, to)
+	var distance := Vector2(from).distance_to(Vector2(to))
+	var altitude := maxf(a.y, b.y) + 0.5 + 0.15 * distance
+	var samples := ceili(distance * 4)
+	for i in range(1, samples):
+		var cell := Vector2i(Vector2(from).lerp(Vector2(to), float(i) / samples).round())
+		if cell == from or cell == to or not map.in_bounds(cell):
+			continue
+		var tree: bool = db.get_record("terrain", map.terrain_at(cell)).get("prop", "") == "tree"
+		var clearance := 3.6 if tree else (1.8 if state.unit_at(cell) else 0.6)
+		altitude = maxf(altitude, MapBuilder.top_y(map.height_at(cell)) + clearance)
+	node.rotation.y = atan2(b.x - a.x, b.z - a.z)
+	var tw := create_tween()
+	tw.tween_method(func(t: float) -> void:
+		var p := a.lerp(b, smoothstep(0.2, 0.8, t))
+		p.y = lerpf(a.y, altitude, smoothstep(0.0, 0.3, t))
+		p.y = lerpf(p.y, b.y, smoothstep(0.7, 1.0, t))
+		node.position = p, 0.0, 1.0, 0.28 + distance * 0.1 + (altitude - minf(a.y, b.y)) * 0.08)
+	await tw.finished
+
+
 func _move_unit(u: BattleUnit, path: Array[Vector2i]) -> void:
 	var node: Node3D = unit_nodes[u.id]
 	_walk(u, true)
 	for i in range(1, path.size()):
+		if u.move_pattern == "fly":
+			await _fly(u, path[i - 1], path[i])
+			if u.team == "player":
+				_touch_pickups(path[i])
+			continue
 		var a := MapBuilder.cell_to_world(map, path[i - 1])
 		var b := MapBuilder.cell_to_world(map, path[i])
 		u.facing = path[i] - path[i - 1]
@@ -1023,6 +1054,10 @@ func _run_off(u: BattleUnit, path: Array[Vector2i]) -> void:
 	hud.show_message("%s runs off!" % u.display_name)
 	_walk(u, true)
 	for i in range(1, path.size()):
+		if u.move_pattern == "fly":
+			u.facing = BattleState.axis_toward(Vector2(path[i] - path[i - 1]))
+			await _fly(u, path[i - 1], path[i])
+			continue
 		var tw := create_tween()
 		tw.tween_property(node, "position", MapBuilder.cell_to_world(map, path[i]), 0.09)
 		var start := float(state.is_submerged(path[i - 1]))

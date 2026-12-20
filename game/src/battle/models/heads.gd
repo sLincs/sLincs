@@ -13,6 +13,7 @@ var skin: Color
 var eyes: Color
 var highlight: Color
 var goblin := false
+var stern := false
 
 
 func sculpt(id: String, complexion: Color, locks: Color, iris: Color, hat: String, trim: Color) -> ArrayMesh:
@@ -34,6 +35,11 @@ func sculpt(id: String, complexion: Color, locks: Color, iris: Color, hat: Strin
 	# Hairline rises toward the forehead and falls to the nape.
 	loft(Vector3(0, 3, -4), [[-22, 0, 0], [-18, 19, 14], [-12, 26, 19],
 		[-2, 29, 23], [10, 29, 25], [20, 23, 19], [26, 0, 0]], hair.darkened(0.18), 18, Basis(Vector3.RIGHT, -0.42))
+	_style(id, hat, trim)
+	return finish()
+
+
+func _style(id: String, hat: String, trim: Color) -> void:
 	match id:
 		"imani", "ilsa": _puff()
 		"pip", "wren", "brigand_archer": _curls()
@@ -48,11 +54,10 @@ func sculpt(id: String, complexion: Color, locks: Color, iris: Color, hat: Strin
 	elif hat != "":
 		_cap(Color("#8997aa"), trim)
 		_circlet(trim, id == "odran" or hat == "glory_helm")
-	return finish()
 
 
 func _eye(side: int, id: String) -> void:
-	var angled := goblin or id == "odran"
+	var angled := goblin or stern or id == "odran"
 	var center := Vector3(10.8 * side, -6.8, 21.4)
 	var turn := Basis(Vector3.UP, side * 0.42)
 	var tilt := 0.39 if goblin else (0.19 if angled else 0.13)

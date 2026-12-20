@@ -67,3 +67,39 @@ func test_missing_cells_block_paths_and_count_as_map_edges() -> void:
 	check(Pathfinder.reachable(st.map, terrain, gap, 5, 2).is_empty())
 	check(Pathfinder.reachable_line(st.map, terrain, gap, 5, 2).is_empty())
 	check(not Pathfinder.reachable(st.map, terrain, Vector2i.ZERO, 2, 2).has(Vector2i(2, 0)))
+
+
+func test_parrot_flies_over_obstacles_and_bodies_but_needs_a_free_landing() -> void:
+	var st := make_state(["0090000000", "0000000000"], ["ggx.twgfgg", "gggggggggg"])
+	var bird := place(st, "big_parrot", Vector2i.ZERO)
+	var foe := place(st, "lincs", Vector2i(1, 0))
+	var ally := place(st, "bat", Vector2i(6, 0))
+	ally.knock_out()
+	var stops := st.stop_cells(bird)
+	for x in [1, 2, 3, 4, 5, 6, 9]:
+		check(not stops.has(Vector2i(x, 0)), "invalid landing at %d" % x)
+	check_eq(stops[Vector2i(8, 0)].cost, 8, "no brush cost in flight")
+	var end := Vector2i(7, 1)
+	var path := Pathfinder.path_to(stops, end)
+	check_eq(path, [bird.cell, end])
+	st.move_unit(bird, path)
+	check_eq(bird.facing, Vector2i.RIGHT)
+	check_eq(foe.cell, Vector2i(1, 0))
+
+
+func test_flying_ai_crosses_a_gap_to_attack() -> void:
+	var st := make_state(["0000000000"], ["gg......gg"])
+	var bird := place(st, "big_parrot", Vector2i.ZERO)
+	var foe := place(st, "lincs", Vector2i(9, 0))
+	var plan := BattleAI.plan(st, bird)
+	check_eq(plan.cell, Vector2i(8, 0))
+	check_eq(plan.target, foe)
+
+
+func test_bat_approaches_by_air_and_respects_its_shorter_range() -> void:
+	var st := make_state(["0000000", "0000000", "0000000"], ["ggggggg", "ggggg.g", "ggggg.g"])
+	var bat := place(st, "bat", Vector2i(0, 2))
+	place(st, "lincs", Vector2i(6, 2))
+	var plan := BattleAI.plan(st, bat)
+	check_eq(plan.cell, Vector2i(4, 2), "head straight for the gap instead of taking the walking route")
+	check_eq(plan.target, null)

@@ -254,13 +254,15 @@ func find_unit(ref: String) -> BattleUnit:
 	return null
 
 
-## Every cell u could walk to, with path data. Allies may be crossed; standing foes block.
+## Ground paths can cross allies. Flight can cross any intervening cell.
 func full_reach(u: BattleUnit) -> Dictionary:
+	var terrain := db.table("terrain")
+	if u.move_pattern == "fly":
+		return Pathfinder.reachable_flight(map, terrain, u.cell, u.move)
 	var blocked := {}
 	for o in units:
 		if o.is_alive() and o.is_enemy_of(u):
 			blocked[o.cell] = true
-	var terrain := db.table("terrain")
 	if u.move_pattern == "line":
 		return Pathfinder.reachable_line(map, terrain, u.cell, u.move, u.jump, blocked)
 	return Pathfinder.reachable(map, terrain, u.cell, u.move, u.jump, blocked)
@@ -575,7 +577,7 @@ func tick_knockout(u: BattleUnit) -> bool:
 ## found, in path order.
 func move_unit(u: BattleUnit, path: Array[Vector2i]) -> Array[Dictionary]:
 	if path.size() >= 2:
-		u.facing = path[path.size() - 1] - path[path.size() - 2]
+		u.facing = axis_toward(Vector2(path[-1] - path[-2]))
 	if path.size() > 0:
 		u.cell = path[path.size() - 1]
 	var picked: Array[Dictionary] = []
@@ -971,7 +973,12 @@ func flee_path(u: BattleUnit) -> Array[Vector2i]:
 	for o in units:
 		if o.is_alive() and o.is_enemy_of(u):
 			blocked[o.cell] = true
-	var reach := Pathfinder.reachable(map, db.table("terrain"), u.cell, 999, u.jump, blocked)
+	var terrain := db.table("terrain")
+	var reach: Dictionary
+	if u.move_pattern == "fly":
+		reach = Pathfinder.reachable_flight(map, terrain, u.cell, 999)
+	else:
+		reach = Pathfinder.reachable(map, terrain, u.cell, 999, u.jump, blocked)
 	var best := NOWHERE
 	var best_cost := 1 << 30
 	for c in reach:

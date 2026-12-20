@@ -103,7 +103,7 @@ const ITEM_CATEGORIES := ["items", "head", "necklace", "chest", "belt", "gloves"
 const ENUMS := {
 	"kingdoms": {"quarter": ["sw", "nw", "ne", "se"]},
 	"terrain": {"prop": ["", "tree"]},  # model drawn on top of the tile
-	"jobs": {"move_pattern": ["free", "line"], "weapons": WEAPON_CLASSES + ["fists"], "armor": ARMOR_CLASSES},
+	"jobs": {"move_pattern": ["free", "line", "fly"], "weapons": WEAPON_CLASSES + ["fists"], "armor": ARMOR_CLASSES},
 	"abilities": {
 		"kind": ["physical", "magical", "heal", "revive", "guard", "steal", "status", "passive"],
 		"status": ["", "haste", "slow", "protect", "shell", "ward", "sleep", "stop", "charm", "taunt"],

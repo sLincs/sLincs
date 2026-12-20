@@ -164,7 +164,8 @@ static func closest_stop(state: BattleState, u: BattleUnit, stops: Dictionary, t
 		return u.cell
 	var typed: Array[BattleUnit] = []
 	typed.assign(targets)
-	var steps := walk_distances(state, u, typed)
+	# Fliers can approach across a ridge or a gap that has no walking route.
+	var steps := {} if u.move_pattern == "fly" else walk_distances(state, u, typed)
 	var best: Array[Vector2i] = []
 	var best_score := INF
 	for c in stops:
