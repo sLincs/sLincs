@@ -231,7 +231,7 @@ func test_town_menu_greys_out_save_in_small_towns_and_saves_in_large_ones() -> v
 	_done()
 
 
-func test_space_opens_the_town_menu_where_quit_asks_before_closing_the_game() -> void:
+func test_space_opens_the_town_menu_where_quit_offers_the_title_screen_or_the_desktop() -> void:
 	var db := _scratch()
 	var screen := WorldScreen.new()
 	screen.journey = _at_highmere(db)
@@ -239,11 +239,15 @@ func test_space_opens_the_town_menu_where_quit_asks_before_closing_the_game() ->
 	screen._select("highmere")
 	_key(KEY_SPACE)
 	check(screen._town != null, "Space on the party's town opens the town menu")
+	var options := screen._town._main.find_children("*", "Button", false, false).map(func(b: Button) -> String: return b.text)
+	check_eq(options, ["Save game", "Load game", "Party", "Quit", "Leave town"])
 	_key(KEY_UP)
 	_key(KEY_UP)
 	check_eq(_focused(), "Quit")
 	_key(KEY_SPACE)
 	check_eq(_focused(), "Cancel", "quitting asks first")
+	var exits := _root().gui_get_focus_owner().get_parent()
+	check_eq(exits.get_children().map(func(b: Button) -> String: return b.text), ["Cancel", "Quit to Title Screen", "Exit to Desktop"])
 	_key(KEY_ESCAPE)
 	check_eq(_focused(), "Quit")
 	_key(KEY_ESCAPE)
@@ -254,15 +258,15 @@ func test_space_opens_the_town_menu_where_quit_asks_before_closing_the_game() ->
 	_root().add_child(town)
 	var heard: Array[String] = []
 	town.title_requested.connect(func() -> void: heard.append("title"))
-	town.quit_requested.connect(func() -> void: heard.append("quit"))
+	town.quit_requested.connect(func() -> void: heard.append("desktop"))
 	_key(KEY_UP)
 	_key(KEY_UP)
 	_key(KEY_ENTER)
-	var quit := _root().gui_get_focus_owner().get_parent().get_child(1) as Button
-	check_eq(quit.text, "Quit")
+	exits = _root().gui_get_focus_owner().get_parent()
 	check(heard.is_empty())
-	quit.pressed.emit()
-	check_eq(heard, ["quit"] as Array[String], "the confirmed Quit closes the game")
+	(exits.get_child(1) as Button).pressed.emit()
+	(exits.get_child(2) as Button).pressed.emit()
+	check_eq(heard, ["title", "desktop"] as Array[String])
 	town.free()
 	_done()
 

@@ -2,19 +2,14 @@ class_name TownMenu
 extends Control
 ## The options for the town the party stands in, opened from the world map with Enter town.
 ## Save game works only in large towns (capitals, crowned on the map). Elsewhere it stays greyed
-## out with the reason. Load game, Party, Return to title and Quit work in every town.
+## out with the reason. Load game, Party and Quit work in every town. Quit asks first, then goes
+## to the title screen or exits to the desktop.
 
 signal party_requested
 signal loaded(journey: WorldTravel)
 signal title_requested
 signal quit_requested
 signal closed
-
-## Each way out of the game: the question, then the confirming button.
-const LEAVE := {
-	"title": ["Return to the title screen?", "Return to title"],
-	"quit": ["Quit the game?", "Quit"],
-}
 
 var journey: WorldTravel
 var art: CharacterArt
@@ -25,7 +20,7 @@ var reason := MenuStyle.label("", "Hint")
 var slots: SaveMenu  # the open slot list
 var _frame := PanelContainer.new()
 var _main := VBoxContainer.new()
-var _ask: VBoxContainer  # the Return to title or Quit confirmation
+var _ask: VBoxContainer  # the Quit confirmation
 var _return_focus: Control
 
 
@@ -66,8 +61,7 @@ func _ready() -> void:
 	_main.add_child(reason)
 	load_button = PauseTheme.button(_main, "Load game", _open_slots.bind(false), "Choice")
 	party_button = PauseTheme.button(_main, "Party", party_requested.emit, "Choice")
-	PauseTheme.button(_main, "Return to title", _confirm.bind("title"), "Choice")
-	PauseTheme.button(_main, "Quit", _confirm.bind("quit"), "Choice")
+	PauseTheme.button(_main, "Quit", _confirm_quit, "Choice")
 	PauseTheme.button(_main, "Leave town", closed.emit, "Choice")
 	var choices: Array = []
 	for b: Button in _main.find_children("*", "Button", false, false):
@@ -106,18 +100,18 @@ func _open_slots(saving: bool) -> void:
 	_push(slots)
 
 
-func _confirm(choice: String) -> void:
+func _confirm_quit() -> void:
 	_ask = VBoxContainer.new()
 	_ask.add_theme_constant_override("separation", 18)
-	_ask.custom_minimum_size.x = 520
-	PauseTheme.label(_ask, LEAVE[choice][0], "Heading", true)
+	_ask.custom_minimum_size.x = 720
+	PauseTheme.label(_ask, "Quit the game?", "Heading", true)
 	PauseTheme.label(_ask, "Progress since your last save will be lost.", "", true)
 	PauseTheme.ornament(_ask)
 	var row := HBoxContainer.new()
 	_ask.add_child(row)
 	var cancel := PauseTheme.button(row, "Cancel", back)
-	var leave: Signal = title_requested if choice == "title" else quit_requested
-	PauseTheme.button(row, LEAVE[choice][1], leave.emit, "Primary")
+	PauseTheme.button(row, "Quit to Title Screen", title_requested.emit, "Primary")
+	PauseTheme.button(row, "Exit to Desktop", quit_requested.emit, "Primary")
 	for b: Button in row.get_children():
 		b.mouse_entered.connect(b.grab_focus)
 	_push(_ask)
