@@ -15,6 +15,7 @@ var highlight: Color
 var female := false
 var goblin := false
 var stern := false
+var _features := PackedVector2Array()
 
 
 func sculpt(id: String, complexion: Color, locks: Color, iris: Color, hat: String, trim: Color) -> ArrayMesh:
@@ -37,7 +38,7 @@ func sculpt(id: String, complexion: Color, locks: Color, iris: Color, hat: Strin
 	loft(Vector3(0, 3, -4), [[-22, 0, 0], [-18, 19, 14], [-12, 26, 19],
 		[-2, 29, 23], [10, 29, 25], [20, 23, 19], [26, 0, 0]], hair.darkened(0.18), 18, Basis(Vector3.RIGHT, -0.42))
 	_style(id, hat, trim)
-	return finish()
+	return finish(Vector3.ZERO, _features)
 
 
 func _style(id: String, hat: String, trim: Color) -> void:
@@ -63,6 +64,7 @@ func _style(id: String, hat: String, trim: Color) -> void:
 
 
 func _eye(side: int, id: String) -> void:
+	var first := _vertices.size()
 	var angled := goblin or stern or id == "odran"
 	var center := Vector3(10.8 * side, -6.8, 21.4)
 	var turn := Basis(Vector3.UP, side * 0.42)
@@ -70,6 +72,7 @@ func _eye(side: int, id: String) -> void:
 	var shape := turn * Basis(Vector3.BACK, side * tilt)
 	var height := 5.0 if angled else 6.0
 	oval(center, Vector3(6.9, height, 1.9), INK, shape, 14)
+	var iris := _vertices.size()
 	oval(center + turn.z * 0.7 - Vector3.UP * 0.42, Vector3(6.35, height - 0.75, 1.7), eyes if goblin else IVORY, shape, 14)
 	var pupil := center + turn.z * 1.93 - turn.x * 0.8 * side
 	if not goblin:
@@ -89,11 +92,18 @@ func _eye(side: int, id: String) -> void:
 			var root := line + shape * Vector3((5.3+i)*side, 4.2-i*1.2, -0.25)
 			sweep([root, root + shape * Vector3(2*side, 0.6, 0), root + shape * Vector3(4*side, 2-i, -0.5)],
 				[0.9, 1.0, 0], INK, 0.6, Vector3.UP)
+	var eyebrow := _vertices.size()
 	var brow := center + Vector3.UP * (7.7 if angled else 9.0) + turn.z * 1.7
 	var arch := 0.2 if id == "pip" else (1.3 if id == "lys" else 2.5)
 	sweep([brow + turn.x * -8 * side - Vector3.UP * (4.0 if angled else arch * 0.68),
 		brow - turn.x * 4 * side, brow + turn.x * 3 * side + Vector3.UP * arch,
 		brow + turn.x * 9 * side + Vector3.UP * (arch - 1.1)], [0.25, 2.9 if angled else 1.5, 2 if angled else 1.2, 0], INK, 0.66, Vector3.UP)
+	# UV2 identifies the lid, iris and brow for the dialogue shader. Keep freckles,
+	# skin, hair and overlapping headgear still, even when the eyes close.
+	_features.resize(_vertices.size())
+	for i in range(first, _vertices.size()):
+		var part := 1 if i < iris else (2 if i < eyebrow else 3)
+		_features[i] = Vector2(part, (_vertices[i].x - center.x) * side / 7.0)
 	if id == "pip":
 		for shift: Vector3 in [Vector3(-2, 0, 0), Vector3(1, -1.6, -0.4), Vector3(3, 1, -0.8)]:
 			oval(center + turn * Vector3((2 + shift.x) * side, -7.1 + shift.y, shift.z), Vector3.ONE * 0.74, Color("#a85732"))

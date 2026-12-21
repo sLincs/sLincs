@@ -1,11 +1,41 @@
 extends TestCase
-## The facing choices stay in map order while the camera rotates.
+## Battle HUD presentation and controls.
+
+const Model := preload("res://src/battle/models/battle_model.gd")
 
 
 func _mount() -> BattleHud:
 	var hud := BattleHud.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(hud)
 	return hud
+
+
+func test_dialog_portrait_follows_reveal_speed_punctuation_and_skip() -> void:
+	var hud := _mount()
+	var db := GameData.load_all()
+	var unit := BattleUnit.from_data(db, "pip")
+	var parts := Model.outfit(db, CharacterArt.load_manifest(), unit, {})
+	var face := hud._dialog_face
+	var settings := GameSettings.new()
+	for speed: String in ["Slow", "Normal", "Fast"]:
+		settings.options.text = speed
+		hud.configure(settings)
+		hud.show_dialog("Pip", "Wait, what?", Color.WHITE, parts)
+		var rate: float = {"Slow": 24.0, "Normal": 45.0, "Fast": 80.0}[speed]
+		hud._reveal.custom_step(2.5 / rate)
+		check_eq(face._cursor, hud._dialog_text.visible_characters)
+		check_eq(face._cursor, 2)
+		check(face._target != Vector3.ZERO)
+		hud._reveal.custom_step(3.0 / rate)
+		check_eq(face._target, Vector3.ZERO, "comma")
+		hud._reveal.custom_step(2.0 / rate)
+		check(face._target.x < 0, "lift on question")
+		hud.advance_dialog()
+		check_eq(face._target, Vector3.ZERO, "skip stops speaking")
+		check_eq(hud._dialog_text.visible_ratio, 1.0)
+		check(hud.is_dialog_open(), "first press only reveals the line")
+		hud.hide_dialog()
+	hud.free()
 
 
 func test_camera_rotation_changes_arrows_and_preserves_facing_choices() -> void:

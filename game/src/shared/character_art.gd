@@ -1,9 +1,8 @@
 @tool
 class_name CharacterArt
 extends RefCounted
-## Reads the character art manifest (art/squires/party.json) for the battle and the Squires
-## preview: which walk matches the gear a unit wears, and its dialogue faces. Looks only;
-## no rule reads this.
+## Reads art/squires/party.json for 2D walks, menu portraits, the Squires preview
+## and battle model scale and gear accents. No game rule reads this.
 ##
 ## Each manifest character names its gameplay unit (`unit_id`) and lists `outfits` (keys of the
 ## top-level `outfits` item lists). `frames` (SpriteFrames files) and `faces` (row group in the
@@ -239,7 +238,7 @@ func scale_of(unit_id: String) -> float:
 	return float(characters.get(unit_id, {}).get("scale", 1.0))
 
 
-## A dialogue face for an outfit: `atlas` "bubbles" (chat bubble) or "portraits", `mood` one of
+## A 2D face for an outfit from "bubbles" (Squires preview) or "portraits", `mood` one of
 ## BattleState.MOODS. Null without art.
 func face(unit_id: String, outfit: int, mood: String = "neutral", atlas: String = "bubbles") -> Texture2D:
 	var faces: Array = characters.get(unit_id, {}).get("faces", [])

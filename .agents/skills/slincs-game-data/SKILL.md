@@ -4,7 +4,7 @@ description: Add or balance sLincs jobs, abilities, equipment, rarity, unit stat
 ---
 # Gameplay content
 
-Identify the owner of the record first. `game/art/squires/party.json` supplies preview sprites, dialogue faces, model scale and rarity accents. Each character's `unit_id` names its gameplay unit. `game/data/{jobs,abilities,items,equipment_sets,loot,units,terrain}.json` feed Game Data and battles. `game/battles/*.json` hold story battles: party, shared inventory, damage rules, events, loot chests, an optional hidden tile and victory rewards. Art IDs (`sq01`…) and gameplay unit IDs (`lincs`, `imani`, `pip`, `lys`) differ. The hero is Lincs (art `sq01`); the prototype unit `rhen` is someone else. Map identities explicitly before replacing a live roster.
+Identify the owner of the record first. `game/art/squires/party.json` supplies preview sprites, menu portraits, model scale and rarity accents. Each character's `unit_id` names its gameplay unit. `game/data/{jobs,abilities,items,equipment_sets,loot,units,terrain}.json` feed Game Data and battles. `game/battles/*.json` hold story battles: party, shared inventory, damage rules, events, loot chests, an optional hidden tile and victory rewards. Art IDs (`sq01`…) and gameplay unit IDs (`lincs`, `imani`, `pip`, `lys`) differ. The hero is Lincs (art `sq01`); the prototype unit `rhen` is someone else. Map identities explicitly before replacing a live roster.
 
 Unit `gender` is `male` or `female` for people (including Elves) and `none` for monsters (including goblins and undead). Players keep the unit value across jobs. For enemy characters the record supplies the preview, and `BattleState.add_unit` rolls the live variant at spawn.
 

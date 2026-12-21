@@ -8,7 +8,7 @@ var _colors := PackedColorArray()
 var _indices := PackedInt32Array()
 
 
-func finish(pivot := Vector3.ZERO) -> ArrayMesh:
+func finish(pivot := Vector3.ZERO, features := PackedVector2Array()) -> ArrayMesh:
 	for i in _vertices.size():
 		_vertices[i] -= pivot
 	var arrays := []
@@ -17,6 +17,9 @@ func finish(pivot := Vector3.ZERO) -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = _normals
 	arrays[Mesh.ARRAY_COLOR] = _colors
 	arrays[Mesh.ARRAY_INDEX] = _indices
+	if not features.is_empty():
+		features.resize(_vertices.size())
+		arrays[Mesh.ARRAY_TEX_UV2] = features
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_vertices = PackedVector3Array()

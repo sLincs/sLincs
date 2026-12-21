@@ -5,12 +5,14 @@ Open **Tactics → Squires**. Choose a character, then one of its outfits (Lincs
 Each file under `frames/` is a Godot SpriteFrames resource for one character and outfit. Use it with AnimatedSprite2D or AnimatedSprite3D. Each walk loops at 7 fps. The second and fourth frames are opposite strides, with a shared passing pose between them.
 
 - Direction sheets use 160 × 224 cells, anchored at (80, 220). Columns run S, SE, E, NE, N, NW, W, SW. S faces the viewer. The three western angles mirror the eastern ones, including asymmetric accessories.
-- `atlas/sprites.png` contains standing designs. `atlas/portraits.png` and `atlas/bubbles.png` contain neutral, joyful and worried dialogue faces, one row group each for the uniform and level 1 looks.
-- `party.json` indexes the art, frame resources and starter items. `CharacterArt` (`src/shared/character_art.gd`) reads it for the Squires preview, chat bubbles, menu portraits and standing frames. Battle models use the manifest for scale and rarity accents. Art never changes gameplay data.
+- `atlas/sprites.png` contains standing designs. `atlas/portraits.png` and `atlas/bubbles.png` contain neutral, joyful and worried 2D faces, one row group each for the uniform and level 1 looks.
+- `party.json` indexes the art, frame resources and starter items. `CharacterArt` (`src/shared/character_art.gd`) reads it for the Squires preview, menu portraits and standing frames. Battle models use the manifest for scale and rarity accents. Art never changes gameplay data.
 
 ## 3D battle models
 
-The [four squires](../../../docs/screenshots/squire-armor.png) wear blue in battle and keep their personal features. The original 2D art remains in the menus and dialogue. The game builds each outfit in [the battle model scripts](../../src/battle/models/) and shares its meshes between matching units. Gear changes update the model in battle.
+The [four squires](../../../docs/screenshots/squire-armor.png) wear blue in battle and keep their personal features. The menus keep the original 2D art. The game builds each outfit in [the battle model scripts](../../src/battle/models/) and shares its meshes between matching units. Gear changes update the model in battle.
+
+[Dialogue](../../../docs/screenshots/dialogue.gif) shows the speaker’s 3D head and shoulders directly on the leather panel. The text reveal drives nods, turns and pauses. Instant text gives the portrait a reading pace and lets the player advance immediately. The neutral, joy and worry moods affect the head tilt, eyelids and brows.
 
 [Lincs](../../../docs/screenshots/lincs-hero.png) keeps his ivory forelock visible in battle, scripted scenes and chat bubbles, even with a full Glory set. His scarf sits over the cape of his current job. Helmets stay equipped for stats and set bonuses. The world map, party and equipment screens still show the equipped artwork.
 

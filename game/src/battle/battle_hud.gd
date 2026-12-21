@@ -9,6 +9,7 @@ signal dialog_advanced
 signal pause_toggled(paused: bool)
 signal pause_requested
 
+const DialogPortrait := preload("res://src/battle/dialog_portrait.gd")
 const RARITY_COLORS := {
 	"common": Color(0.85, 0.85, 0.85), "uncommon": Color(0.45, 0.85, 0.45), "rare": Color(0.4, 0.65, 1.0),
 	"epic": Color(0.75, 0.45, 1.0), "legendary": Color(1.0, 0.62, 0.25),
@@ -45,7 +46,7 @@ var _forecast_panel: PanelContainer
 var _forecast := RichTextLabel.new()
 var _dialog_panel: PanelContainer
 var _dialog_badge := Label.new()
-var _dialog_face := TextureRect.new()
+var _dialog_face := DialogPortrait.new()
 var _dialog_name := Label.new()
 var _dialog_text := Label.new()
 var _dialog_hint := Label.new()
@@ -138,11 +139,9 @@ func _ready() -> void:
 	_dialog_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_dialog_badge.add_theme_font_size_override("font_size", 30)
 	dialog_row.add_child(_dialog_badge)
-	_dialog_face.custom_minimum_size = Vector2(96, 108)
-	_dialog_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_dialog_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	dialog_row.add_child(_dialog_face)
 	var dialog_col := VBoxContainer.new()
+	dialog_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	dialog_row.add_child(dialog_col)
 	_dialog_name.add_theme_font_size_override("font_size", 22)
 	dialog_col.add_child(_dialog_name)
@@ -604,9 +603,8 @@ func hide_forecast() -> void:
 	_forecast_panel.visible = false
 
 
-## One line of dialogue. An empty speaker shows a tip box. With a face (the speaker's chat
-## bubble) the face replaces the initial badge.
-func show_dialog(speaker: String, text: String, color: Color, face: Texture2D = null) -> void:
+## One line of dialogue. Tips and narration keep their badge.
+func show_dialog(speaker: String, text: String, color: Color, parts: Dictionary = {}, mood := "neutral") -> void:
 	hide_forecast()
 	var tip := speaker == ""
 	_dialog_name.text = "Tip" if tip else speaker
@@ -616,9 +614,8 @@ func show_dialog(speaker: String, text: String, color: Color, face: Texture2D = 
 	badge.bg_color = (HIGHLIGHT if tip else color).darkened(0.45)
 	badge.set_corner_radius_all(32)
 	_dialog_badge.add_theme_stylebox_override("normal", badge)
-	_dialog_face.texture = face
-	_dialog_face.visible = face != null
-	_dialog_badge.visible = face == null
+	_dialog_face.set_speaker(parts, mood, text)
+	_dialog_badge.visible = not _dialog_face.visible
 	_dialog_text.text = text
 	_dialog_panel.visible = true
 	_help_panel.visible = false
@@ -629,19 +626,32 @@ func show_dialog(speaker: String, text: String, color: Color, face: Texture2D = 
 func _reveal_text() -> void:
 	if _reveal != null:
 		_reveal.kill()
+	var start := _dialog_text.visible_ratio
+	if start >= 1.0 or _dialog_text.text.is_empty():
+		_finish_line()
+		return
+	# Instant still gives the speaker time to act, without delaying input.
+	var rate: float = {"Slow": 24.0, "Normal": 45.0, "Fast": 80.0, "Instant": 24.0}[_text_speed]
+	var duration := (1.0 - start) * _dialog_text.text.length() / rate
+	_reveal = create_tween().set_ignore_time_scale()
 	if _text_speed == "Instant":
 		_dialog_text.visible_ratio = 1.0
-		return
-	var rate: float = {"Slow": 24.0, "Normal": 45.0, "Fast": 80.0}[_text_speed]
-	var duration := (1.0 - _dialog_text.visible_ratio) * _dialog_text.text.length() / rate
-	_reveal = create_tween().set_ignore_time_scale()
-	_reveal.tween_property(_dialog_text, "visible_ratio", 1.0, duration)
+	else:
+		_reveal.tween_property(_dialog_text, "visible_ratio", 1.0, duration)
+	if _dialog_face.visible:
+		_reveal.parallel().tween_method(_dialog_face.read_to, start, 1.0, duration)
+	_reveal.tween_callback(_finish_line)
+
+
+func _finish_line() -> void:
+	_dialog_text.visible_ratio = 1.0
+	_dialog_face.finish_line()
 
 
 func advance_dialog() -> void:
 	if _dialog_text.visible_ratio < 1.0:
 		_reveal.kill()
-		_dialog_text.visible_ratio = 1.0
+		_finish_line()
 	else:
 		dialog_advanced.emit()
 
@@ -649,6 +659,7 @@ func advance_dialog() -> void:
 func hide_dialog() -> void:
 	if _reveal != null:
 		_reveal.kill()
+	_dialog_face.clear()
 	_dialog_panel.visible = false
 	_help_panel.visible = true
 

@@ -126,7 +126,6 @@ func _ready() -> void:
 	art = CharacterArt.load_manifest()
 	for u in state.units:
 		_add_unit_node(u)
-		art.dressed_face(art.dressed(db, u.data_id, u.job, u.equipment, false))  # load the chat faces now
 	# Build anyone the story brings in later now, so they drop in without a stall.
 	for ev: Dictionary in state.events:
 		for cmd: Dictionary in ev.get("do", []):
@@ -997,16 +996,12 @@ func _play_command(cmd: Dictionary, ctx: Dictionary) -> void:
 		var u := state.resolve_unit(who, ctx)
 		if u != null and u.on_field():
 			_focus_camera(u.cell)
-		var team := u.team if u != null else str(db.get_record("units", who).get("team", "player"))
+		elif u == null and db.table("units").has(who):
+			u = BattleUnit.from_data(db, who)  # A speaker who hasn't joined the field yet.
 		var speaker := "" if who == "tip" else state.speaker_name(who, ctx)
 		if who == "narrator":
 			speaker = "…"
-		# The speaker's chat-bubble face for the mood, drawn in the gear they wear right now.
-		var face_id := u.data_id if u != null else who
-		var worn := u.equipment if u != null else PackedStringArray(db.get_record("units", who).get("equipment", []))
-		var job := u.job if u != null else str(db.get_record("units", who).get("job", ""))
-		var face := art.dressed_face(art.dressed(db, face_id, job, worn, false), str(cmd.get("mood", "neutral")))
-		await _say(speaker, str(cmd.get("text", "")), TEAM_COLORS.get(team, Color.WHITE).lightened(0.35), face)
+		await _say(speaker, str(cmd.get("text", "")), u, str(cmd.get("mood", "neutral")))
 		return
 	if cmd.has("wait"):
 		await _pause(float(cmd.wait))
@@ -1037,12 +1032,14 @@ func _play_command(cmd: Dictionary, ctx: Dictionary) -> void:
 				await _drop_in(res.unit)
 
 
-func _say(speaker: String, text: String, color: Color, face: Texture2D = null) -> void:
+func _say(speaker: String, text: String, unit: BattleUnit, mood: String) -> void:
 	if skip_dialog:
 		return
 	var before := phase
 	phase = Phase.DIALOG
-	hud.show_dialog(speaker, text, color, face)
+	var color: Color = TEAM_COLORS.get(unit.team if unit != null else "player", Color.WHITE)
+	var parts := BattleModel.outfit(db, art, unit, _model_meshes) if unit != null else {}
+	hud.show_dialog(speaker, text, color.lightened(0.35), parts, mood)
 	if autoplay:
 		await _pause(1.0 + text.length() * 0.035)  # time to read it when watching
 	else:

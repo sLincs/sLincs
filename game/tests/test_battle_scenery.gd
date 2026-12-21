@@ -10,6 +10,52 @@ class Defaults extends GameSettings:
 		return false
 
 
+func test_dialog_portrait_uses_the_speakers_outfit_and_its_own_pose() -> void:
+	var battle := Battle.new()
+	battle.settings = Defaults.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(battle)
+	var hud := battle.hud
+	var face := hud._dialog_face
+	check(not face.is_processing(), "no portrait until someone speaks")
+	var hero := battle.state.find_unit("lincs")
+	var field := battle.unit_nodes[hero.id].get_node("Body/Rig/Torso/Head") as MeshInstance3D
+	var pose := field.transform
+	hero.equipment = PackedStringArray(battle.db.get_record("equipment_sets", "lincs_glory").pieces)
+	battle._play_command({"say": "lincs", "text": "Steady!", "mood": "worry"}, {})
+	check(face.visible and face._view.transparent_bg and face._view.own_world_3d)
+	check(not hud._dialog_badge.visible)
+	check_eq(face._head.mesh, field.mesh, "the helm leaves Lincs's hair visible")
+	var worn := Model.outfit(battle.db, battle.art, hero, battle._model_meshes)
+	check_eq(face._bust.get_node("ArmL").mesh, worn.ArmL.mesh, "current armor")
+	check_eq(face._enamel.get_shader_parameter("mood"), -1.0)
+	check_eq(hud._dialog_text.visible_ratio, 1.0, "instant text")
+	var rest := face._head.transform
+	hud._reveal.custom_step(0.12)
+	face._process(0.12)
+	check(face._head.transform != rest and face._gesture != Vector3.ZERO, "instant text still animates")
+	check_eq(field.transform, pose)
+	check(field.material_override != face._head.material_override)
+	hud._reveal.custom_step(1.0)
+	face._process(1.0)
+	check(face._gesture.length() < 0.001, "returns to idle at the end of the line")
+	hud.advance_dialog()
+	check(not face.is_processing() and face._head == null)
+	var foe := battle.state.find_unit("goblin")
+	battle._play_command({"say": "$enemy", "text": "Mine!", "mood": "joy"}, {"enemy": foe})
+	check_eq(face._head.mesh, battle.unit_nodes[foe.id].get_node("Body/Rig/Torso/Head").mesh)
+	check_eq(face._enamel.get_shader_parameter("mood"), 1.0)
+	hud.advance_dialog()
+	battle._play_command({"say": "enemy_wizard", "text": "Stay there."}, {})
+	check(face.visible and face._head != null, "off-field speaker without a 2D atlas")
+	hud.advance_dialog()
+	for who: String in ["tip", "narrator"]:
+		battle._play_command({"say": who, "text": "Keep moving."}, {})
+		check(hud._dialog_badge.visible and not face.visible)
+		check_eq(face._view.render_target_update_mode, SubViewport.UPDATE_DISABLED)
+		hud.advance_dialog()
+	battle.free()
+
+
 func test_model_faces_the_grid_through_camera_turns_and_gear_changes() -> void:
 	var battle := Battle.new()
 	battle.settings = Defaults.new()
