@@ -253,8 +253,7 @@ func _show_item(id: String) -> void:
 	var title := MenuStyle.item_name(art, item)
 	title.get_child(0).add_theme_font_size_override("font_size", 26)
 	_info.add_child(title)
-	var slot := str(item.get("slot", ""))
-	_info.add_child(MenuStyle.label("%s %s · Lv %d · ×%d in the stash" % [str(item.get("rarity", "common")).capitalize(), Items.slot_name(slot).to_lower(), int(item.get("level", 1)), party.owned(id)], "Small"))
+	_info.add_child(MenuStyle.label("%s · %s · Lv %d · ×%d in the stash" % [str(item.get("rarity", "common")).capitalize(), Items.type_name(item), int(item.get("level", 1)), party.owned(id)], "Small"))
 	var text := MenuStyle.label(str(item.get("description", "")))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_info.add_child(text)

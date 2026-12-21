@@ -215,18 +215,18 @@ func _arm(s: int, suffix: String) -> void:
 
 
 func _weapon() -> void:
-	if weapon == "staff":
+	if weapon in ["staff", "scepter"]:
 		var tip := Vector3(-45, 113, 8)
 		rod(Vector3(-15, 5, 7), GRIP, 2.4, BOOT)
 		rod(GRIP, tip, 2.7, BOOT)
 		rod(tip+Vector3(5, -21, 0), tip+Vector3(2, -10, 0), 3.7, GOLD)
-		match job:
+		match "scepter" if weapon == "scepter" else job:
 			"time_caster":
 				for s: int in [-1, 1]:
 					rod(tip+Vector3(-10, 13*s, 0), tip+Vector3(10, 13*s, 0), 2.7, GOLD)
 					rod(tip+Vector3(s*9, -13, 0), tip+Vector3(s*9, 13, 0), 1.1, GOLD)
 				loft(tip, [[-12, 6, 5], [-9, 7, 6], [0, 1, 1], [8, 7, 6], [12, 6, 5]], Color("#66ddce"), 8)
-			"priest":
+			"scepter":  # the Priest's sun
 				hoop(tip, 11, 2.5, GOLD)
 				for i in 8:
 					var v := Vector3(cos(i*TAU/8), sin(i*TAU/8), 0)
@@ -241,14 +241,14 @@ func _weapon() -> void:
 				oval(tip, Vector3(9, 17, 9), Color("#83ebff") if friendly else Color("#df67ff"), Basis.IDENTITY, 5)
 				hoop(tip, 14, 1.7, GOLD, Basis(Vector3.BACK, 0.4)*Basis(Vector3.RIGHT, 0.59))
 				hoop(tip, 13, 1.6, GOLD, Basis(Vector3.BACK, -0.4)*Basis(Vector3.RIGHT, -0.59))
-	elif weapon == "gun":
-		rod(GRIP-Vector3.UP*8, GRIP+Vector3.UP*10, 3.9, BOOT)
-		var p := GRIP+Vector3.UP*9
-		rod(p-Vector3.BACK*7, p+Vector3.BACK*26, 4.4, INK)
-		rod(p+Vector3.BACK*19, p+Vector3.BACK*27, 5.5, GOLD)
-		oval(p+Vector3.BACK*27, Vector3(3.4, 3.4, 1), INK)
-		oval(p+Vector3.BACK*6, Vector3(6, 6, 7), LEATHER)
-		_vial(p+Vector3.UP*7, Color("#54dbd6"))
+	elif weapon == "pistol":
+		_pistol(GRIP)
+		_vial(GRIP+Vector3.UP*16, Color("#54dbd6"))
+	elif weapon == "rifle":
+		_rifle(GRIP)
+		_vial(GRIP+Vector3(4, 14, 12), Color("#54dbd6"))
+	elif weapon == "wand":
+		_wand(GRIP, gemstone if job == "white_mage" else (Color("#83ebff") if friendly else Color("#df67ff")))
 	elif job == "knight" and weapon == "long_sword":
 		var hilt := GRIP + Vector3(-2, 1, 9)
 		rod(GRIP-Vector3.BACK*11, hilt, 3, BOOT)
@@ -260,7 +260,7 @@ func _weapon() -> void:
 		super._weapon()
 		return
 	_part("Weapon", "HandR", GRIP)
-	parts.Weapon.upright = weapon == "staff"
+	parts.Weapon.upright = weapon in ["staff", "scepter", "rifle"]
 
 
 func _shield() -> void:

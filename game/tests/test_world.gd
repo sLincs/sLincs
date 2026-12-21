@@ -82,7 +82,7 @@ func test_world_both_directions_roll_once_per_spot_and_victory_resumes_travel() 
 	w.completed = 1
 	w.db.get_record("roads", "salt_road").path = [[140, 600], [212, 619, 100], [256, 612, 100]]
 	var lincs := w.party.member("lincs")
-	check(w.party.unequip(lincs, "weapon"))
+	check(w.party.unequip(w.db, lincs, "weapon"))
 	check(w.party.change_job(w.db, lincs, "chemist"))
 	var potions := w.party.owned("healing_potion")
 	var crossings: Array[Vector2] = []

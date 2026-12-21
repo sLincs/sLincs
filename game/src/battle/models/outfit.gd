@@ -49,6 +49,7 @@ var trim := {}
 var id: String
 var job: String
 var weapon := ""  # the held weapon's class
+var off_hand := ""  # the off-hand item's type: shield, book, or a second weapon's class
 const BOWS := ["short_bow", "long_bow", "crossbow"]  # drawn alike until each has art
 var palette: Array
 var skin: Color
@@ -100,8 +101,10 @@ func build(db: GameData, art: CharacterArt, u: BattleUnit, cache: Dictionary = {
 		trim[record.slot] = accent if accent.a > 0.0 else GOLD
 		if record.slot == "armor":
 			armor_rarity = record.rarity
-		if record.slot == "weapon":
+		if record.slot == "weapon" and weapon == "":
 			weapon = record.weapon_class
+		elif record.slot in ["weapon", "shield"]:
+			off_hand = record.weapon_class
 	_fit(db, u)
 	var bare := CharacterArt.bareheaded_in_battle(id)
 	var hat := "" if bare else str(gear.get("head", ""))
@@ -123,7 +126,9 @@ func build(db: GameData, art: CharacterArt, u: BattleUnit, cache: Dictionary = {
 		_arm(side, suffix)
 	if weapon != "":
 		_weapon()
-	if gear.has("shield"):
+	if off_hand == "book":
+		_off_hand_book()
+	elif off_hand == "shield":
 		_shield()
 	return parts
 
@@ -348,7 +353,20 @@ func _weapon() -> void:
 		for s: int in [-1, 1]:
 			sweep([Vector3(-40, 99, 16), Vector3(-41+8*s, 107, 17), Vector3(-42+10*s, 118, 17)],
 				[4, 3, 0], GOLD)
-	elif weapon in ["dagger", "gun"] or knight:  # gun: a dagger-sized stand-in until it has art
+	elif weapon == "scepter":
+		rod(Vector3(-21, 3, 7), Vector3(-39, 99, 16), 3, BOOT)
+		rod(Vector3(-36, 84, 15), Vector3(-39, 93, 16), 4, GOLD)
+		hoop(Vector3(-40, 104, 16), 9, 2.3, GOLD)
+		oval(Vector3(-40, 104, 16), Vector3(4.5, 7, 4.5), Color("#7bd9d3"), Basis.IDENTITY, 4)
+	elif weapon == "wand":
+		_wand(hand, Color("#7bd9d3"))
+	elif weapon == "pistol":
+		_pistol(hand)
+	elif weapon == "rifle":
+		_rifle(hand)
+	elif weapon == "tome":
+		_book(hand + Vector3(-4, -5, 9), 1.25, Color("#5a2d6e"), accent)
+	elif weapon == "dagger" or knight:
 		var axis := Vector3(-0.36, 0.26, 0.9).normalized()
 		var hilt := hand + axis * 10
 		var end := hilt + axis * (65 if knight else 29)
@@ -362,7 +380,7 @@ func _weapon() -> void:
 		var hilt := Vector3(-20, 61, 12)
 		var axis := Vector3(0.08, 0.88, 0.47).normalized()
 		var pommel := hilt + axis * 21
-		var end := hilt - axis * (68 if weapon == "two_handed_sword" else 53)
+		var end := hilt - axis * float({"great_sword": 68, "short_sword": 42}.get(weapon, 53))
 		rod(hilt + axis, end, 4.5, BELT)
 		rod(end, end + axis * 7, 4.6, GOLD)
 		_part("Sheath", "Torso", hilt)
@@ -379,7 +397,60 @@ func _weapon() -> void:
 		_part("Weapon", "Torso", hilt + axis*10)
 		return
 	_part("Weapon", "HandR", hand)
-	parts.Weapon.upright = weapon in BOWS or weapon == "staff"
+	parts.Weapon.upright = weapon in BOWS or weapon in ["staff", "scepter", "rifle"]
+
+
+## A one-handed rod raised in the fist, with a stone at the tip.
+func _wand(hand: Vector3, stone: Color) -> void:
+	var axis := Vector3(-0.2, 0.93, 0.3).normalized()
+	rod(hand - axis * 6, hand + axis * 36, 2, BOOT)
+	rod(hand + axis * 6, hand + axis * 10, 2.8, GOLD)
+	rod(hand + axis * 31, hand + axis * 34, 2.6, GOLD)
+	oval(hand + axis * 39, Vector3(3.6, 5, 3.6), stone, Basis.IDENTITY, 6)
+
+
+## A one-handed pistol: grip, barrel ahead and a brass muzzle.
+func _pistol(hand: Vector3) -> void:
+	rod(hand - Vector3.UP * 8, hand + Vector3.UP * 10, 3.9, BOOT)
+	var p := hand + Vector3.UP * 9
+	rod(p - Vector3.BACK * 7, p + Vector3.BACK * 26, 4.4, NAVY.darkened(0.3))
+	rod(p + Vector3.BACK * 19, p + Vector3.BACK * 27, 5.5, GOLD)
+	oval(p + Vector3.BACK * 27, Vector3(3.4, 3.4, 1), NAVY.darkened(0.5))
+	oval(p + Vector3.BACK * 6, Vector3(6, 6, 7), LEATHER)
+
+
+## A two-handed rifle stood at the side like a staff, clear of the body: a wooden stock at the
+## boots, a long dark barrel with brass bands rising past the shoulder.
+func _rifle(hand: Vector3) -> void:
+	var axis := Vector3(-0.3, 0.94, 0.16).normalized()
+	var butt := hand - axis * 40
+	sweep([butt, butt + axis * 14, hand + axis * 2], [6.8, 5.4, 3.8], LEATHER, 0.55, Vector3.BACK)
+	rod(butt - axis, butt + axis * 2, 6.2, BELT)
+	rod(hand - axis * 2, hand + axis * 38, 4, LEATHER)
+	var bore := hand + Vector3.BACK * 3
+	rod(bore, bore + axis * 64, 2.6, NAVY.darkened(0.35))
+	for at: int in [10, 34]:
+		rod(hand + axis * at, hand + axis * (at + 3), 4.6, GOLD)
+	rod(bore + axis * 58, bore + axis * 64, 3.4, GOLD)
+	rod(hand - axis * 9 + Vector3.BACK * 3.5, hand - axis * 2 + Vector3.BACK * 3.5, 2.2, GOLD)
+
+
+## A closed book standing on its foot edge, spine toward the hand: covers, pages and brass corners.
+func _book(center: Vector3, size: float, cover: Color, accent: Color, turn := Basis(Vector3.UP, 0.35)) -> void:
+	var half := Vector3(3.6, 11, 8.5) * size
+	box(center, half, cover, turn)
+	box(center + turn.z * 0.8 * size, Vector3(half.x * 0.72, half.y - 1.1 * size, half.z - 0.6 * size), LINEN, turn)
+	box(center - turn.z * (half.z - 1.2 * size), Vector3(half.x + 0.4, half.y + 0.3, 1.6 * size), cover.darkened(0.25), turn)
+	for y: int in [-1, 1]:
+		box(center + turn * Vector3(0, y * (half.y - 1.8 * size), half.z - 1.8 * size), Vector3(half.x + 0.5, 2 * size, 2 * size), GOLD, turn)
+	oval(center + turn * Vector3(half.x + 0.4, 0, 1 * size), Vector3(0.8, 3, 3) * size, accent if accent.a > 0.0 else GOLD, turn, 6)
+
+
+## An off-hand book in the left hand, beside a wand.
+func _off_hand_book() -> void:
+	var grip := Vector3(28, 54, 9)
+	_book(grip + Vector3(4, -4, 8), 1.0, Color("#3f2a6b"), trim.get("shield", GOLD), Basis(Vector3.UP, -0.35))
+	_part("Shield", "HandL", grip)
 
 
 func _shield() -> void:

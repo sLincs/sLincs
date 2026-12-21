@@ -85,6 +85,27 @@ func sweep(path: Array, widths: Array, color: Color, depth := 1.0, axis := Vecto
 	_join(start, sides, color)
 
 
+## A box with flat faces and the same baked light as the rounded shapes, such as a book's
+## covers and pages. `half` holds the half sizes along the basis axes.
+func box(center: Vector3, half: Vector3, color: Color, basis := Basis.IDENTITY) -> void:
+	for axis in 3:
+		for side: int in [-1, 1]:
+			var n := Vector3.ZERO
+			n[axis] = side
+			var u := Vector3.ZERO
+			u[(axis + 1) % 3] = 1
+			var v := n.cross(u)
+			var normal := (basis * n).normalized()
+			var shade := clampf(0.5 - normal.y * 0.5, 0.0, 1.0)
+			var tone := color.lerp(Color("#291a38"), 0.37 * shade * shade).lerp(Color("#fff1c5"), 0.11 * pow(1.0 - shade, 3))
+			var start := _vertices.size()
+			for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				_vertices.append(center + basis * ((n + u * corner.x + v * corner.y) * half))
+				_normals.append(normal)
+				_colors.append(tone)
+			_indices.append_array(PackedInt32Array([start, start + 2, start + 1, start, start + 3, start + 2]))
+
+
 func rod(a: Vector3, b: Vector3, radius: float, color: Color, sides := 8) -> void:
 	sweep([a, a.lerp(b, 0.055), a.lerp(b, 0.945), b], [0, radius, radius, 0], color, 1.0, Vector3.RIGHT, sides)
 

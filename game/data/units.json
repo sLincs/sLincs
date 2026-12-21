@@ -90,7 +90,7 @@
     "job": "wizard",
     "level": 2,
     "job_level": 2,
-    "equipment": ["oak_staff"],
+    "equipment": ["birch_wand", "apprentice_grimoire"],
     "special": false,
     "ai_controlled": false,
     "loot": "brigand_gem"
@@ -284,7 +284,7 @@
     "job": "priest",
     "level": 2,
     "job_level": 2,
-    "equipment": ["oak_staff"],
+    "equipment": ["bronze_scepter"],
     "special": false,
     "ai_controlled": false,
     "loot": "brigand_gem"

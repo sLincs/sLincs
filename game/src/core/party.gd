@@ -18,7 +18,7 @@ extends RefCounted
 
 signal balances_changed
 
-const VERSION := 6  # v2 job level, v3 MP potions, v4 per job, v5 balances, v6 retired jobs
+const VERSION := 7  # v2 job level, v3 MP potions, v4 per job, v5 balances, v6 retired jobs, v7 hands
 const RETIRED_JOBS := {"stormcaller": "wizard", "starseer": "white_mage"}
 const MAX_BALANCE := (1 << 53) - 1  # largest safe integer after a JSON round trip
 const LEGACY_POTIONS := {
@@ -277,27 +277,67 @@ static func fits_slot(db: GameData, item_id: String, slot: String) -> bool:
 	return own == slot or (slot == "shield" and own == "weapon")
 
 
-## A weapon that takes both hands (GameData.TWO_HANDED).
+## A weapon that takes both hands (items.hands "two_handed").
 static func is_two_handed(db: GameData, item_id: String) -> bool:
 	var item := db.get_record("items", item_id)
-	return item.get("slot") == "weapon" and str(item.get("weapon_class", "")) in GameData.TWO_HANDED
+	return item.get("slot") == "weapon" and item.get("hands") == "two_handed"
 
 
-## gear with slot holding item_id ("" empties it). A two-handed weapon frees the off hand.
+## A weapon that leaves nothing in the off hand: two-handed, or one-handed with the other hand
+## kept free (GameData.FREE_HAND, such as a pistol).
+static func fills_both_hands(db: GameData, item_id: String) -> bool:
+	var item := db.get_record("items", item_id)
+	return is_two_handed(db, item_id) or (item.get("slot") == "weapon" and str(item.get("weapon_class", "")) in GameData.FREE_HAND)
+
+
+## Why the main hand's weapon ("" for none) and the off hand's item can't go together, or "".
+## An off-hand book needs a wand (GameData.BOOK_PAIRS) in the main hand.
+static func _hands_problem(db: GameData, weapon_id: String, off_id: String) -> String:
+	if off_id == "":
+		return ""
+	var weapon := db.get_record("items", weapon_id)
+	var weapon_class := str(weapon.get("weapon_class", ""))
+	if weapon_id != "" and is_two_handed(db, weapon_id):
+		return "The two-handed weapon needs both hands."
+	if weapon_id != "" and weapon_class in GameData.FREE_HAND:
+		return "A %s keeps the off hand free." % weapon_class.replace("_", " ")
+	if db.get_record("items", off_id).get("weapon_class") == "book" and not weapon_class in GameData.BOOK_PAIRS:
+		return "An off-hand book needs a %s in the main hand." % " or ".join(GameData.BOOK_PAIRS).replace("_", " ")
+	return ""
+
+
+## gear with slot holding item_id ("" empties it). The newest choice wins the hands: a weapon
+## that fills both hands, or one an off-hand book doesn't go with, empties the off hand, and an
+## off-hand item takes off a weapon that fills both hands.
 static func _gear_with(db: GameData, gear: Dictionary, slot: String, item_id: String) -> Dictionary:
 	var out := gear.duplicate()
 	if item_id == "":
 		out.erase(slot)
+	else:
+		out[slot] = item_id
+	if not out.has("shield"):
 		return out
-	out[slot] = item_id
-	if slot == "weapon" and is_two_handed(db, item_id):
+	var weapon := str(out.get("weapon", ""))
+	if slot == "weapon" and _hands_problem(db, weapon, str(out["shield"])) != "":
 		out.erase("shield")
+	elif slot == "shield" and item_id != "" and weapon != "" and fills_both_hands(db, weapon):
+		out.erase("weapon")
+	return out
+
+
+## Worn items in `before` that `after` no longer holds in the same slot. `changed` names a slot
+## whose item comes off even when the same item id goes back on.
+static func _taken_off(before: Dictionary, after: Dictionary, changed: String = "") -> PackedStringArray:
+	var out := PackedStringArray()
+	for slot in GEAR_SLOTS:
+		if before.has(slot) and (slot == changed or after.get(slot, "") != before[slot]):
+			out.append(str(before[slot]))
 	return out
 
 
 ## Why gear[slot] can't be worn alongside the rest of gear, or "" when it can: the item's own wear
-## rules, then the hands. A two-handed weapon leaves no hand for a shield or a second weapon. The
-## off hand (shield slot) holds a one-handed weapon only once the job has learned dual wield.
+## rules, then the hands (_hands_problem). The off hand (shield slot) holds a one-handed weapon
+## only once the job has learned dual wield.
 static func _gear_problem(db: GameData, gear: Dictionary, slot: String, job: String, level: int, job_level: int) -> String:
 	var item_id := str(gear[slot])
 	if slot == "shield" and slot_of(db, item_id) == "weapon":
@@ -309,9 +349,7 @@ static func _gear_problem(db: GameData, gear: Dictionary, slot: String, job: Str
 	var reason := _wear_problem(db, item_id, job, level, job_level)
 	if reason != "" or slot != "shield":
 		return reason
-	if gear.has("weapon") and is_two_handed(db, str(gear.weapon)):
-		return "The two-handed weapon needs both hands."
-	return ""
+	return _hands_problem(db, str(gear.get("weapon", "")), item_id)
 
 
 ## Why job (at job_level) can't hold a weapon in each hand, or "" once a learned passive with
@@ -341,7 +379,9 @@ static func _wear_problem(db: GameData, item_id: String, job: String, level: int
 	if not allowed.is_empty() and not job in allowed:
 		return "Can't be worn by this job."
 	var job_rec := db.get_record("jobs", job)
-	if item.get("slot") == "shield" and not job_rec.get("shields", true):
+	if item.get("slot") == "shield" and item.get("weapon_class") == "book" and not job_rec.get("books", false):
+		return "%ss can't carry off-hand books." % job_rec.get("name", job)
+	if item.get("slot") == "shield" and item.get("weapon_class") != "book" and not job_rec.get("shields", true):
 		return "%ss can't wield shields." % job_rec.get("name", job)
 	var weight := str(item.get("armor_class", ""))
 	if weight != "" and GameData.ARMOR_CLASSES.find(weight) > GameData.ARMOR_CLASSES.find(str(job_rec.get("armor", "heavy"))):
@@ -384,28 +424,34 @@ static func completed_set(db: GameData, job: String, worn: PackedStringArray) ->
 	return ""
 
 
-## Puts an owned item in slot. Whatever the slot held goes back to the stash, and so does the
-## shield or off-hand weapon when a two-handed weapon goes on. False when
+## Puts an owned item in slot. Whatever the slot held goes back to the stash, and so does
+## whatever the hands rules push off (_gear_with): the off hand's item under a two-handed weapon
+## or a pistol, a pistol or two-handed weapon when an off-hand item goes on. False when
 ## equip_problem() has a reason.
 func equip(db: GameData, m: Member, slot: String, item_id: String) -> bool:
 	if equip_problem(db, m, slot, item_id) != "":
 		return false
 	take_item(item_id)
-	if m.gear.has(slot):
-		add_item(m.gear[slot])
-	if slot == "weapon" and is_two_handed(db, item_id) and m.gear.has("shield"):
-		unequip(m, "shield")
-	m.gear[slot] = item_id
+	_wear(m, _gear_with(db, m.gear, slot, item_id), slot)
 	return true
 
 
-## Takes off what slot holds and returns it to the stash. False for an empty or story-locked slot.
-func unequip(m: Member, slot: String) -> bool:
+## Takes off what slot holds and returns it to the stash, with an off-hand book its wand leaves
+## behind. False for an empty or story-locked slot.
+func unequip(db: GameData, m: Member, slot: String) -> bool:
 	if m.gear_locked or not m.gear.has(slot):
 		return false
-	add_item(m.gear[slot])
-	m.gear.erase(slot)
+	_wear(m, _gear_with(db, m.gear, slot, ""), slot)
 	return true
+
+
+## Gives m the gear `after` in place of what `changed` held, returning what came off to the stash.
+func _wear(m: Member, after: Dictionary, changed: String) -> void:
+	for item_id in _taken_off(m.gear, after, changed):
+		add_item(item_id)
+	m.gear.clear()
+	for slot: String in after:
+		m.gear[slot] = str(after[slot])
 
 
 ## Owned items that fit slot, best first: [{"id", "count", "enabled", "reason"}]. Menus list only
@@ -557,7 +603,8 @@ static func as_job(db: GameData, m: Member, job_id: String) -> Member:
 
 
 ## Stash gear that would fill m's empty slots as m's job wears it: [{"slot", "item"}] in slot
-## order, the weapon first so a two-handed one leaves the off hand empty. Each slot takes the first
+## order, the weapon first so a two-handed one or a pistol leaves the off hand empty and an off-hand
+## book only joins a wand. Nothing already worn comes off. Each slot takes the first
 ## wearable item in slot_options order (higher level, then rarer). `extra` ({item_id: count})
 ## counts as stash too, for previews where gear is about to come off.
 func best_gear(db: GameData, m: Member, extra: Dictionary = {}) -> Array[Dictionary]:
@@ -573,7 +620,8 @@ func best_gear(db: GameData, m: Member, extra: Dictionary = {}) -> Array[Diction
 		for item_id: String in left:
 			if int(left[item_id]) < 1 or not fits_slot(db, item_id, slot) or not Items.can_equip(db.get_record("items", item_id)):
 				continue
-			if _gear_problem(db, _gear_with(db, gear, slot, item_id), slot, m.job, m.level, m.job_level) != "":
+			var trial := _gear_with(db, gear, slot, item_id)
+			if not _taken_off(gear, trial).is_empty() or _gear_problem(db, trial, slot, m.job, m.level, m.job_level) != "":
 				continue
 			var entry := {"id": item_id, "enabled": true}
 			if best.is_empty() or _lists_before(db, entry, best):
@@ -609,7 +657,7 @@ func change_job(db: GameData, m: Member, job_id: String, any_job: bool = false) 
 	if job_problem(db, m, job_id, any_job) != "":
 		return false
 	for off in gear_off_for(db, m, job_id):
-		unequip(m, off.slot)
+		unequip(db, m, off.slot)
 	m.job = job_id
 	m.job_level = m.level_in(job_id)
 	for on in best_gear(db, m):
@@ -700,6 +748,9 @@ static func from_dict(db: GameData, data: Variant) -> Party:
 		p.members.append(m)
 	for item_id: Variant in data.inventory:
 		p.add_item(_saved_item_id(str(item_id), int(data.version)), int(data.inventory[item_id]))
+	if int(data.version) < 7:
+		for m in p.members:
+			p._drop_unfit_gear(db, m)
 	if int(data.version) >= 5:
 		p.gp = int(data.gp)
 		p.qp = int(data.qp)
@@ -726,6 +777,14 @@ func _migrate_jobs(db: GameData, m: Member) -> void:
 			add_item(off.item)
 
 
+## Saves before v7 predate the hands rules (no shields for casters and Chemists, a pistol's free
+## hand, a book beside a wand): gear m's job can't use now goes back to the stash.
+func _drop_unfit_gear(db: GameData, m: Member) -> void:
+	for off in gear_off_for(db, m, m.job):
+		m.gear.erase(off.slot)
+		add_item(off.item)
+
+
 ## Validate old saves against their original equipment rules before migrating any member.
 static func _legacy_job_data(db: GameData) -> GameData:
 	var legacy := GameData.new()
@@ -738,7 +797,7 @@ static func _legacy_job_data(db: GameData) -> GameData:
 
 
 ## Why data can't load as a party: types, known ids, levels 1 to MAX_LEVEL, gear in the right slot
-## and level, and a version this game can read. Empty means from_dict() accepts it.
+## (and, from v7, wearable as saved), and a version this game can read. Empty means from_dict() accepts it.
 static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 	if not data is Dictionary:
 		return PackedStringArray(["party data must be an object"])
@@ -798,7 +857,7 @@ static func validate_dict(db: GameData, data: Variant) -> PackedStringArray:
 				errors.append("%s.gear: unknown slot '%s'" % [where, slot])
 			elif not fits_slot(db, item_id, str(slot)):
 				errors.append("%s.gear.%s: '%s' doesn't go in this slot" % [where, slot, item_id])
-			elif level_ok and job_level_ok:
+			elif level_ok and job_level_ok and version >= 7:  # older gear meets today's hands on loading
 				var reason := _gear_problem(db, gear, str(slot), job, int(level), int(job_level))
 				if reason != "":
 					errors.append("%s.gear.%s: %s: %s" % [where, slot, item_id, reason])

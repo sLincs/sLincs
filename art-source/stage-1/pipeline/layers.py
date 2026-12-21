@@ -65,7 +65,7 @@ def blade(kind, angle, step, hand):
     elif kind != "grandfathers_sword":
         blue = b > r * 1.16
         pixels[blue, :3] = np.minimum(255, b[blue, None] * [.88, .54, .33] + [22, 7, 0])
-    size = {"dagger": (21, 47), "two_handed_sword": (39, 101), "lincs_glory": (34, 86)}.get(kind, (29, 75))
+    size = {"dagger": (21, 47), "great_sword": (39, 101), "lincs_glory": (34, 86)}.get(kind, (29, 75))
     sword = Image.fromarray(pixels).resize(size, Image.Resampling.LANCZOS)
     if angle < 4:
         sword = ImageOps.mirror(sword)
@@ -137,7 +137,7 @@ def parts(uniform, starter, angle, step):
     # Lightweight starter pieces keep their natural materials in mixed outfits.
     layers["cloth_tunic"] = shade(uniform, cloth, ["#553652", "#c48460", "#daa07a", "#ffe4c5", "#fff9db"], 100, 242)
     layers["leather_boots"] = shade(uniform, boots, ["#27132b", "#562b37", "#945335", "#b8734b", "#d49361"], 38, 147)
-    for key in ["long_sword", "grandfathers_sword", "dagger", "two_handed_sword"]:
+    for key in ["long_sword", "grandfathers_sword", "dagger", "great_sword"]:
         layers[key] = blade(key, angle, step, hand)
     layers["amulet"] = blank()
     layers["ring"] = blank()

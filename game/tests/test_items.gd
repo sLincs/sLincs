@@ -127,3 +127,21 @@ func test_greaves_go_on_the_legs_and_boots_on_the_feet() -> void:
 	check_eq(p.equip_problem(db, pip, "weapon", "throwing_knife"), "Throwing Knife can't be worn.")
 	var art := CharacterArt.load_manifest()
 	check("legs" in art.dressed(db, "pip", "squire", pip.equipment()).layers, "greaves draw over the boots")
+
+
+func test_every_held_item_names_its_hands_and_type() -> void:
+	var db := GameData.load_all()
+	var names := {}
+	for id in ["tinkers_pistol", "longbarrel_rifle", "bronze_two_handed_sword", "apprentice_grimoire", "bronze_square_shield", "cloth_tunic"]:
+		names[id] = Items.type_name(db.get_record("items", id))
+	check_eq(names, {"tinkers_pistol": "One Hand · Pistol", "longbarrel_rifle": "Two-Handed · Rifle",
+		"bronze_two_handed_sword": "Two-Handed · Great Sword", "apprentice_grimoire": "Off-Hand · Book",
+		"bronze_square_shield": "Off-Hand · Shield", "cloth_tunic": "Chest"})
+	check(db.validate().is_empty(), "\n".join(db.validate()))
+	db.get_record("items", "oak_staff").hands = "one_hand"
+	db.get_record("items", "bronze_square_shield").weapon_class = ""
+	db.get_record("items", "cloth_tunic").hands = "off_hand"
+	var errors := "\n".join(db.validate())
+	check("items.oak_staff.hands: a staff is two_handed" in errors, errors)
+	check("items.bronze_square_shield: an off-hand item needs a weapon_class" in errors, errors)
+	check("items.cloth_tunic: only weapons and off-hand items have a weapon_class and hands" in errors, errors)

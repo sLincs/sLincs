@@ -321,7 +321,7 @@ func _show_info(item_id: String, reason: String, fallback: String = "", note: St
 	title.get_child(0).add_theme_font_size_override("font_size", 24)
 	_info.add_child(title)
 	var rarity := str(item.get("rarity", "common")).capitalize()
-	_info.add_child(MenuStyle.label("%s %s · Lv %d" % [rarity, Items.slot_name(str(item.get("slot", ""))).to_lower(), int(item.get("level", 1))], "Small"))
+	_info.add_child(MenuStyle.label("%s · %s · Lv %d" % [rarity, Items.type_name(item), int(item.get("level", 1))], "Small"))
 	var gear_set := db.equipment_set_for(item_id)
 	if not gear_set.is_empty():
 		var count := 0
@@ -384,7 +384,7 @@ func _enter_items() -> void:
 
 func _commit(item_id: String) -> void:
 	var m := member()
-	var done := party.unequip(m, _slot) if item_id == "" else party.equip(db, m, _slot, item_id)
+	var done := party.unequip(db, m, _slot) if item_id == "" else party.equip(db, m, _slot, item_id)
 	if not done:
 		return
 	_refresh_slots()

@@ -364,7 +364,7 @@ func test_equip_lists_owned_items_with_rarity_and_level_locks() -> void:
 	check_eq(_label(epic, "Dawnsworn Blade").get_theme_color("font_color"), MenuStyle.COMMON, "grey name for a disabled item")
 	check(_label(epic, "Lv 50") != null)
 	epic.grab_focus()
-	check("Requires Lv 50." in _texts(equip._info) and "Epic weapon · Lv 50" in _texts(equip._info), "the reason, rarity and level")
+	check("Requires Lv 50." in _texts(equip._info) and "Epic · One Hand · Long Sword · Lv 50" in _texts(equip._info), "the reason, rarity and level")
 	equip._slot_buttons[1].grab_focus()
 	check_eq(_rows(equip), [EquipScreen.NOTHING], "no shield in the stash")
 	check(equip._rows[0].disabled)
@@ -525,9 +525,9 @@ func test_items_filter_includes_misc_and_quest_items_without_potion_actions() ->
 	check_eq(Array(inventory.items_in("items")), ["healing_tonic", "misc", "quest", "fire_flask"])
 	check_eq(inventory._tabs.items.text, "Items  4")
 	inventory._row_of("misc").grab_focus()
-	check("miscellaneous" in _texts(inventory._info) and not "USES" in _texts(inventory._info))
+	check("Miscellaneous" in _texts(inventory._info) and not "USES" in _texts(inventory._info))
 	inventory._row_of("quest").grab_focus()
-	check("quest item" in _texts(inventory._info) and inventory._action.disabled)
+	check("Quest item" in _texts(inventory._info) and inventory._action.disabled)
 	screen.free()
 
 

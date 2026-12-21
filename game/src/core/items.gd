@@ -31,12 +31,23 @@ const SLOT_NAMES := {
 	"legs": "Legs", "feet": "Boots", "amulet": "Necklace", "ring": "Ring", "belt": "Belt",
 	"consumable": "Potion", "throwing": "Throwing", "misc": "Miscellaneous", "quest": "Quest item",
 }
+## items.hands on screen.
+const HAND_NAMES := {"one_hand": "One Hand", "two_handed": "Two-Handed", "off_hand": "Off-Hand"}
 const DISCARD_VERBS := {"drop": "Drop", "empty": "Empty", "destroy": "Destroy", "keep": ""}
 const THROWN_SLOTS: PackedStringArray = ["consumable", "weapon", "throwing"]
 
 
 static func slot_name(slot: String) -> String:
 	return str(SLOT_NAMES.get(slot, slot.capitalize()))
+
+
+## A held item's type on screen, hands first ("Two-Handed · Staff", "Off-Hand · Book"), or its
+## slot name for everything else ("Chest").
+static func type_name(item: Dictionary) -> String:
+	var hands := str(item.get("hands", ""))
+	if hands == "":
+		return slot_name(str(item.get("slot", "")))
+	return "%s · %s" % [HAND_NAMES.get(hands, hands), str(item.get("weapon_class", "")).capitalize()]
 
 
 static func in_filter(item: Dictionary, filter: String) -> bool:

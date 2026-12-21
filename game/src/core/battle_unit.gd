@@ -148,12 +148,12 @@ func refresh_stats(db: GameData) -> void:
 			abilities.append(s)
 
 
-## Both hands busy: a two-handed weapon, a shield, or a weapon in each hand.
+## Both hands busy: a two-handed weapon, an off-hand item, or a weapon in each hand.
 func hands_full(db: GameData) -> bool:
 	var weapons := 0
 	for item_id in equipment:
 		var item := db.get_record("items", item_id)
-		if item.get("slot") == "shield" or str(item.get("weapon_class", "")) in GameData.TWO_HANDED:
+		if item.get("slot") == "shield" or item.get("hands") == "two_handed":
 			return true
 		if item.get("slot") == "weapon":
 			weapons += 1

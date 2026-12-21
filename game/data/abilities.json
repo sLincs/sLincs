@@ -433,7 +433,7 @@
   },
   "two_handed": {
     "name": "Two Handed!",
-    "description": "Allows a Squire to equip two-handed swords.",
+    "description": "Allows a Squire to equip great swords.",
     "kind": "passive",
     "target": "ally",
     "menu": "passive",
@@ -447,7 +447,7 @@
     "dodge": 0,
     "block": 0,
     "resist": 0,
-    "weapon_class": "two_handed_sword",
+    "weapon_class": "great_sword",
     "command": "",
     "clear_path": false,
     "dual_wield": false,

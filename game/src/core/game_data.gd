@@ -29,6 +29,7 @@ const SCHEMA := {
 		"acc": 0, "eva": 0,  # accuracy and evade, flat percentage points (see Combat.dodge_chance)
 		"move": 4, "jump": 2, "move_pattern": "free", "attack": "strike", "abilities": [],
 		"weapons": [], "shields": true,  # weapon classes the job wields (empty: any); shield use
+		"books": false,  # an off-hand book beside a wand (GameData.BOOK_PAIRS)
 		"armor": "heavy",  # heaviest items.armor_class the job wears: light through extra heavy
 		"undead": false,  # healing and revival hurt this job (see Combat.effect_kind)
 		"assignable": false,  # in the job tree: party members can take it in Job Assignment
@@ -51,7 +52,9 @@ const SCHEMA := {
 		"name": "", "description": "", "slot": "weapon", "rarity": "common", "level": 1,
 		"atk": 0, "def": 0, "mag": 0, "res": 0, "spd": 0, "acc": 0, "eva": 0, "price": 0, "ability": "",
 		"restore_hp": 0, "restore_mp": 0,  # fixed amounts for healing and reviving items
-		"weapon_class": "", "jobs": [],
+		"weapon_class": "",  # weapon type, or the off-hand type of a shield-slot item (shield, book)
+		"hands": "",  # one_hand, two_handed or off_hand, set on weapons and off-hand items (HAND_TYPES)
+		"jobs": [],
 		"armor_class": "",  # light through extra heavy, against jobs.armor; "" fits every job
 		"attack": "",  # a weapon's own Attack (such as a gun's long shot); none: the job's attack
 		"area": 0,  # tiles around the target an item also reaches when used or thrown (potions: 1)
@@ -83,14 +86,28 @@ const REFS := {
 ## Reference fields that may be left empty ("" means none).
 const OPTIONAL_REFS := {"items": ["ability", "attack"], "units": ["loot"], "kingdoms": ["after"]}
 
-## Weapon classes for jobs.weapons, plus "" (none) for items and abilities.
+## Weapon classes for jobs.weapons, and the hands each takes. Weapons carry both as
+## items.weapon_class and items.hands. A two-handed weapon leaves nothing in the off hand.
+const WEAPON_HANDS := {
+	"dagger": "one_hand", "short_sword": "one_hand", "long_sword": "one_hand", "great_sword": "two_handed",
+	"short_bow": "two_handed", "long_bow": "two_handed", "crossbow": "one_hand",
+	"pistol": "one_hand", "rifle": "two_handed",
+	"staff": "two_handed", "wand": "one_hand", "scepter": "two_handed", "tome": "two_handed",
+	"polearm": "one_hand", "great_axe": "two_handed",
+}
 const WEAPON_CLASSES := [
-	"dagger", "long_sword", "two_handed_sword", "short_bow", "long_bow", "crossbow", "gun", "staff",
-	"book", "polearm", "great_axe",
+	"dagger", "short_sword", "long_sword", "great_sword", "short_bow", "long_bow", "crossbow",
+	"pistol", "rifle", "staff", "wand", "scepter", "tome", "polearm", "great_axe",
 ]
+## Off-hand types for shield-slot items (hands "off_hand"). jobs.shields and jobs.books allow them.
+const OFF_HAND_CLASSES := ["shield", "book"]
 const WEAPON_CLASS_OR_NONE := [""] + WEAPON_CLASSES
-## Weapon classes that take both hands: no shield and nothing in the off hand.
-const TWO_HANDED := ["great_axe", "two_handed_sword", "short_bow", "long_bow", "book"]
+## items.hands values: "" for everything that isn't held.
+const HAND_TYPES := ["", "one_hand", "two_handed", "off_hand"]
+## One-handed weapons that keep the other hand empty: nothing goes in the off hand beside them.
+const FREE_HAND := ["pistol"]
+## Main-hand weapon classes an off-hand book goes with.
+const BOOK_PAIRS := ["wand"]
 ## Armor weights, lightest first. A job wears its `armor` weight and anything lighter.
 const ARMOR_CLASSES := ["light", "medium", "heavy", "extra_heavy"]
 ## Item types. The gear slots are Party.GEAR_SLOTS. A consumable (potion) is used with the Item
@@ -114,7 +131,8 @@ const ENUMS := {
 	},
 	"items": {
 		"slot": ITEM_SLOTS,
-		"weapon_class": WEAPON_CLASS_OR_NONE,
+		"weapon_class": WEAPON_CLASS_OR_NONE + OFF_HAND_CLASSES,
+		"hands": HAND_TYPES,
 		"armor_class": [""] + ARMOR_CLASSES,
 		"rarity": ["common", "uncommon", "rare", "epic", "legendary"],
 		"discard": ["drop", "empty", "destroy", "keep"],
@@ -198,6 +216,27 @@ static func type_name(v: Variant) -> String:
 	return "unknown"
 
 
+## Weapons need a weapon class and its hands, shield-slot items an off-hand type and "off_hand",
+## everything else neither.
+static func _validate_hands(rec: Dictionary, where: String, errors: PackedStringArray) -> void:
+	var kind := str(rec.get("weapon_class", ""))
+	var hands := str(rec.get("hands", ""))
+	match rec.get("slot"):
+		"weapon":
+			if not kind in WEAPON_CLASSES:
+				errors.append("%s: a weapon needs a weapon_class from %s" % [where, WEAPON_CLASSES])
+			elif hands != WEAPON_HANDS[kind]:
+				errors.append("%s.hands: a %s is %s" % [where, kind, WEAPON_HANDS[kind]])
+		"shield":
+			if not kind in OFF_HAND_CLASSES:
+				errors.append("%s: an off-hand item needs a weapon_class from %s" % [where, OFF_HAND_CLASSES])
+			if hands != "off_hand":
+				errors.append("%s.hands: off-hand items are off_hand" % where)
+		_:
+			if kind != "" or hands != "":
+				errors.append("%s: only weapons and off-hand items have a weapon_class and hands" % where)
+
+
 ## Returns human-readable problems. Empty means the content is consistent.
 func validate() -> PackedStringArray:
 	var errors := PackedStringArray()
@@ -221,8 +260,8 @@ func validate() -> PackedStringArray:
 				for value: Variant in values if values is Array else [values]:
 					if not str(value) in ENUMS[t][field]:
 						errors.append("%s.%s: '%s' is not one of %s" % [where, field, value, ENUMS[t][field]])
-			if t == "items" and (rec.get("slot") == "weapon") != (rec.get("weapon_class", "") != ""):
-				errors.append("%s: specify a weapon_class for weapons only" % where)
+			if t == "items":
+				_validate_hands(rec, where, errors)
 			if t == "abilities" and (rec.get("menu") == "passive") != (rec.get("kind") == "passive"):
 				errors.append("%s: passive abilities require passive kind and menu" % where)
 			if t == "abilities" and rec.get("weapon_class", "") != "" and rec.get("kind") != "passive":

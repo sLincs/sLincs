@@ -12,29 +12,29 @@ Everyone starts as a Squire. A job's `requirements` in `jobs.json` list the job 
 
 | Job | Requires | Weapons · armor |
 | --- | --- | --- |
-| Squire | Starting job | dagger, long sword (two-handed sword once learned) · heavy |
-| Chemist | Starting job | gun · heavy |
-| Priest | Starting job | staff · light |
+| Squire | Starting job | dagger, long sword (great sword once learned) · heavy |
+| Chemist | Starting job | pistol (off hand empty) or rifle, no shield · heavy |
+| Priest | Starting job | scepter, no shield · light |
 | Thief | Squire Lv 3 | dagger · light |
-| Wizard | Squire Lv 3, Chemist Lv 3 | staff · light |
-| White Mage | Priest Lv 3 | staff · light |
-| Time Caster | Priest Lv 3, Chemist Lv 3 | staff · light |
+| Wizard | Squire Lv 3, Chemist Lv 3 | staff, or wand + off-hand book, no shield · light |
+| White Mage | Priest Lv 3 | staff, or wand + off-hand book, no shield · light |
+| Time Caster | Priest Lv 3, Chemist Lv 3 | staff, no shield · light |
 | Fletcher | Chemist Lv 3 | short bow · heavy |
 | Brawler | Squire Lv 4, Priest Lv 2 | dagger · heavy |
-| Knight | Squire Lv 5, Chemist Lv 5 | long sword, two-handed sword, shield · heavy |
+| Knight | Squire Lv 5, Chemist Lv 5 | long sword, great sword, shield · heavy |
 | Monk | White Mage Lv 3, Squire Lv 3, Brawler Lv 6 | fists only · light |
 | White Knight | Priest Lv 6, Knight Lv 6, Chemist Lv 5, Squire Lv 5 | long sword, shield · medium |
-| Black Knight | Knight Lv 6, Wizard Lv 6, Chemist Lv 5, Squire Lv 5 | long sword, two-handed sword, shield · heavy |
-| Warden | White Knight Lv 5, Black Knight Lv 5 | great-axe, two-handed sword · extra heavy |
+| Black Knight | Knight Lv 6, Wizard Lv 6, Chemist Lv 5, Squire Lv 5 | long sword, great sword, shield · heavy |
+| Warden | White Knight Lv 5, Black Knight Lv 5 | great-axe, great sword · extra heavy |
 | Ninja | Thief Lv 7, Chemist Lv 7, Squire Lv 7 | dagger (Dual Wield at Job Lv 5) · light |
 | Archer | Fletcher Lv 8 | short bow, long bow · heavy |
 | Ranger | Knight Lv 7, Archer Lv 10 | short bow, long bow, crossbow + shield · heavy |
 | Lancer | Knight Lv 10, Brawler Lv 10 | polearm, shield · medium |
-| Saint | Knight Lv 10, White Mage Lv 10 | book (two-handed) · medium |
+| Saint | Knight Lv 10, White Mage Lv 10 | tome (two-handed) · medium |
 | Warlock | Time Caster Lv 10, Wizard Lv 10 | staff · light |
 | Samurai | Ninja Lv 10, Knight Lv 10 | long sword, dual wield, no shield · light |
 | Assassin | Ninja Lv 10, Chemist Lv 10 | dagger, dual wield · light |
-| Gunslinger | Chemist Lv 10, Assassin Lv 10 | gun · light |
+| Gunslinger | Chemist Lv 10, Assassin Lv 10 | pistol or rifle · light |
 
 Requirements for White Mage, Time Caster and Black Knight are first picks, not the owner's yet.
 
@@ -42,7 +42,7 @@ Requirements for White Mage, Time Caster and Black Knight are first picks, not t
 
 Archery runs in four tiers. Each tier's weapon gives its Attack (an item's `attack`), so range comes from what the unit holds:
 
-- **Chemist** (tier 1, starting job): guns only. Gun Shot hits up to 5 tiles away (Tinker's Pistol; one is in the opening stash).
+- **Chemist** (tier 1, starting job): a one-handed pistol with the off hand left empty, or a two-handed rifle; no shield. Gun Shot hits up to 5 tiles away (Tinker's Pistol; one is in the opening stash). The Longbarrel Rifle (Lv 8) shoots 7.
 - **Fletcher** (tier 2, Chemist Lv 3): short bows only. Quick Shot reaches 4 tiles (Ash Bow).
 - **Archer** (tier 3, Fletcher Lv 8): short and long bows, no shield. A long bow's Aimed Shot reaches 6 tiles but not an adjacent foe (Yew Long Bow).
 - **Ranger** (tier 4, Knight Lv 7 and Archer Lv 10): short bows, long bows, or a crossbow with a shield (Bolt Shot, 5 tiles; Iron Crossbow). Learns Item (Job Lv 3) and Throw Item (Job Lv 6) like a Chemist: the support archer.
@@ -56,9 +56,9 @@ Abilities, stats, strengths and weaknesses are placeholders to tune. Guns, cross
 - **Tier 3 magic, light or dark:** Warlock (the Wizard's spells plus Drag, Rift and Gravity Well, which bend space and time) or Saint (Mend, Protect, Raise, Benediction area heal, Holy and Judgment).
 - **Knight paths:** White Knight (holy strikes at short-bow range, 4 tiles, two hitting a small area, two healing the knight for part of the damage), Black Knight (reach 3, blasts within 2 tiles, stronger strikes, more DEF, life steal on three skills), or Lancer (Jump and Dragon Dive over any height; took over the Skyreaver's jumps).
 - **Thief chain:** Thief (Steal: the only job that can; Backstab), Ninja (Twin Cut, Shuriken, Dual Wield), then Samurai (Spirit Edge, Wind Slash and Blade Storm sword magic, all needing a free hand, so they fail while dual wielding; Jump) or Assassin (Sleep Dart, Hidden Shot, Beguile = Charm, Nightfall Cut).
-- **Guns:** Chemist (Gun Shot, 5 tiles) and Gunslinger (Longbarrel Rifle, 7 tiles: one past the Ranger's best long bow; Quick Draw, Deadeye, Knockout Round). No other job wields a gun.
+- **Guns:** pistols (one hand, the other kept empty) and rifles (two hands). Chemist and Gunslinger wield both: Tinker's Pistol (Gun Shot, 5 tiles) and the Longbarrel Rifle (7 tiles: one past the Ranger's best long bow). The Gunslinger adds Quick Draw, Deadeye and Knockout Round. No other job wields a gun.
 - **Monk** fights with empty hands. Mending Palm (Job Lv 1, 3 MP) has an 80% chance to heal about one MAG worth of HP. Rekindle (Job Lv 4, 6 MP) has a 65% chance to revive with 15% of max HP. Each technique affects one ally exactly one step north, south, east or west. Both follow the usual rule for undead.
-- **Warden** has 14 base DEF, the highest of any job, and moves four tiles. Only Wardens wear extra heavy armor. Great-Axe, Great-Sword and Warden Plate each have a 3% chance on the Forest Road Bonus roll. Wardens can also use existing two-handed swords.
+- **Warden** has 14 base DEF, the highest of any job, and moves four tiles. Only Wardens wear extra heavy armor. Great-Axe, Great-Sword and Warden Plate each have a 3% chance on the Forest Road Bonus roll. Wardens can also use the existing great swords.
 
 ### Taunt
 
@@ -66,7 +66,11 @@ Choose an enemy up to three tiles away. Taunt costs 3 MP and challenges that foe
 
 For two of the affected unit’s turns it may move, wait or attack the caster. Even area attacks and thrown items can only hit that Warden. The AI closes the distance if it cannot attack. Damage does not break Taunt. It expires at the end of the second turn or if the caster falls, leaves or stops being an enemy. A new successful Taunt replaces the previous one.
 
-Numbers, abilities and levels are placeholders to tune. Squire, Chemist, Priest, Wizard, Knight, Fletcher, Brawler, White Mage and Time Caster have their own uniforms. The other fourteen jobs wear the plain battle tunic with their weapons until they get designs. Tests in `test_jobs.gd` hold the design rules: requirements, who wields guns, the Gunslinger's reach, and the White and Black Knight trade-offs.
+Numbers, abilities and levels are placeholders to tune. Squire, Chemist, Priest, Wizard, Knight, Fletcher, Brawler, White Mage and Time Caster have their own uniforms. The other fourteen jobs wear the plain battle tunic with their weapons until they get designs. Battle models and the Job Assignment photos hold what the job holds: a raised wand, a scepter with the Priest's sun, a rifle stood upright, a pistol, and the off-hand book in the left hand.
+
+![Weapon hands per job](../screenshots/weapon-hands.png)
+
+Tests in `test_jobs.gd` hold the design rules: requirements, who wields guns, the Gunslinger's reach, and the White and Black Knight trade-offs.
 
 Each job on the dais is a photo of the member's 3D battle model in that job, wearing the gear they would keep (`FigureBooth`, `game/src/party/figure_booth.gd`). The nine shared jobs show their blue allied uniforms, with the member's own face and hair. Lincs stays bareheaded, as in battle. The booth renders one photo per frame, front of the dais first, and keeps each look while the page is open.
 
@@ -99,7 +103,7 @@ Debug builds (the editor and debug exports) open in **dev view**: every job is l
 ## Changing jobs
 
 - The page shows, before anything changes: stats now → as the new job, the job's level and JP, its requirements (Met, or the current level in red), the abilities learned in it so far and the level of the next one, any gear the new job can't use, and the stash gear it will put on.
-- Assigning takes effect at once. Gear the new job can't use goes back to the stash with the reason (a Glory piece needs a Squire; Squires can't wield shields). General gear stays on. Then every empty slot takes the best stash item the new job can wear (`Party.best_gear`: the top wearable entry in the Equip list, so higher level, then rarer), weapon first so a two-handed weapon leaves the off hand empty. The note lists both: "Back to the stash: Practice Sword. Equipped: Tinker's Pistol, Bronze Square Shield."
+- Assigning takes effect at once. Gear the new job can't use goes back to the stash with the reason (a Glory piece needs a Squire; Squires can't wield shields). General gear stays on. Then every empty slot takes the best stash item the new job can wear (`Party.best_gear`: the top wearable entry in the Equip list, so higher level, then rarer), weapon first so a two-handed weapon or a pistol leaves the off hand empty and a book only joins a wand. The note lists both: "Back to the stash: Practice Sword. Equipped: Tinker's Pistol, Leather Cap."
 - Abilities come from the current job's level in it. Switching back restores that job's level and skills.
 - Guests (Odran) are story-locked: their Change Job is greyed out.
 - Since version 4, each member stores `jobs: {"job_id": {"level", "jp"}}`. Version 5 adds GP and Quest Points (QP) for the whole party. Party version 6 converts Stormcaller progress to Wizard and Starseer progress to White Mage. Levels count as their JP cost, added to any existing progress up to the level cap. Incompatible gear returns to the stash. Versions 1 to 3 still load.

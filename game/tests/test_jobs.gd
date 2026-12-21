@@ -59,7 +59,7 @@ func test_archery_runs_chemist_fletcher_archer_ranger() -> void:
 	var weapons := {}
 	for job in ["chemist", "fletcher", "archer", "ranger"]:
 		weapons[job] = db.get_record("jobs", job).weapons
-	check_eq(weapons, {"chemist": ["gun"], "fletcher": ["short_bow"], "archer": ["short_bow", "long_bow"],
+	check_eq(weapons, {"chemist": ["pistol", "rifle"], "fletcher": ["short_bow"], "archer": ["short_bow", "long_bow"],
 		"ranger": ["short_bow", "long_bow", "crossbow"]})
 	check_eq(db.get_record("abilities", db.get_record("items", "tinkers_pistol").attack).range, 5, "a Chemist's gun shoots 5 tiles")
 	check(db.get_record("jobs", "ranger").shields and not db.get_record("jobs", "archer").shields, "only the Ranger adds a shield")
@@ -176,10 +176,10 @@ func test_only_the_chemist_and_gunslinger_hold_guns_and_the_gunslinger_outranges
 	var gunners: Array = []
 	for job: String in db.table("jobs"):
 		var weapons: Array = db.get_record("jobs", job).weapons
-		if Jobs.is_assignable(db, job) and (weapons.is_empty() or "gun" in weapons):
+		if Jobs.is_assignable(db, job) and (weapons.is_empty() or "pistol" in weapons or "rifle" in weapons):
 			gunners.append(job)
 	check_eq(gunners, ["chemist", "gunslinger"])
-	check_eq(_weapon_reach(db, "chemist"), 5)
+	check_eq(_weapon_reach(db, "chemist"), _weapon_reach(db, "gunslinger"), "both carry the rifle")
 	check_eq(_weapon_reach(db, "gunslinger"), _weapon_reach(db, "ranger") + 1, "one tile past the Ranger's best long bow")
 
 
@@ -224,10 +224,10 @@ func test_job_identities() -> void:
 	for job in ["samurai", "assassin"]:
 		check(Array(BattleUnit.learned_skills(db, job, 1)).any(func(id: String) -> bool: return db.get_record("abilities", id).dual_wield), job + " dual wields from Job Lv 1")
 	var samurai := db.get_record("jobs", "samurai")
-	check(not samurai.shields and not "long_sword" in GameData.TWO_HANDED, "a one-handed blade, but no shield")
+	check(not samurai.shields and GameData.WEAPON_HANDS.long_sword == "one_hand", "a one-handed blade, but no shield")
 	check((samurai.abilities as Array).filter(func(id: String) -> bool: return db.get_record("abilities", id).needs_free_hand).size() >= 3, "sword magic needs a free hand")
-	check_eq(db.get_record("jobs", "saint").weapons, ["book"])
-	check("book" in GameData.TWO_HANDED)
+	check_eq(db.get_record("jobs", "saint").weapons, ["tome"])
+	check_eq(GameData.WEAPON_HANDS.tome, "two_handed")
 	check_eq(db.get_record("jobs", "lancer").weapons, ["polearm"])
 	var statuses := {}
 	for job in ["assassin", "time_caster", "priest"]:
