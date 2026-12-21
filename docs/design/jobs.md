@@ -66,7 +66,9 @@ Choose an enemy up to three tiles away. Taunt costs 3 MP and challenges that foe
 
 For two of the affected unit’s turns it may move, wait or attack the caster. Even area attacks and thrown items can only hit that Warden. The AI closes the distance if it cannot attack. Damage does not break Taunt. It expires at the end of the second turn or if the caster falls, leaves or stops being an enemy. A new successful Taunt replaces the previous one.
 
-Numbers, abilities and levels are placeholders to tune. No new job has art yet. Tests in `test_jobs.gd` hold the design rules: requirements, who wields guns, the Gunslinger's reach, and the White and Black Knight trade-offs.
+Numbers, abilities and levels are placeholders to tune. Squire, Chemist, Priest, Wizard, Knight, Fletcher, Brawler, White Mage and Time Caster have their own uniforms. The other fourteen jobs wear the plain battle tunic with their weapons until they get designs. Tests in `test_jobs.gd` hold the design rules: requirements, who wields guns, the Gunslinger's reach, and the White and Black Knight trade-offs.
+
+Each job on the dais is a photo of the member's 3D battle model in that job, wearing the gear they would keep (`FigureBooth`, `game/src/party/figure_booth.gd`). The nine shared jobs show their blue allied uniforms, with the member's own face and hair. Lincs stays bareheaded, as in battle. The booth renders one photo per frame, front of the dais first, and keeps each look while the page is open.
 
 When more than ten jobs stand on the dais (dev view), only the chosen one shows its name; the plate and details always name it.
 

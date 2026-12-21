@@ -353,14 +353,18 @@ class Face:
 
 
 ## A character standing on a soft shadow: the standing frame of the walk for the worn gear (see
-## CharacterArt), or a plain silhouette when no art exists for the character.
+## CharacterArt), a photo of the 3D battle look (FigureBooth), or a plain silhouette when no art
+## exists for the character yet.
 class Figure:
 	extends Control
 	const CELL := Vector2(160, 224)
 	const FEET := Vector2(80, 220)  # boots in each walk cell
+	static var _premultiplied: ShaderMaterial
 	var frames: SpriteFrames
 	var direction := &"SE"  # three-quarter view shows the sword and the shield side
 	var art_scale := 1.0  # Odran draws larger, as in battle
+	var photo: Texture2D  # drawn instead of the walk frames
+	var photo_rect := Rect2()  # where the photo stands, in cell pixels from the boots
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -368,6 +372,21 @@ class Figure:
 	func show_frames(f: SpriteFrames, scale_of: float = 1.0) -> void:
 		frames = f
 		art_scale = scale_of
+		photo = null
+		material = null
+		texture_filter = TEXTURE_FILTER_PARENT_NODE
+		queue_redraw()
+
+	## A FigureBooth photo. The battle model already has the character's size (Odran included),
+	## and its mipmaps keep the small figures at the back of the dais smooth.
+	func show_photo(tex: Texture2D, rect: Rect2) -> void:
+		photo = tex
+		photo_rect = rect
+		if _premultiplied == null:
+			_premultiplied = ShaderMaterial.new()
+			_premultiplied.shader = preload("res://src/party/figure_photo.gdshader")
+		material = _premultiplied
+		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		queue_redraw()
 
 	func texture() -> Texture2D:
@@ -378,9 +397,14 @@ class Figure:
 	func _draw() -> void:
 		var feet := Vector2(size.x * 0.5, size.y - 16)
 		var zoom := minf((size.y - 24) / (CELL.y * 1.12), size.x / CELL.x) * art_scale
+		if photo != null:
+			zoom = minf((size.y - 24) / CELL.y, size.x / CELL.x)  # no headroom needed for Odran
 		draw_set_transform(feet, 0, Vector2(1, 0.3))
 		draw_circle(Vector2.ZERO, 48 * zoom, Color(0, 0, 0, 0.4))
 		draw_set_transform(Vector2.ZERO)
+		if photo != null:
+			draw_texture_rect(photo, Rect2(feet + photo_rect.position * zoom, photo_rect.size * zoom), false)
+			return
 		var tex := texture()
 		if tex != null:
 			draw_texture_rect(tex, Rect2(feet - FEET * zoom, CELL * zoom), false)

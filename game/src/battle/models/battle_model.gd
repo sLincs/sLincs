@@ -51,7 +51,7 @@ static func chapter_one_enemies() -> Array:
 
 ## The articulated parts for a unit's job, team and gear, built once per battle in `cache`.
 static func outfit(db: GameData, art: CharacterArt, unit: BattleUnit, cache: Dictionary) -> Dictionary:
-	var key := _outfit_key(unit)
+	var key := outfit_key(unit)
 	if not cache.has(key):
 		var design := unit.job
 		if design in Creatures.HEIGHT:
@@ -64,13 +64,13 @@ static func outfit(db: GameData, art: CharacterArt, unit: BattleUnit, cache: Dic
 	return cache[key]
 
 
-static func _outfit_key(unit: BattleUnit) -> String:
+static func outfit_key(unit: BattleUnit) -> String:
 	return "%s/%s/%s/%s/%s" % [unit.data_id, unit.job, unit.team, unit.gender, ",".join(unit.equipment)]
 
 
 func dress(db: GameData, art: CharacterArt, unit: BattleUnit, cache: Dictionary) -> void:
 	down = unit.is_down()
-	var key := _outfit_key(unit)
+	var key := outfit_key(unit)
 	if key != _outfit:
 		_outfit = key
 		_design = unit.job

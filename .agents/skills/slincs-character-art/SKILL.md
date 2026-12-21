@@ -12,7 +12,7 @@ Track identity, story stage, job and worn items independently. Record what the r
 
 For the starting party, preserve the following cues unless the owner revises them.
 
-- Lincs wears an ivory forelock in indigo hair and a short red scarf. Draw the scarf with the job's cape. In battle, cutscenes and chat bubbles, Lincs always shows his hair. Hide equipped helms, set crowns and job headwear. Keep the full gear for stats and set checks. World-map, roster and equipment art still show the equipped look.
+- Lincs wears an ivory forelock in indigo hair and a short red scarf. Draw the scarf with the job's cape. In battle, cutscenes and chat bubbles, Lincs always shows his hair. Hide equipped helms, set crowns and job headwear. Keep the full gear for stats and set checks. World-map, roster and equipment art still show the equipped look. Job Assignment photographs the battle model, so he is bareheaded there too.
 - Imani has a high puff, ochre tie, two temple curls and amber eyes.
 - Pip has broad proportions, copper curls, freckles and green eyes.
 - Odran is a veteran in his prime with silver temples, dark beard and ice-blue eyes. Age him only with story direction.
@@ -41,6 +41,7 @@ Use the base as reference for gear and dialogue variants. Lock scale, facing, ha
 - `portraits.png` uses 160 × 160 cells. `bubbles.png` uses 160 × 180. Each face row group (uniform, level 1) has neutral, joy and worry in that order. A character's `faces` names the group for each outfit, so outfits whose bust looks the same share one. Match the character columns across sheets.
 - Battle models in `game/src/battle/models/` keep the same identities and equipment, with the team colors above. See [battle presentation](../slincs-sprite-animation/references/battle-view.md) for poses and gear changes.
 - Dialogue uses the 3D head and shoulders from the current battle outfit. Keep the background transparent. The `bubbles.png` sheet remains available for the Squires preview.
+- Job Assignment's dais shows `FigureBooth` photos of the 3D battle model (`game/src/party/figure_booth.gd`), so the nine shared jobs stand in their allied uniforms. Keep new hats, plumes and weapons inside the booth's film; `test_job_screen.gd` checks every party look.
 - The party screen and the equipment preview draw through `CharacterArt.dressed`. They combine the largest fully worn outfit with a walk layer for each remaining piece. Strips live in `layers.json` and each Squire's `atlas/<name>-gear.png`. The original cap, tunic, gloves, boots and Grandfather's Sword keep their own strips. Every other item, whatever its rarity, uses the job's generic piece for its slot or weapon class. Greaves (the legs slot) reuse the boot strip: `layers.py` writes `legs` as an alias of `feet` until they get their own art. Wearing every Legendary piece of a set for the wearer's job swaps in the set's own strip. `gear-faces.png` adds headgear and shoulders to portraits, and a kept leather cap keeps the capped face. `art-source/stage-1/pipeline/layers.py` builds the strips.
 - Inspect every face, silhouette and transparent edge at native size on dark and light backgrounds. Toggle outfits to catch shifted feet, eyes or hair. Compare the hero with the whole party.
 

@@ -1,6 +1,6 @@
 # Characters on the battle grid
 
-The battle uses articulated 3D models. The Squires tab still previews eight-direction walks. The party and equipment screens and pause menu keep the original 2D art.
+The battle uses articulated 3D models. The Squires tab still previews eight-direction walks. The party and equipment screens and pause menu keep the original 2D art. Job Assignment's dais shows photos of the 3D models (`FigureBooth`).
 
 - `game/src/battle/battle.gd` places a root at `MapBuilder.cell_to_world(map, u.cell)` and rotates its +Z axis to `u.facing`. Camera turns only affect the view and HUD compass. Keep picking, labels and the team ring relative to the root.
 - `game/src/battle/models/battle_model.gd` owns the body, its rig and its poses. `dress` reads the job, team, gender, equipped items and character ID. Units with the same outfit share immutable meshes within a battle, outfits share sculpted heads (with LODs from `Outfit.with_lods`, used under the battle camera's 2-pixel `mesh_lod_threshold`), and every figure shares one enamel material. `battle.gd` builds outfits for story arrivals before the battle starts. Each unit owns its joint transforms. Refresh gear changes through `_refresh_unit` so a stolen sword disappears immediately.

@@ -10,7 +10,7 @@ Each file under `frames/` is a Godot SpriteFrames resource for one character and
 
 ## 3D battle models
 
-The [four squires](../../../docs/screenshots/squire-armor.png) wear blue in battle and keep their personal features. The menus keep the original 2D art. The game builds each outfit in [the battle model scripts](../../src/battle/models/) and shares its meshes between matching units. Gear changes update the model in battle.
+The [four squires](../../../docs/screenshots/squire-armor.png) wear blue in battle and keep their personal features. The menus keep the original 2D art, except the Job Assignment dais, which shows a photo of each member's battle model in every job (`src/party/figure_booth.gd`). The game builds each outfit in [the battle model scripts](../../src/battle/models/) and shares its meshes between matching units. Gear changes update the model in battle.
 
 [Dialogue](../../../docs/screenshots/dialogue.gif) shows the speaker’s 3D head and shoulders directly on the leather panel. The text reveal drives nods, turns and pauses. Instant text gives the portrait a reading pace and lets the player advance immediately. The neutral, joy and worry moods affect the head tilt, eyelids and brows.
 

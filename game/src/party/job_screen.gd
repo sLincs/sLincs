@@ -33,6 +33,7 @@ var _job := ""  # the job on show
 var _note := ""  # what the last change did, shown until another job is chosen
 var _note_color := MenuStyle.GOOD
 var _ring := JobRing.new()
+var _booth := FigureBooth.new()  # photographs each job's look from the 3D battle model
 var _pointer := MenuStyle.Pointer.new()
 var _list_title := MenuStyle.label("", "Heading")
 var _portrait := MenuStyle.Face.new(116)
@@ -67,6 +68,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	theme = MenuStyle.make_theme()
 	dev_view = dev_view and dev_tools
+	add_child(_booth.setup(db, art))
 	_build()
 	_show_member()
 
@@ -285,8 +287,10 @@ func _fill_jobs(focus_job: String) -> void:
 	_refresh_hints()
 
 
-## One job on the dais: the member as they would look in it, its name, their level in it and
-## a tag. Locked jobs stand in shadow; jobs players can't see yet are faint (dev view only).
+## One job on the dais: the member in its battle outfit, its name, their level in it and a tag.
+## The figure is a photo of the 3D model with the gear they would keep, so the nine shared jobs
+## show their blue uniforms. Locked jobs stand in shadow; jobs players can't see yet are faint
+## (dev view only).
 func _add_row(job_id: String, state: Jobs.State) -> void:
 	var m := member()
 	var b := Button.new()
@@ -300,9 +304,7 @@ func _add_row(job_id: String, state: Jobs.State) -> void:
 	col.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var figure := MenuStyle.Figure.new()
 	figure.size_flags_vertical = SIZE_EXPAND_FILL
-	var trial := party.preview_job(db, m, job_id)
-	var look := art.dressed(db, m.unit_id, job_id, trial.equipment())
-	figure.show_frames(look.frames, art.scale_of(m.unit_id))
+	_booth.photograph(party.battle_unit(db, party.preview_job(db, m, job_id)), figure)
 	col.add_child(figure)
 	var job_label := MenuStyle.label(Jobs.job_name(db, job_id))
 	job_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -267,3 +267,86 @@ func test_mouse_cannot_turn_or_assign_the_job_wheel() -> void:
 	_press("ui_accept")
 	check_eq(jobs.member().job, "chemist", "keyboard assignment still works")
 	screen.free()
+
+
+func test_the_dais_photographs_each_job_in_its_battle_outfit() -> void:
+	var screen := _mount()
+	var jobs := _open(screen, 1, true)  # Imani, every job
+	var booth := jobs._booth
+	check(not booth.live, "headless runs take requests but never shoot")
+	var asked := {}
+	for request: Array in booth._queue:
+		var unit: BattleUnit = request[1]
+		asked[unit.job] = unit
+	check_eq(asked.size(), jobs._rows.size(), "one photo per job on the dais")
+	for job: String in _rows(jobs):
+		check(asked.has(job), "a photo for " + job)
+	var wizard: BattleUnit = asked["wizard"]
+	check_eq([wizard.data_id, wizard.team, wizard.gender], ["imani", "player", "female"], "her own looks in the allied colors")
+	check_eq(wizard.equipment, jobs.party.preview_job(jobs.db, jobs.member(), "wizard").equipment(), "the gear she would keep as a Wizard")
+	screen.free()
+
+
+func test_a_developed_photo_stands_on_every_figure_waiting_for_that_look() -> void:
+	var screen := _mount()
+	var jobs := _open(screen, 0)
+	var booth := jobs._booth
+	var request: Array = booth._queue.filter(func(r: Array) -> bool: return (r[1] as BattleUnit).job == "chemist")[0]
+	# A 20 x 40 figure (cell pixels) with its boots on the film's FEET.
+	var film := Image.create_empty(int(FigureBooth.FRAME.x) * FigureBooth.SCALE, int(FigureBooth.FRAME.y) * FigureBooth.SCALE, false, Image.FORMAT_RGBA8)
+	film.fill_rect(Rect2i(Vector2i(FigureBooth.FEET - Vector2(10, 40)) * FigureBooth.SCALE, Vector2i(20, 40) * FigureBooth.SCALE), Color.WHITE)
+	booth._print(request[0], film)
+	var figure: MenuStyle.Figure = request[2]
+	check(figure.photo != null, "the Chemist tile shows its photo")
+	check_eq(figure.photo_rect, Rect2(-10, -40, 20, 40).grow(FigureBooth.BORDER), "cropped to the figure and placed by its boots")
+	check_eq(figure.photo.get_size(), Vector2(24, 44) * FigureBooth.SCALE, "kept at double resolution")
+	check((figure.material as ShaderMaterial).shader.resource_path.ends_with("figure_photo.gdshader"), "drawn with premultiplied alpha")
+	check(booth._queue.all(func(r: Array) -> bool: return r[0] != request[0]), "nothing left waiting for that look")
+	var again := MenuStyle.Figure.new()
+	var queued := booth._queue.size()
+	booth.photograph(request[1], again)
+	check(again.photo == figure.photo and booth._queue.size() == queued, "a look the booth has stands at once, without another shot")
+	again.free()
+	screen.free()
+
+
+## Every party look, with each weapon the job allows and the Epic and Legendary armor, fits the
+## booth's film. Mesh bounds overestimate a little, so the real photos have room to spare.
+func test_the_photo_frame_fits_every_party_look() -> void:
+	var db := GameData.load_all()
+	var art := CharacterArt.load_manifest()
+	var party := Party.create(db, ["lincs", "imani", "pip", "lys", "odran"], {})
+	var weapons := {}
+	for id: String in db.table("items"):
+		var weapon_class := str(db.get_record("items", id).get("weapon_class", ""))
+		if weapon_class != "" and not weapons.has(weapon_class):
+			weapons[weapon_class] = id
+	var camera := Basis.from_euler(Vector3(deg_to_rad(FigureBooth.PITCH), 0, 0))
+	var film := Rect2(-FigureBooth.FEET, FigureBooth.FRAME)
+	var model := FigureBooth.Model.new()
+	model.rotation_degrees.y = FigureBooth.YAW
+	_root().add_child(model)
+	var meshes := {}
+	for m in party.members:
+		for entry in Jobs.listed(db, m.job_levels, m.job, true):
+			var gear := party.preview_job(db, m, entry.id).equipment()
+			var looks: Array[PackedStringArray] = [gear]
+			for weapon_class: String in db.get_record("jobs", entry.id).weapons:
+				if weapons.has(weapon_class):  # Monks fight with fists
+					looks.append(PackedStringArray([weapons[weapon_class]]) + gear)
+			for armor: String in ["dawnsworn_plate", "glory_armor"]:
+				looks.append(PackedStringArray([armor]) + gear)
+			for look in looks:
+				model.dress(db, art, party.battle_unit(db, party.preview_job(db, m, entry.id), look), meshes)
+				model.pose(0.0)
+				var corners := PackedVector2Array()
+				for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+					var box := part.mesh.get_aabb()
+					for i in 8:
+						var p: Vector3 = part.global_transform * box.get_endpoint(i)
+						corners.append(Vector2(p.dot(camera.x), -p.dot(camera.y)) * FigureBooth.PPU)
+				var reach := Rect2(corners[0], Vector2.ZERO)
+				for at in corners:
+					reach = reach.expand(at)
+				check(film.encloses(reach), "%s as %s (%s) reaches %s, outside the film %s" % [m.unit_id, entry.id, ",".join(look), reach, film])
+	model.free()
