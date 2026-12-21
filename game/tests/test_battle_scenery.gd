@@ -179,6 +179,36 @@ func test_armor_rarity_changes_the_silhouette_and_removal_restores_it() -> void:
 	check_eq(Model.outfit(db, art, unit, cache).ArmL.mesh, base.ArmL.mesh)
 
 
+func test_lincs_keeps_one_uncovered_head_with_every_job_and_equipped_helm() -> void:
+	var db := GameData.load_all()
+	var art := CharacterArt.load_manifest()
+	var cache := {}
+	var hero := BattleUnit.from_data(db, "lincs")
+	hero.job = "monk"
+	hero.equipment.clear()
+	var bare := Model.outfit(db, art, hero, cache)
+	for job: String in db.table("jobs"):
+		if not Jobs.is_assignable(db, job):
+			continue
+		hero.job = job
+		hero.equipment = PackedStringArray(["leather_cap"])
+		var dressed := Model.outfit(db, art, hero, cache)
+		check_eq(dressed.Head.mesh, bare.Head.mesh, job)
+		if job == "wizard":
+			check(dressed.Mantle.mesh.get_aabb().size.y > bare.Mantle.mesh.get_aabb().size.y, "cape plus scarf")
+	hero.job = "squire"
+	hero.equipment = PackedStringArray(db.get_record("equipment_sets", "lincs_glory").pieces)
+	hero.refresh_stats(db)
+	var defense := hero.def
+	var glory := Model.outfit(db, art, hero, cache)
+	check_eq(glory.Head.mesh, bare.Head.mesh)
+	check_eq(Party.completed_set(db, hero.job, hero.equipment), "lincs_glory")
+	check(glory.ArmL.mesh.get_aabb().size.x > bare.ArmL.mesh.get_aabb().size.x, "armor still visible")
+	hero.equipment.remove_at(hero.equipment.find("glory_helm"))
+	hero.refresh_stats(db)
+	check_eq(defense - hero.def, db.get_record("items", "glory_helm").def)
+
+
 func test_identical_outfits_share_meshes_and_pose_independently() -> void:
 	var db := GameData.load_all()
 	var art := CharacterArt.load_manifest()

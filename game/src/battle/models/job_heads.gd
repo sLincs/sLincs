@@ -32,7 +32,7 @@ func _style(id: String, hat: String, trim: Color) -> void:
 		"zombie": _patches()
 	if job == "knight" and not female:
 		return
-	if id in ["lincs", "imani", "pip", "lys", "odran"]:
+	if id in ["imani", "pip", "lys", "odran"]:
 		_portrait_locks(id)
 	elif female:
 		match job:
@@ -49,9 +49,6 @@ func _style(id: String, hat: String, trim: Color) -> void:
 ## Keep personal details below the hat brim, clear of the facial features.
 func _portrait_locks(id: String) -> void:
 	match id:
-		"lincs":
-			lock([Vector3(16, 12, 16), Vector3(10, 10, 23), Vector3(4, 8, 27),
-				Vector3(-4, 3, 28), Vector3(-15, 4, 25)], [1, 4, 4.7, 3, 0], IVORY, 0.55)
 		"imani":
 			var puff := Vector3(0, 11, -36)
 			oval(puff, Vector3(23, 21, 20), hair)

@@ -88,6 +88,8 @@ func dress(db: GameData, art: CharacterArt, unit: BattleUnit, cache: Dictionary)
 			crown = Creatures.HEIGHT[_design]
 		elif _design in Brutes.HEIGHT:
 			crown = Brutes.HEIGHT[_design]
+		elif CharacterArt.bareheaded_in_battle(unit.data_id):
+			crown = 148  # Hairline and forelock, independent of the job's hat.
 		elif _design in JobOutfit.LOOKS:
 			crown = JobOutfit.LOOKS[_design][5]
 		height = crown * size * 0.01

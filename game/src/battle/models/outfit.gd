@@ -103,9 +103,17 @@ func build(db: GameData, art: CharacterArt, u: BattleUnit, cache: Dictionary = {
 		if record.slot == "weapon":
 			weapon = record.weapon_class
 	_fit(db, u)
-	var head_key := "head:%s/%s/%s/%s/%s" % [id, job, u.team, u.gender, gear.get("head", "")]
+	var bare := CharacterArt.bareheaded_in_battle(id)
+	var hat := "" if bare else str(gear.get("head", ""))
+	var head_key := "head:%s/%s" % [id, u.gender]
+	if not bare:
+		head_key += "/%s/%s/%s" % [job, u.team, hat]
 	if not cache.has(head_key):
-		cache[head_key] = with_lods(_sculpt_head())
+		# Job hats and equipped helms are separate. Lincs always uses his uncovered portrait.
+		var sculptor := Head.new() if bare else _head_style()
+		sculptor.female = female
+		var mesh := sculptor.sculpt(id, skin, Color(palette[1]), Color(palette[2]), hat, trim.get("head", GOLD))
+		cache[head_key] = with_lods(mesh)
 	var head: ArrayMesh = cache[head_key]
 	_torso()
 	_part("Head", "Torso", Vector3(0, 115, 1), head)
@@ -142,10 +150,8 @@ func _fit(db: GameData, u: BattleUnit) -> void:
 		edge = Color("#752e29")
 
 
-func _sculpt_head() -> ArrayMesh:
-	var head := Head.new()
-	head.female = female
-	return head.sculpt(id, skin, Color(palette[1]), Color(palette[2]), gear.get("head", ""), trim.get("head", GOLD))
+func _head_style() -> Head:
+	return Head.new()
 
 
 func _torso() -> void:
@@ -178,13 +184,16 @@ func _torso() -> void:
 					[1, 2.5, 0], binding if i == 0 else SILVER, 0.53, Vector3.UP)
 	if gear.has("amulet"):
 		oval(Vector3(0, 76, 18), Vector3(3.4, 5, 2.6), trim.amulet)
-	if id == "lincs" or job in ["archer", "ranger", "wizard", "thief", "white_mage"] or knight:
+	var has_cape := job in ["archer", "ranger", "wizard", "thief", "white_mage"] or knight
+	if id == "lincs" or has_cape:
 		var mantle := RED if id == "lincs" else (Color("#365087") if knight else cloth.darkened(0.3))
 		oval(neck - Vector3.UP*2, Vector3(18, 7, 15), mantle)
 		oval(neck + Vector3(1, 0, 2), Vector3(16, 6, 14), mantle.lightened(0.11))
 		sweep([Vector3(-14, 89, 7), Vector3(-5, 85, 14), Vector3(3, 83, 16), Vector3(11, 89, 10)],
 			[4, 6, 6.4, 2.5], mantle, 0.56, Vector3.UP)
 	_part("Torso", "", Vector3(0, 59, 0))
+	if has_cape:
+		_cape()
 	if id == "lincs":
 		oval(Vector3(-9, 89, -15), Vector3(7, 6, 6), RED)
 		for s: int in [-1, 1]:
@@ -192,8 +201,7 @@ func _torso() -> void:
 				Vector3(-30, 83 + 6*s, -38), Vector3(-42, 85 + 7*s, -47)],
 				[4, 5.8, 6, 5, 1], RED.lightened(0.08 * (s + 1)), 0.26, Vector3.UP)
 		_part("Mantle", "Torso", Vector3(-9, 89, -14))
-	elif job in ["archer", "ranger", "wizard", "thief", "white_mage"] or knight:
-		_cape()
+	elif has_cape:
 		_part("Mantle", "Torso", Vector3(0, 86, -10))
 
 

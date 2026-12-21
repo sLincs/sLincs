@@ -12,6 +12,8 @@ Each file under `frames/` is a Godot SpriteFrames resource for one character and
 
 The [four squires](../../../docs/screenshots/squire-armor.png) wear blue in battle and keep their personal features. The original 2D art remains in the menus and dialogue. The game builds each outfit in [the battle model scripts](../../src/battle/models/) and shares its meshes between matching units. Gear changes update the model in battle.
 
+[Lincs](../../../docs/screenshots/lincs-hero.png) keeps his ivory forelock visible in battle, scripted scenes and chat bubbles, even with a full Glory set. His scarf sits over the cape of his current job. Helmets stay equipped for stats and set bonuses. The world map, party and equipment screens still show the equipped artwork.
+
 To export each unit in its starting gear, run the following from the repository root with the pinned Godot version. Use a destination outside the project.
 
 ```bash

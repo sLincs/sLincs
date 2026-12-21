@@ -12,6 +12,7 @@ extends RefCounted
 
 const ROOT := "res://art/squires/"
 const MANIFEST := ROOT + "party.json"
+const SHOULDER_ROW := 129  # First armor pixel in a 160px face layer (layers.py, face_layers).
 
 var characters := {}  # unit_id -> manifest entry
 var outfits := {}  # outfit key -> Array of item ids
@@ -48,6 +49,11 @@ static func load_manifest(path: String = MANIFEST) -> CharacterArt:
 
 func has_art(unit_id: String) -> bool:
 	return characters.has(unit_id)
+
+
+## A presentation rule only. The full equipment list still drives stats, sets and map art.
+static func bareheaded_in_battle(unit_id: String) -> bool:
+	return unit_id == "lincs"
 
 
 ## The outfit to draw for the items a unit wears: the biggest outfit whose items are all worn,
@@ -188,14 +194,15 @@ func _layered_walk(base: SpriteFrames, path: String, layers: PackedStringArray) 
 
 
 ## The portrait crop only shows headgear and shoulders. The face beneath supplies the mood.
-func dressed_face(look: Look, mood: String = "neutral", atlas: String = "bubbles") -> Texture2D:
-	var original := face(look.unit_id, look.face_outfit, mood, atlas)
+func dressed_face(look: Look, mood: String = "neutral", atlas: String = "bubbles", in_battle := false) -> Texture2D:
+	var bare := (atlas == "bubbles" or in_battle) and bareheaded_in_battle(look.unit_id)
+	var original := face(look.unit_id, 0 if bare else look.face_outfit, mood, atlas)
 	if original == null:
 		return null
 	var composite: Image
 	for key in look.layers:
 		var row := _face_layers.find(key)
-		if row < 0:
+		if row < 0 or (bare and key == "head"):
 			continue
 		if composite == null:
 			composite = original.get_image()
@@ -203,6 +210,9 @@ func dressed_face(look: Look, mood: String = "neutral", atlas: String = "bubbles
 			_face_sheet = (load(ROOT + _face_path) as Texture2D).get_image()
 		var col := int(characters[look.unit_id].column)
 		var patch := _face_sheet.get_region(Rect2i(col * 160, row * 160, 160, 160))
+		if bare:
+			# The Glory set combines its crown and pauldrons in one strip.
+			patch.fill_rect(Rect2i(0, 0, 160, SHOULDER_ROW), Color.TRANSPARENT)
 		var pos := Vector2i.ZERO
 		if atlas == "bubbles":
 			patch.resize(138, 138, Image.INTERPOLATE_LANCZOS)
@@ -235,6 +245,8 @@ func face(unit_id: String, outfit: int, mood: String = "neutral", atlas: String 
 	var faces: Array = characters.get(unit_id, {}).get("faces", [])
 	if outfit < 0 or outfit >= faces.size() or not _atlases.has(atlas):
 		return null
+	if atlas == "bubbles" and bareheaded_in_battle(unit_id):
+		outfit = 0  # The editor also previews bubbles directly from the atlas.
 	var info: Dictionary = _atlases[atlas]
 	var rows: Array = info.get("rows", [])
 	var prefix := "%s-%s" % [faces[outfit], mood if mood in BattleState.MOODS else "neutral"]

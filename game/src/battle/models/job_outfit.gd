@@ -54,16 +54,15 @@ func _fit(db: GameData, u: BattleUnit) -> void:
 		trim.armor = GOLD
 
 
-func _sculpt_head() -> ArrayMesh:
+func _head_style() -> Head:
 	var head := JobHead.new()
 	head.job = job
-	head.female = female
 	head.cloth = cloth
 	head.edge = edge
 	head.gemstone = gemstone
 	head.band = Color("#142d83") if friendly else Color("#8c1c42")
 	head.stern = not friendly and job not in ["squire", "chemist", "white_mage", "elf"]
-	return head.sculpt(id, skin, Color(palette[1]), Color(palette[2]), gear.get("head", ""), trim.get("head", GOLD))
+	return head
 
 
 func _waist(body: Color, binding: Color) -> void:

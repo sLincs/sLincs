@@ -12,7 +12,7 @@ Track identity, story stage, job and worn items independently. Record what the r
 
 For the starting party, preserve the following cues unless the owner revises them.
 
-- Lincs wears an ivory forelock in indigo hair and a short red scarf. The scarf is personal clothing. His silhouette should stand out subtly among peers.
+- Lincs wears an ivory forelock in indigo hair and a short red scarf. Draw the scarf with the job's cape. In battle, cutscenes and chat bubbles, Lincs always shows his hair. Hide equipped helms, set crowns and job headwear. Keep the full gear for stats and set checks. World-map, roster and equipment art still show the equipped look.
 - Imani has a high puff, ochre tie, two temple curls and amber eyes.
 - Pip has broad proportions, copper curls, freckles and green eyes.
 - Odran is a veteran in his prime with silver temples, dark beard and ice-blue eyes. Age him only with story direction.
@@ -25,7 +25,7 @@ Keep mouths absent on sprites and portraits. Use the eyes, brows and cheeks to a
 
 The job sets the silhouette. The 2D Squire sheets use an ivory tunic with teal edging, navy trousers and brown boots. In 3D, Squire, Brawler, Knight, Fletcher, Chemist, Priest, Wizard, Time Caster and White Mage share models across teams. Keep allied blue, enemy red and the enemy Wizard's purple robe. Use `scripts/play.sh uniforms [job_id]` to compare team, gender and armor, including an empty-handed base uniform. Epic body armor adds crystal pauldrons and Legendary adds gold wings. Preserve the team color on the remaining cloth.
 
-Layer every equipped item onto the job look. Match visible gear in standing art, every animation and the dialogue crop. Give everyone a unique mouthless chat face. Keep special characters Lincs and Odran recognizable under any gear. At level 1 the squires wear a Common Cloth Tunic, Leather Cap, Leather Gloves and Leather Boots. Sheathe a Common Practice Sword for Imani, Pip and Lys. Give Lincs his Rare Grandfather's Sword with blue wrapping and a blue stone. Once the goblin steals it, Lincs wears his level 1 unarmed look.
+Layer equipped items onto the job look with the hero exception above. Match visible gear in standing art, every animation and the dialogue crop. Give everyone a unique mouthless chat face. Keep special characters Lincs and Odran recognizable under any gear. At level 1 the squires wear a Common Cloth Tunic, Leather Cap, Leather Gloves and Leather Boots. Sheathe a Common Practice Sword for Imani, Pip and Lys. Give Lincs his Rare Grandfather's Sword with blue wrapping and a blue stone. Once the goblin steals it, Lincs wears his level 1 unarmed look.
 
 Keep item shape constant. Follow `party.json` → `rarity_accents` for shared art and UI colors (`CharacterArt.rarity_accent`; menus lift it slightly for text on dark panels and draw one exact-color pip per tier above Common).
 

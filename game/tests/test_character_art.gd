@@ -49,3 +49,40 @@ func test_a_kept_leather_cap_stays_in_the_portrait() -> void:
 	worn[1] = "bronze_helm"
 	check_eq(art.dressed(db, "imani", "squire", worn).face_outfit, 0, "a generic helm goes over the uncapped face")
 	check_eq(art.dressed(db, "imani", "squire", PackedStringArray(GEAR)).face_outfit, 1, "the original outfit is unchanged")
+
+
+func test_lincs_shows_his_hair_in_dialogue_and_keeps_the_map_avatar() -> void:
+	var art := CharacterArt.load_manifest()
+	var db := GameData.load_all()
+	var hero := BattleUnit.from_data(db, "lincs")
+	var look := art.dressed(db, hero.data_id, hero.job, hero.equipment)
+	for mood: String in BattleState.MOODS:
+		var plain := art.face("lincs", 0, mood).get_image().get_data()
+		check(art.dressed_face(look, mood).get_image().get_data() == plain, mood)
+		check(art.face("lincs", 1, mood).get_image().get_data() == plain, "direct bubble preview")
+	var portrait := art.dressed_face(look, "neutral", "portraits", true)
+	check(portrait.get_image().get_data() == art.face("lincs", 0, "neutral", "portraits").get_image().get_data())
+	var map_face := art.dressed_face(look, "neutral", "portraits")
+	check(map_face.get_image().get_data() == art.face("lincs", 1, "neutral", "portraits").get_image().get_data())
+	check(map_face.get_image().get_data() != portrait.get_image().get_data())
+	check_eq(look.frames, art.walk("lincs", 1))
+	var imani := art.dressed(db, "imani", "squire", PackedStringArray(GEAR), false)
+	check(art.dressed_face(imani).get_image().get_data() != art.face("imani", 0).get_image().get_data())
+
+
+func test_lincs_bubbles_keep_armor_but_omit_the_helm_even_in_a_complete_set() -> void:
+	var art := CharacterArt.load_manifest()
+	var db := GameData.load_all()
+	var glory := PackedStringArray(db.get_record("equipment_sets", "lincs_glory").pieces)
+	for worn: PackedStringArray in [PackedStringArray(["bronze_helm", "bronze_armor"]), glory]:
+		var look := art.dressed(db, "lincs", "squire", worn, false)
+		var bubble := art.dressed_face(look, "joy").get_image()
+		var plain := art.face("lincs", 0, "joy").get_image()
+		var hair := Rect2i(0, 0, 160, 96)
+		var shoulders := Rect2i(0, 120, 160, 40)
+		check(bubble.get_region(hair).get_data() == plain.get_region(hair).get_data())
+		check(bubble.get_region(shoulders).get_data() != plain.get_region(shoulders).get_data())
+		var menu := art.dressed_face(look, "joy", "portraits").get_image()
+		var pause := art.dressed_face(look, "joy", "portraits", true).get_image()
+		check(menu.get_region(hair).get_data() != pause.get_region(hair).get_data())
+		check(menu.get_region(shoulders).get_data() == pause.get_region(shoulders).get_data())
