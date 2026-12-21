@@ -38,6 +38,9 @@ func test_chemist_job_level_and_restoration_round_trip_through_the_editor() -> v
 	ed._select_table("units")
 	ed._select_record("practice_chemist")
 	(_field(ed._form, "job_level") as SpinBox).value = 5
+	var gender := _field(ed._form, "gender") as OptionButton
+	check_eq(gender.get_item_text(gender.selected), "female")
+	gender.item_selected.emit(GameData.ENUMS.units.gender.find("male"))
 	ed._select_table("items")
 	ed._select_record("rejuvenation_potion")
 	(_field(ed._form, "restore_hp") as SpinBox).value = 12
@@ -52,6 +55,7 @@ func test_chemist_job_level_and_restoration_round_trip_through_the_editor() -> v
 		var saved: Dictionary = JsonUtil.load_file(path)
 		if table == "units":
 			check_eq(saved.practice_chemist.job_level, 5)
+			check_eq(saved.practice_chemist.gender, "male")
 		else:
 			check_eq(saved.rejuvenation_potion.restore_hp, 12)
 			check_eq(saved.rejuvenation_potion.restore_mp, 8)

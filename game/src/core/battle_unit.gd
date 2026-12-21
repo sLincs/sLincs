@@ -15,6 +15,7 @@ var id := ""  # unique in this battle, e.g. "brigand_2"
 var data_id := ""  # key in data/units.json
 var display_name := ""
 var team := "enemy"
+var gender := "none"  # Monsters have none. Enemy characters roll once on entry.
 var job := ""
 var level := 1
 var job_level := 1  # unlocks abilities independently of character stats and item level
@@ -87,6 +88,7 @@ static func from_record(db: GameData, rec: Dictionary, unit_id: String, instance
 	u.id = instance_id if instance_id != "" else unit_id
 	u.display_name = str(rec.get("name", unit_id))
 	u.team = str(rec.get("team", "enemy"))
+	u.gender = str(rec.get("gender", "none"))
 	u.job = str(rec.get("job", ""))
 	u.level = maxi(1, int(rec.get("level", 1)))
 	u.job_level = maxi(1, int(rec.get("job_level", u.level)))

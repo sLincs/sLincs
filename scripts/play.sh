@@ -10,6 +10,7 @@
 #   items: the Inventory tab
 #   jobs: the same, opened on Job Assignment for the first member
 #   enemies [unit_id]: inspect chapter one models on a sample tile
+#   uniforms [job]: compare allies, enemies and armor on the nine shared jobs
 set -euo pipefail
 # shellcheck source=godot-env.sh
 . "$(dirname "$0")/godot-env.sh"
@@ -18,6 +19,9 @@ if [ $# -eq 0 ]; then
 fi
 if [ "${1:-}" = enemies ]; then
   exec "$GODOT" --path . -s res://cli/enemies.gd -- "${@:2}"
+fi
+if [ "${1:-}" = uniforms ]; then
+  exec "$GODOT" --path . -s res://cli/enemies.gd -- --uniforms "${@:2}"
 fi
 if [ "${1:-}" = world ]; then
   exec "$GODOT" --path . res://scenes/world.tscn -- "${@:2}"

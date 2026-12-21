@@ -23,7 +23,7 @@ Keep mouths absent on sprites and portraits. Use the eyes, brows and cheeks to a
 
 ## Match assets across views
 
-The job sets the silhouette and base uniform in and out of battle. Squires start in an ivory tunic with teal edging, navy trousers and brown boots. Their uniform preview has empty hands and no weapon.
+The job sets the silhouette. The 2D Squire sheets use an ivory tunic with teal edging, navy trousers and brown boots. In 3D, Squire, Brawler, Knight, Fletcher, Chemist, Priest, Wizard, Time Caster and White Mage share models across teams. Keep allied blue, enemy red and the enemy Wizard's purple robe. Use `scripts/play.sh uniforms [job_id]` to compare team, gender and armor, including an empty-handed base uniform. Epic body armor adds crystal pauldrons and Legendary adds gold wings. Preserve the team color on the remaining cloth.
 
 Layer every equipped item onto the job look. Match visible gear in standing art, every animation and the dialogue crop. Give everyone a unique mouthless chat face. Keep special characters Lincs and Odran recognizable under any gear. At level 1 the squires wear a Common Cloth Tunic, Leather Cap, Leather Gloves and Leather Boots. Sheathe a Common Practice Sword for Imani, Pip and Lys. Give Lincs his Rare Grandfather's Sword with blue wrapping and a blue stone. Once the goblin steals it, Lincs wears his level 1 unarmed look.
 
@@ -39,7 +39,7 @@ Use the base as reference for gear and dialogue variants. Lock scale, facing, ha
 
 - `sprites.png` uses 128 × 224 cells, foot anchor (64, 220), uniform row then equipped row.
 - `portraits.png` uses 160 × 160 cells. `bubbles.png` uses 160 × 180. Each face row group (uniform, level 1) has neutral, joy and worry in that order. A character's `faces` names the group for each outfit, so outfits whose bust looks the same share one. Match the character columns across sheets.
-- Battle models in `game/src/battle/models/` use the same identities, equipment and colors. See [battle presentation](../slincs-sprite-animation/references/battle-view.md) for poses and gear changes.
+- Battle models in `game/src/battle/models/` keep the same identities and equipment, with the team colors above. See [battle presentation](../slincs-sprite-animation/references/battle-view.md) for poses and gear changes.
 - Dialogue, the party screen and the equipment preview draw through `CharacterArt.dressed`. They combine the largest fully worn outfit with a walk layer for each remaining piece. Strips live in `layers.json` and each Squire's `atlas/<name>-gear.png`. The original cap, tunic, gloves, boots and Grandfather's Sword keep their own strips. Every other item, whatever its rarity, uses the job's generic piece for its slot or weapon class. Greaves (the legs slot) reuse the boot strip: `layers.py` writes `legs` as an alias of `feet` until they get their own art. Wearing every Legendary piece of a set for the wearer's job swaps in the set's own strip. `gear-faces.png` adds headgear and shoulders to portraits, and a kept leather cap keeps the capped face. `art-source/stage-1/pipeline/layers.py` builds the strips.
 - Inspect every face, silhouette and transparent edge at native size on dark and light backgrounds. Toggle outfits to catch shifted feet, eyes or hair. Compare the hero with the whole party.
 

@@ -61,7 +61,7 @@ const SCHEMA := {
 	"equipment_sets": {"name": "", "job": "", "pieces": []},
 	"loot": {"name": "", "items": {}},  # items: {"item_id": percent}; see Loot
 	"units": {
-		"name": "", "team": "player", "job": "", "level": 1, "job_level": 1, "equipment": [],
+		"name": "", "team": "player", "gender": "male", "job": "", "level": 1, "job_level": 1, "equipment": [],
 		"special": false, "ai_controlled": false,
 		"loot": "",  # what the gem holds when this unit perishes in battle
 	},
@@ -120,7 +120,7 @@ const ENUMS := {
 		"discard": ["drop", "empty", "destroy", "keep"],
 		"categories": ITEM_CATEGORIES,
 	},
-	"units": {"team": ["player", "enemy"]},
+	"units": {"team": ["player", "enemy"], "gender": ["male", "female", "none"]},
 }
 
 var tables: Dictionary = {}

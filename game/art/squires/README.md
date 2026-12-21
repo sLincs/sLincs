@@ -10,7 +10,7 @@ Each file under `frames/` is a Godot SpriteFrames resource for one character and
 
 ## 3D battle models
 
-The [four squires](../../../docs/screenshots/characters.png) keep their original colors and facial features in 3D. The game builds each outfit in [the battle model scripts](../../src/battle/models/) and shares its meshes between matching units. Gear changes update the model in battle.
+The [four squires](../../../docs/screenshots/squire-armor.png) wear blue in battle and keep their personal features. The original 2D art remains in the menus and dialogue. The game builds each outfit in [the battle model scripts](../../src/battle/models/) and shares its meshes between matching units. Gear changes update the model in battle.
 
 To export each unit in its starting gear, run the following from the repository root with the pinned Godot version. Use a destination outside the project.
 
@@ -20,9 +20,22 @@ godot --headless --path game --script res://cli/export_models.gd -- "$HOME/sLinc
 
 Each GLB contains rigid parts with named pivots, vertex colors and Idle, Walk and Attack clips. The scene supplies lighting. The game drives these poses directly and also handles knockouts, revival and water depth.
 
+### Shared job uniforms
+
+The [nine shared jobs](../../../docs/screenshots/class-uniforms.png) use a single design per job. Each has male and female variants. The allied uniform uses blue where the opposing uniform uses red. Allied Wizards wear royal blue and enemy Wizards wear purple. The character supplies skin, hair, eyes and personal details such as Lincs's scarf. Epic body armor adds violet crystal pauldrons and hip plates. Legendary armor adds gilded wings, even before the full set is complete.
+
+Run `scripts/play.sh uniforms` or start with a job ID such as `scripts/play.sh uniforms time_caster`. Press Up to switch teams, Down to switch gender and Tab or Shift+Tab to change gear. The viewer can show the base uniform with empty hands, starting gear and both armor tiers. It lets you inspect armor independently of level and job restrictions. Battles still use the unit's actual equipment.
+
+Export the 36 combinations to separate folders with empty hands and with the job's sample loadout.
+
+```bash
+godot --headless --path game --script res://cli/export_models.gd -- --uniforms --bare "$HOME/sLincs-uniforms/Base"
+godot --headless --path game --script res://cli/export_models.gd -- --uniforms "$HOME/sLincs-uniforms/Equipped"
+```
+
 ### Chapter I enemies
 
-See the [25 enemy models](../../../docs/screenshots/chapter-1-enemies.png) or run `scripts/play.sh enemies` for a live preview. Add a unit ID to start there, for example `scripts/play.sh enemies enemy_knight`. Q/E switches models, the left and right arrows rotate, Enter cycles Idle, Move, Attack and Knockout, and Esc exits. The preview uses the same model and gear as a battle. It leaves maps, encounters and saves alone.
+See the [25 enemy models](../../../docs/screenshots/chapter-1-enemies.png) or run `scripts/play.sh enemies` for a live preview. Add a unit ID to start there, for example `scripts/play.sh enemies enemy_knight`. Q/E switches models, the left and right arrows rotate, Enter cycles Idle, Move, Attack and Knockout, and Esc exits. The preview starts in the gear from the unit record. The same appearance controls are available for shared jobs. Down also switches between the two Elf models. It leaves maps, encounters and saves alone.
 
 To export only these models, run the following command. The Walk clip covers each creature’s movement, including wingbeats for the Big Parrot and Bat. Battle movement supplies the flight path.
 
@@ -30,13 +43,15 @@ To export only these models, run the following command. The Walk clip covers eac
 godot --headless --path game --script res://cli/export_models.gd -- --enemies "$HOME/sLincs-enemies"
 ```
 
+Set `gender` in Tactics → Game Data → Units. Allies keep their recorded gender when changing jobs. For enemy characters, including Elves, it sets the preview. At battle entry each gets an independent 50/50 male or female roll, including reinforcements. Set `none` for monsters, including goblins and undead. They skip the roll.
+
 The nine opponents with player jobs use `enemy_` followed by the job ID. The other sixteen share their ID with a non-assignable job. All start at level 2 for preview and can be edited in Tactics → Game Data. The Big Parrot flies up to eight tiles and the Bat up to four. Both cross obstacles and need an unoccupied, walkable, dry landing tile.
 
 ## Equipment and identity
 
 Each character's `unit_id` maps gameplay to the art ID. Lincs keeps `sq01`. `outfits`, `frames` and `faces` match by index; an outfit key names its gameplay item IDs and `faces` names its row group in the portrait and bubble atlases. The 2D art starts with the largest outfit for which the unit wears every required item. Give every gear state the story shows its own outfit. Optional `scale` changes a character’s size in battle (Odran 1.12). Each atlas has six columns in manifest order. Odran and the goblin repeat their equipped art in both row groups so the party strip always shows the correct face.
 
-- The Squire uniform establishes the ivory and teal tunic and navy trousers. Level 1 adds leather caps, gloves, boots and sheathed Practice Swords. Lincs keeps his scarf and carries the blue-set Rare Grandfather's Sword. His unarmed sheet is the same art without the sword layer.
+- The 2D Squire uniform establishes the ivory and teal tunic and navy trousers. Level 1 adds leather caps, gloves, boots and sheathed Practice Swords. Lincs keeps his scarf and carries the blue-set Rare Grandfather's Sword. His unarmed sheet is the same art without the sword layer.
 - Odran, the level 50 White Knight and AI ally, is a friend of Lincs's father. His Dawnsworn blade and plate are Epic. His shield, helm, gauntlets and greaves are Rare.
 - The level 2 goblin carries a Common Rusty Knife. Use joy for his gleeful taunt.
 

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Export the starting outfits as glTF with rigid joints and sampled motion.
-## godot --headless --path game -s res://cli/export_models.gd -- [--enemies] /absolute/output/directory
+## godot --headless --path game -s res://cli/export_models.gd -- [--enemies|--uniforms] [--bare] /absolute/output/directory
 
 const Model := preload("res://src/battle/models/battle_model.gd")
 
@@ -11,18 +11,39 @@ func _initialize() -> void:
 
 func _export() -> void:
 	var args := OS.get_cmdline_user_args()
-	var enemies := not args.is_empty() and args[0] == "--enemies"
-	if enemies:
-		args.remove_at(0)
+	var enemies := args.has("--enemies")
+	var uniforms := args.has("--uniforms")
+	var bare := args.has("--bare")
+	for flag in ["--enemies", "--uniforms", "--bare"]:
+		if flag in args:
+			args.remove_at(args.find(flag))
+	if enemies and uniforms:
+		printerr("Choose either --enemies or --uniforms")
+		quit(1)
+		return
 	if args.size() != 1 or not args[0].is_absolute_path() or DirAccess.make_dir_recursive_absolute(args[0]) != OK:
 		printerr("Provide an absolute output directory after --")
 		quit(1)
 		return
 	var db := GameData.load_all()
 	var art := CharacterArt.load_manifest()
-	var ids := Model.chapter_one_enemies() if enemies else db.table("units").keys()
-	for id: String in ids:
-		var unit := BattleUnit.from_data(db, id)
+	var units := {}
+	if uniforms:
+		for id: String in Model.uniform_ids():
+			for team: String in ["player", "enemy"]:
+				for gender: String in ["male", "female"]:
+					var unit := BattleUnit.from_data(db, id)
+					unit.team = team
+					unit.gender = gender
+					units["%s_%s_%s" % [team, unit.job, gender]] = unit
+	else:
+		var ids := Model.chapter_one_enemies() if enemies else db.table("units").keys()
+		for id: String in ids:
+			units[id] = BattleUnit.from_data(db, id)
+	for id: String in units:
+		var unit: BattleUnit = units[id]
+		if bare:
+			unit.equipment.clear()
 		var model := Model.new()
 		model.name = id
 		root.add_child(model)
@@ -38,7 +59,7 @@ func _export() -> void:
 			printerr("Failed to export ", id, " (", error_string(result), ")")
 			quit(1)
 			return
-	print("Exported %d models." % ids.size())
+	print("Exported %d models." % units.size())
 	quit()
 
 

@@ -2,6 +2,38 @@ extends TestCase
 ## BattleState rules: command menus, knockouts, items and story events. Real content tables.
 
 
+func test_enemy_appearances_are_seeded_independent_and_stable() -> void:
+	var db := GameData.load_all()
+	var map := make_map(["000000"])
+	map.player_spawns.append(Vector2i.ZERO)
+	for id: String in ["enemy_fletcher", "wolf", "enemy_fletcher"]:
+		map.enemies.append({"unit": id, "cell": Vector2i(1+map.enemies.size(), 0)})
+	var pairs := {}
+	for battle_seed in 32:
+		var st := BattleState.from_map(db, map, battle_seed)
+		var empty := BattleState.from_map(db, make_map(["000000"]), battle_seed)
+		var rolls := RandomNumberGenerator.new()
+		rolls.seed = battle_seed + 3
+		check_eq(st.units[0].gender, "male", "Rhen keeps his identity")
+		check_eq(st.units[2].gender, "none")
+		var elf := st.arrive("elf", Vector2i(4, 0))
+		var ally := st.arrive("imani", Vector2i(5, 0))
+		check_eq(ally.gender, "female")
+		for unit: BattleUnit in [st.units[1], st.units[3], elf]:
+			var expected := "female" if rolls.randi_range(0, 1) else "male"
+			check_eq(unit.gender, expected, "one fair roll per enemy character")
+			unit.refresh_stats(db)
+			unit.knock_out()
+			unit.revive(1)
+			check_eq(unit.gender, expected, "appearance survives refresh and revival")
+		pairs[st.units[1].gender + "/" + st.units[3].gender] = true
+		check_eq(st.rng.state, empty.rng.state)
+		check_eq(st.ai_rng.state, empty.ai_rng.state)
+		check_eq(st.loot_rng.state, empty.loot_rng.state)
+	check_eq(pairs.size(), 4, "matching and mixed pairs are both possible")
+	check_eq(db.get_record("units", "enemy_fletcher").gender, "female", "template stays intact")
+
+
 func test_squire_and_knight_menus() -> void:
 	var st := make_state(["0000"])
 	var odran := place(st, "odran", Vector2i(1, 0))

@@ -2,6 +2,7 @@
   "rhen": {
     "name": "Rhen",
     "team": "player",
+    "gender": "male",
     "job": "knight",
     "level": 3,
     "job_level": 3,
@@ -13,6 +14,7 @@
   "ilsa": {
     "name": "Ilsa",
     "team": "player",
+    "gender": "female",
     "job": "archer",
     "level": 3,
     "job_level": 3,
@@ -24,6 +26,7 @@
   "toma": {
     "name": "Toma",
     "team": "player",
+    "gender": "male",
     "job": "wizard",
     "level": 2,
     "job_level": 2,
@@ -35,6 +38,7 @@
   "wren": {
     "name": "Wren",
     "team": "player",
+    "gender": "female",
     "job": "white_mage",
     "level": 2,
     "job_level": 2,
@@ -46,6 +50,7 @@
   "kestrel": {
     "name": "Kestrel",
     "team": "player",
+    "gender": "female",
     "job": "thief",
     "level": 3,
     "job_level": 3,
@@ -57,6 +62,7 @@
   "brigand": {
     "name": "Brigand",
     "team": "enemy",
+    "gender": "male",
     "job": "knight",
     "level": 2,
     "job_level": 2,
@@ -68,6 +74,7 @@
   "brigand_archer": {
     "name": "Brigand Archer",
     "team": "enemy",
+    "gender": "male",
     "job": "archer",
     "level": 2,
     "job_level": 2,
@@ -79,6 +86,7 @@
   "hedge_mage": {
     "name": "Hedge Mage",
     "team": "enemy",
+    "gender": "male",
     "job": "wizard",
     "level": 2,
     "job_level": 2,
@@ -90,6 +98,7 @@
   "ashfang": {
     "name": "Ashfang",
     "team": "enemy",
+    "gender": "none",
     "job": "beast",
     "level": 2,
     "job_level": 2,
@@ -101,6 +110,7 @@
   "lincs": {
     "name": "Lincs",
     "team": "player",
+    "gender": "male",
     "job": "squire",
     "level": 1,
     "job_level": 1,
@@ -112,6 +122,7 @@
   "imani": {
     "name": "Imani",
     "team": "player",
+    "gender": "female",
     "job": "squire",
     "level": 1,
     "job_level": 1,
@@ -123,6 +134,7 @@
   "pip": {
     "name": "Pip",
     "team": "player",
+    "gender": "male",
     "job": "squire",
     "level": 1,
     "job_level": 1,
@@ -134,6 +146,7 @@
   "lys": {
     "name": "Lys",
     "team": "player",
+    "gender": "female",
     "job": "squire",
     "level": 1,
     "job_level": 1,
@@ -145,6 +158,7 @@
   "odran": {
     "name": "Odran",
     "team": "player",
+    "gender": "male",
     "job": "white_knight",
     "level": 50,
     "job_level": 9,
@@ -163,6 +177,7 @@
   "goblin": {
     "name": "Goblin",
     "team": "enemy",
+    "gender": "none",
     "job": "goblin",
     "level": 2,
     "job_level": 2,
@@ -174,6 +189,7 @@
   "practice_chemist": {
     "name": "Chemist",
     "team": "player",
+    "gender": "female",
     "job": "chemist",
     "level": 6,
     "job_level": 6,
@@ -185,6 +201,7 @@
   "enemy_knight": {
     "name": "Knight",
     "team": "enemy",
+    "gender": "male",
     "job": "knight",
     "level": 2,
     "job_level": 2,
@@ -203,6 +220,7 @@
   "enemy_squire": {
     "name": "Squire",
     "team": "enemy",
+    "gender": "male",
     "job": "squire",
     "level": 2,
     "job_level": 2,
@@ -214,6 +232,7 @@
   "enemy_brawler": {
     "name": "Brawler",
     "team": "enemy",
+    "gender": "male",
     "job": "brawler",
     "level": 2,
     "job_level": 2,
@@ -225,6 +244,7 @@
   "enemy_chemist": {
     "name": "Chemist",
     "team": "enemy",
+    "gender": "female",
     "job": "chemist",
     "level": 2,
     "job_level": 2,
@@ -236,6 +256,7 @@
   "enemy_fletcher": {
     "name": "Fletcher",
     "team": "enemy",
+    "gender": "female",
     "job": "fletcher",
     "level": 2,
     "job_level": 2,
@@ -247,6 +268,7 @@
   "enemy_wizard": {
     "name": "Wizard",
     "team": "enemy",
+    "gender": "male",
     "job": "wizard",
     "level": 2,
     "job_level": 2,
@@ -258,6 +280,7 @@
   "enemy_priest": {
     "name": "Priest",
     "team": "enemy",
+    "gender": "male",
     "job": "priest",
     "level": 2,
     "job_level": 2,
@@ -269,6 +292,7 @@
   "enemy_time_caster": {
     "name": "Time Caster",
     "team": "enemy",
+    "gender": "female",
     "job": "time_caster",
     "level": 2,
     "job_level": 2,
@@ -280,6 +304,7 @@
   "enemy_white_mage": {
     "name": "White Mage",
     "team": "enemy",
+    "gender": "female",
     "job": "white_mage",
     "level": 2,
     "job_level": 2,
@@ -291,6 +316,7 @@
   "elf": {
     "name": "Elf",
     "team": "enemy",
+    "gender": "female",
     "job": "elf",
     "level": 2,
     "job_level": 2,
@@ -302,6 +328,7 @@
   "vampire": {
     "name": "Vampire",
     "team": "enemy",
+    "gender": "none",
     "job": "vampire",
     "level": 2,
     "job_level": 2,
@@ -313,6 +340,7 @@
   "zombie": {
     "name": "Zombie",
     "team": "enemy",
+    "gender": "none",
     "job": "zombie",
     "level": 2,
     "job_level": 2,
@@ -324,6 +352,7 @@
   "wolf": {
     "name": "Wolf",
     "team": "enemy",
+    "gender": "none",
     "job": "wolf",
     "level": 2,
     "job_level": 2,
@@ -335,6 +364,7 @@
   "big_parrot": {
     "name": "Big Parrot",
     "team": "enemy",
+    "gender": "none",
     "job": "big_parrot",
     "level": 2,
     "job_level": 2,
@@ -346,6 +376,7 @@
   "bat": {
     "name": "Bat",
     "team": "enemy",
+    "gender": "none",
     "job": "bat",
     "level": 2,
     "job_level": 2,
@@ -357,6 +388,7 @@
   "skeletal_remains": {
     "name": "Skeletal Remains",
     "team": "enemy",
+    "gender": "none",
     "job": "skeletal_remains",
     "level": 2,
     "job_level": 2,
@@ -368,6 +400,7 @@
   "ghost": {
     "name": "Ghost",
     "team": "enemy",
+    "gender": "none",
     "job": "ghost",
     "level": 2,
     "job_level": 2,
@@ -379,6 +412,7 @@
   "demon": {
     "name": "Demon",
     "team": "enemy",
+    "gender": "none",
     "job": "demon",
     "level": 2,
     "job_level": 2,
@@ -390,6 +424,7 @@
   "swamp_monster": {
     "name": "Swamp Monster",
     "team": "enemy",
+    "gender": "none",
     "job": "swamp_monster",
     "level": 2,
     "job_level": 2,
@@ -401,6 +436,7 @@
   "water_creature": {
     "name": "Water Creature",
     "team": "enemy",
+    "gender": "none",
     "job": "water_creature",
     "level": 2,
     "job_level": 2,
@@ -412,6 +448,7 @@
   "earthworm": {
     "name": "Earthworm",
     "team": "enemy",
+    "gender": "none",
     "job": "earthworm",
     "level": 2,
     "job_level": 2,
@@ -423,6 +460,7 @@
   "fire_bomb": {
     "name": "Fire Bomb",
     "team": "enemy",
+    "gender": "none",
     "job": "fire_bomb",
     "level": 2,
     "job_level": 2,
@@ -434,6 +472,7 @@
   "water_bomb": {
     "name": "Water Bomb",
     "team": "enemy",
+    "gender": "none",
     "job": "water_bomb",
     "level": 2,
     "job_level": 2,
@@ -445,6 +484,7 @@
   "rock_monster": {
     "name": "Rock Monster",
     "team": "enemy",
+    "gender": "none",
     "job": "rock_monster",
     "level": 2,
     "job_level": 2,
@@ -456,6 +496,7 @@
   "rock_crab": {
     "name": "Rock Crab",
     "team": "enemy",
+    "gender": "none",
     "job": "rock_crab",
     "level": 2,
     "job_level": 2,

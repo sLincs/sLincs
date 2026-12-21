@@ -130,6 +130,55 @@ func test_chapter_one_enemies_are_available_for_the_editor_and_preview() -> void
 		check_eq(unit.is_undead(), id in ["skeletal_remains", "ghost", "zombie", "vampire"], id)
 
 
+func test_job_uniforms_follow_team_gender_and_job_without_gear() -> void:
+	var db := GameData.load_all()
+	var art := CharacterArt.load_manifest()
+	var cache := {}
+	var ids := Model.uniform_ids()
+	check_eq(ids.size(), 9)
+	for id: String in ids:
+		var u := BattleUnit.from_data(db, id)
+		u.equipment.clear()
+		for team: String in ["enemy", "player"]:
+			u.team = team
+			u.gender = "male"
+			var man := Model.outfit(db, art, u, cache)
+			u.gender = "female"
+			var woman := Model.outfit(db, art, u, cache)
+			check(man.has("Insignia") and not man.has("Weapon") and not man.has("Shield"), id)
+			check_eq(man.keys(), woman.keys(), "same joints for both variants")
+			check(man.Head.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] != woman.Head.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX], id + " has distinct sculpts")
+			u.team = "player" if team == "enemy" else "enemy"
+			var rival := Model.outfit(db, art, u, cache)
+			for part: String in ["Head", "Insignia"]:
+				check(woman[part].mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] != rival[part].mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR], id + " team colors on " + part)
+	var party := Party.create(db, ["imani"])
+	var imani := party.member("imani")
+	var squire := Model.outfit(db, art, party.battle_unit(db, imani), cache)
+	var wizard := party.battle_unit(db, party.preview_job(db, imani, "wizard"))
+	check_eq(wizard.gender, "female")
+	var dressed := Model.outfit(db, art, wizard, cache)
+	check(dressed.has("Insignia") and dressed.Head.mesh != squire.Head.mesh, "a new hat in the same cache")
+
+
+func test_armor_rarity_changes_the_silhouette_and_removal_restores_it() -> void:
+	var db := GameData.load_all()
+	var art := CharacterArt.load_manifest()
+	var cache := {}
+	var unit := BattleUnit.from_data(db, "lincs")
+	unit.equipment.clear()
+	var base := Model.outfit(db, art, unit, cache)
+	unit.equipment.append("dawnsworn_plate")
+	var epic := Model.outfit(db, art, unit, cache)
+	unit.equipment[0] = "glory_armor"
+	var legend := Model.outfit(db, art, unit, cache)
+	check(epic.ArmL.mesh.get_aabb().size.x > base.ArmL.mesh.get_aabb().size.x)
+	check(legend.ArmL.mesh.get_aabb().size.x > epic.ArmL.mesh.get_aabb().size.x)
+	check(legend.Head.mesh == base.Head.mesh and epic.Head.mesh == base.Head.mesh)
+	unit.equipment.clear()
+	check_eq(Model.outfit(db, art, unit, cache).ArmL.mesh, base.ArmL.mesh)
+
+
 func test_identical_outfits_share_meshes_and_pose_independently() -> void:
 	var db := GameData.load_all()
 	var art := CharacterArt.load_manifest()

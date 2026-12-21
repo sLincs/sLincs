@@ -62,6 +62,7 @@ var required_flags := PackedStringArray()
 var rng := RandomNumberGenerator.new()
 var ai_rng := RandomNumberGenerator.new()  # Break route ties independently of damage rolls.
 var loot_rng := RandomNumberGenerator.new()  # Place chests and roll loot apart from combat rolls.
+var appearance_rng := RandomNumberGenerator.new()  # Neither combat nor loot depends on appearances.
 var pickups: Array[Dictionary] = []  # {"id", "kind": "gem" | "chest" | "lucky", "cell", "loot", "from", "team"}
 var rewards := PackedStringArray()  # loot tables rolled on victory
 var found := PackedStringArray()  # item ids the party picked up during this battle
@@ -135,6 +136,7 @@ static func from_map(data: GameData, m: BattleMap, rng_seed: int = 0) -> BattleS
 
 
 func _spawn(party: PackedStringArray, travelers: Party = null) -> void:
+	appearance_rng.seed = rng.seed + 3
 	if travelers != null:
 		for i in mini(travelers.members.size(), map.player_spawns.size()):
 			add_unit(travelers.battle_unit(db, travelers.members[i]), map.player_spawns[i])
@@ -188,6 +190,9 @@ func random_free_cell() -> Vector2i:
 
 
 func add_unit(u: BattleUnit, c: Vector2i) -> BattleUnit:
+	# Both map spawns and later story arrivals come through here.
+	if u.team == "enemy" and u.gender != "none":
+		u.gender = "female" if appearance_rng.randi_range(0, 1) else "male"
 	u.cell = c
 	u.order = _order
 	_order += 1

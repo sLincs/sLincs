@@ -8,7 +8,8 @@ An original tactical RPG in the style of classic isometric tactics games, with a
 
 - **Playable opening battle** (`game/`, Godot 4.8): four Lv 1 squires ambushed by goblins on a forest road, with dialogue, friendly fire, knockout countdowns and a Lv 50 White Knight ally. Move, act, rotate (Q/E), zoom, enemy AI, win and lose.
 - **[Title screen and world map](docs/design/world-map.md)** (`scripts/play.sh`): New Game starts Lincs on the west coast of Valdenhien. Follow the story across four kingdoms, choose routes between 16 settlements and fight road battles, with a 40% chance at each battle spot. Enter a town for its options: save to one of five slots (large towns only), load, open the party menu or return to the title. Continue and Load Game on the title screen pick up a saved journey.
-- **[3D characters](docs/screenshots/characters.png)** wear their current gear and turn, move and attack on the grid. [Export animated GLBs](game/art/squires/README.md#3d-battle-models) for use in a 3D editor.
+- **[3D characters](docs/screenshots/squire-armor.png)** wear their current gear and turn, move and attack on the grid. [Export animated GLBs](game/art/squires/README.md#3d-battle-models) for use in a 3D editor.
+- **[Class uniforms](docs/screenshots/class-uniforms.png)** cover nine jobs in blue for allies and red for enemies. Run `scripts/play.sh uniforms` to compare both teams, male and female models, and armor tiers.
 - **[Chapter I enemies](docs/screenshots/chapter-1-enemies.png)** can be inspected in `scripts/play.sh enemies`. Q/E changes the model, left/right turns it, Enter cycles the poses and Esc closes the preview.
 - **[Pause](docs/screenshots/pause.png) and [Settings](docs/screenshots/settings.png)** let you check party HP, choose keyboard and mouse or a PC controller, rebind actions and adjust gameplay, display and sound.
 - **[Party menu](docs/design/party-and-equipment.md)** (`scripts/play.sh party`) shows a grid of units, the selected unit’s card and the party’s GP and Quest Points (QP). Open a unit to compare gear and preview the new look. Inventory and Options share the tab bar. Chronicle is reserved for story progress.
@@ -51,6 +52,7 @@ scripts/play.sh party            # party and equipment screens (opening stash; -
 scripts/play.sh items            # Inventory tab of the party menu
 scripts/play.sh party --options  # Options tab of the party menu
 scripts/play.sh jobs             # Job Assignment (debug builds: F2 player view, - / = job level)
+scripts/play.sh uniforms fletcher   # compare one shared job by job ID
 scripts/play.sh enemies big_parrot  # preview any of the 25 new enemies by unit ID
 scripts/play.sh --battle=res://dev/chemist.json  # practice both commands and every potion size
 scripts/format-data.sh           # tidy JSON after hand edits
@@ -82,7 +84,7 @@ The characters, jobs and maps included now are placeholders to replace.
 ## Suggested next steps
 
 1. Dedicated casting and shield poses for the 3D battle models.
-2. Job art for the Knight, Priest and Wizard.
+2. Match the 2D job portraits and walk sheets to the 3D uniforms.
 3. Expand the short map scenes into chapters with scripted battles.
 4. Save and load the journey and party.
 5. Status effects and area abilities (hit chance and critical hits exist in battle rules).

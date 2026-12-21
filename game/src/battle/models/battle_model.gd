@@ -3,7 +3,7 @@ extends Node3D
 ## joint transforms and borrows immutable meshes from this battle's outfit cache.
 
 const Outfit := preload("res://src/battle/models/outfit.gd")
-const EnemyOutfit := preload("res://src/battle/models/enemy_outfit.gd")
+const JobOutfit := preload("res://src/battle/models/job_outfit.gd")
 const Brutes := preload("res://src/battle/models/brutes.gd")
 const Creatures := preload("res://src/battle/models/creatures.gd")
 const CreatureMotion := preload("res://src/battle/models/creature_motion.gd")
@@ -34,35 +34,38 @@ func _init() -> void:
 
 
 ## Stable unit IDs for the preview and glTF exporter. No encounter data required.
+static func uniform_ids() -> Array:
+	var ids := []
+	for job: String in JobOutfit.ALLIES:
+		ids.append("enemy_" + job)
+	return ids
+
+
 static func chapter_one_enemies() -> Array:
-	return EnemyOutfit.LOOKS.keys() + Brutes.HEIGHT.keys() + Creatures.HEIGHT.keys()
-
-
-## Species define their own rigs. For shared jobs keep each named character's
-## outfit, including the original brigand and hedge mage.
-static func _enemy_design(unit: BattleUnit) -> String:
-	if unit.job in Creatures.HEIGHT or unit.job in Brutes.HEIGHT or unit.job in EnemyOutfit.LOOKS:
-		return unit.job
-	return unit.data_id if unit.data_id in EnemyOutfit.LOOKS else ""
+	var ids := uniform_ids()
+	for job: String in JobOutfit.LOOKS:
+		if job not in JobOutfit.ALLIES:
+			ids.append(job)
+	return ids + Brutes.HEIGHT.keys() + Creatures.HEIGHT.keys()
 
 
 ## The articulated parts for a unit's job, team and gear, built once per battle in `cache`.
 static func outfit(db: GameData, art: CharacterArt, unit: BattleUnit, cache: Dictionary) -> Dictionary:
 	var key := _outfit_key(unit)
 	if not cache.has(key):
-		var design := _enemy_design(unit)
+		var design := unit.job
 		if design in Creatures.HEIGHT:
 			cache[key] = Creatures.new().sculpt(design)
 		elif design in Brutes.HEIGHT:
 			cache[key] = Brutes.new().sculpt(design)
 		else:
-			var builder := EnemyOutfit.new() if design in EnemyOutfit.LOOKS else Outfit.new()
+			var builder := JobOutfit.new() if design in JobOutfit.LOOKS else Outfit.new()
 			cache[key] = builder.build(db, art, unit, cache)
 	return cache[key]
 
 
 static func _outfit_key(unit: BattleUnit) -> String:
-	return "%s/%s/%s/%s" % [unit.data_id, unit.job, unit.team, ",".join(unit.equipment)]
+	return "%s/%s/%s/%s/%s" % [unit.data_id, unit.job, unit.team, unit.gender, ",".join(unit.equipment)]
 
 
 func dress(db: GameData, art: CharacterArt, unit: BattleUnit, cache: Dictionary) -> void:
@@ -70,7 +73,7 @@ func dress(db: GameData, art: CharacterArt, unit: BattleUnit, cache: Dictionary)
 	var key := _outfit_key(unit)
 	if key != _outfit:
 		_outfit = key
-		_design = _enemy_design(unit)
+		_design = unit.job
 		_beast = unit.job in ["beast", "wolf"]
 		_assemble(outfit(db, art, unit, cache))
 		var size := art.scale_of(unit.data_id)
@@ -78,17 +81,17 @@ func dress(db: GameData, art: CharacterArt, unit: BattleUnit, cache: Dictionary)
 			size = 0.74
 		elif _beast:
 			size = 0.84
-		elif _design == "enemy_squire":
+		elif unit.data_id == "enemy_squire":
 			size = 0.9
 		var crown := 106 if _beast else (176 if unit.data_id == "imani" else 161)
 		if _design in Creatures.HEIGHT:
 			crown = Creatures.HEIGHT[_design]
 		elif _design in Brutes.HEIGHT:
 			crown = Brutes.HEIGHT[_design]
-		elif _design in EnemyOutfit.LOOKS:
-			crown = EnemyOutfit.LOOKS[_design][5]
+		elif _design in JobOutfit.LOOKS:
+			crown = JobOutfit.LOOKS[_design][5]
 		height = crown * size * 0.01
-		var width := 1.11 if unit.data_id in ["pip", "odran", "enemy_brawler"] else 1.0
+		var width := 1.11 if unit.data_id in ["pip", "odran"] or unit.job == "brawler" else 1.0
 		_rig.scale = Vector3(width, 1, 1) * size * 0.01
 		_time = float(hash(unit.id) % 100) * 0.17
 	pose(0.0)
@@ -161,7 +164,7 @@ func pose(delta: float) -> void:
 		var reach := strike * (1.06 if side == -1 else 0.42)
 		_joints["Arm" + suffix].rotation = Vector3(-0.53 * swing - reach, 0, side * (0.055 + 0.024 * breath))
 		_joints["Hand" + suffix].rotation.x = -0.32 - 0.22 * absf(step) - reach * 0.28
-		if _design == "enemy_brawler":
+		if _design == "brawler":
 			_joints["Hand" + suffix].rotation.x = -1.4 + 0.73 * reach + 0.08 * breath
 		elif _design == "zombie":
 			_joints["Arm" + suffix].rotation.x = -1.13 + side * 0.25 - 0.14 * swing - 0.4 * reach
@@ -230,7 +233,7 @@ func _wilt() -> void:
 		return
 	_rig.rotation = Vector3(-PI * 0.5, 0, 0)
 	_rig.position = Vector3(0, height * 0.18, height * 0.46)
-	if _design == "enemy_knight" and _joints.has("Weapon"):
+	if _design == "knight" and _joints.has("Weapon"):
 		_joints.Weapon.rotation.x = PI * 0.5
 	_joints.Head.rotation.y = -0.45
 	_joints.ArmR.rotation.z = -0.8

@@ -131,7 +131,11 @@ func _ready() -> void:
 	for ev: Dictionary in state.events:
 		for cmd: Dictionary in ev.get("do", []):
 			if cmd.has("arrive"):
-				BattleModel.outfit(db, art, BattleUnit.from_data(db, str(cmd.arrive)), _model_meshes)
+				var arrival := BattleUnit.from_data(db, str(cmd.arrive))
+				BattleModel.outfit(db, art, arrival, _model_meshes)
+				if arrival.team == "enemy" and arrival.gender != "none":
+					arrival.gender = "female" if arrival.gender == "male" else "male"
+					BattleModel.outfit(db, art, arrival, _model_meshes)
 	_sync_pickups()
 	hud.set_map_name(state.name)
 	hud.set_objective(state.objective)

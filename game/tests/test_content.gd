@@ -38,6 +38,18 @@ func test_units_build_from_data() -> void:
 		check(u.max_hp > 0 and u.spd > 0 and u.abilities.size() > 0, "%s has hp, speed and abilities" % id)
 
 
+func test_character_and_monster_genders() -> void:
+	var db := GameData.load_all()
+	for id: String in db.table("units"):
+		var u := BattleUnit.from_data(db, id)
+		if Jobs.is_assignable(db, u.job) or u.job == "elf":
+			check(u.gender in ["male", "female"], id)
+		else:
+			check_eq(u.gender, "none", id)
+	db.get_record("units", "lincs").gender = "invalid"
+	check("units.lincs.gender" in "\n".join(db.validate()))
+
+
 func test_json_files_are_canonical() -> void:
 	var paths := GameData.list_maps()
 	paths.append_array(GameData.list_battles())

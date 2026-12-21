@@ -55,9 +55,11 @@ var skin: Color
 var cloth: Color
 var edge: Color
 var plate: Color
+var female := false
 var goblin := false
 var knight := false
 var armored := false
+var armor_rarity := ""
 
 
 func _part(key: String, parent: String, pivot: Vector3, mesh: ArrayMesh = null) -> void:
@@ -83,6 +85,7 @@ static func with_lods(mesh: ArrayMesh) -> ArrayMesh:
 func build(db: GameData, art: CharacterArt, u: BattleUnit, cache: Dictionary = {}) -> Dictionary:
 	id = u.data_id
 	job = u.job
+	female = u.gender == "female"
 	if job == "beast":
 		_wolf()
 		return parts
@@ -95,10 +98,12 @@ func build(db: GameData, art: CharacterArt, u: BattleUnit, cache: Dictionary = {
 		var accent := art.rarity_accent(record.rarity)
 		gear[record.slot] = item
 		trim[record.slot] = accent if accent.a > 0.0 else GOLD
+		if record.slot == "armor":
+			armor_rarity = record.rarity
 		if record.slot == "weapon":
 			weapon = record.weapon_class
 	_fit(db, u)
-	var head_key := "head:%s/%s/%s" % [id, gear.get("head", ""), trim.get("head", GOLD).to_html()]
+	var head_key := "head:%s/%s/%s/%s/%s" % [id, job, u.team, u.gender, gear.get("head", "")]
 	if not cache.has(head_key):
 		cache[head_key] = with_lods(_sculpt_head())
 	var head: ArrayMesh = cache[head_key]
@@ -126,7 +131,11 @@ func _fit(db: GameData, u: BattleUnit) -> void:
 	edge = BELT if u.team == "enemy" else TEAL
 	armored = gear.has("armor") and gear.armor not in ["cloth_tunic", "leather_vest"]
 	plate = SILVER if knight else STEEL
-	if str(gear.get("armor", "")).begins_with("bronze"):
+	if armor_rarity == "epic":
+		plate = Color("#988dcc")
+	elif armor_rarity == "legendary":
+		plate = Color("#ffd172")
+	elif str(gear.get("armor", "")).begins_with("bronze"):
 		plate = Color("#bc7950")
 	if not Party.completed_set(db, job, u.equipment).is_empty():
 		plate = Color("#ffe19c")
@@ -134,7 +143,9 @@ func _fit(db: GameData, u: BattleUnit) -> void:
 
 
 func _sculpt_head() -> ArrayMesh:
-	return Head.new().sculpt(id, skin, Color(palette[1]), Color(palette[2]), gear.get("head", ""), trim.get("head", GOLD))
+	var head := Head.new()
+	head.female = female
+	return head.sculpt(id, skin, Color(palette[1]), Color(palette[2]), gear.get("head", ""), trim.get("head", GOLD))
 
 
 func _torso() -> void:
@@ -159,6 +170,12 @@ func _torso() -> void:
 		if armored:
 			oval(Vector3(0, 77, 15), Vector3(5.6, 8, 2.4), GOLD, Basis.IDENTITY, 4)
 			oval(Vector3(0, 77, 17), Vector3(3.7, 5.6, 2.3), binding, Basis.IDENTITY, 4)
+	if armor_rarity in ["epic", "legendary"]:
+		for side: int in [-1, 1]:
+			for i in 2:
+				var p := Vector3(0, 64 + i*5, 14)
+				sweep([p, p + Vector3(side*10, 6, -1), p + Vector3(side*17, 15, -5)],
+					[1, 2.5, 0], binding if i == 0 else SILVER, 0.53, Vector3.UP)
 	if gear.has("amulet"):
 		oval(Vector3(0, 76, 18), Vector3(3.4, 5, 2.6), trim.amulet)
 	if id == "lincs" or job in ["archer", "ranger", "wizard", "thief", "white_mage"] or knight:
@@ -176,11 +193,15 @@ func _torso() -> void:
 				[4, 5.8, 6, 5, 1], RED.lightened(0.08 * (s + 1)), 0.26, Vector3.UP)
 		_part("Mantle", "Torso", Vector3(-9, 89, -14))
 	elif job in ["archer", "ranger", "wizard", "thief", "white_mage"] or knight:
-		var cape := Color("#284483") if knight else cloth.darkened(0.18)
-		loft(Vector3.ZERO, [[26, 22, 3, -25], [30, 25, 5, -24], [54, 21, 6, -18],
-			[79, 19, 5, -12], [89, 12, 3, -10], [90, 0, 0, -10]], cape)
-		rod(Vector3(-22, 29, -28), Vector3(22, 29, -28), 1.3, GOLD)
+		_cape()
 		_part("Mantle", "Torso", Vector3(0, 86, -10))
+
+
+func _cape() -> void:
+	var cape := Color("#284483") if knight else cloth.darkened(0.18)
+	loft(Vector3.ZERO, [[26, 22, 3, -25], [30, 25, 5, -24], [54, 21, 6, -18],
+		[79, 19, 5, -12], [89, 12, 3, -10], [90, 0, 0, -10]], cape)
+	rod(Vector3(-22, 29, -28), Vector3(22, 29, -28), 1.3, GOLD)
 
 
 func _waist(body: Color, binding: Color) -> void:
@@ -196,6 +217,15 @@ func _waist(body: Color, binding: Color) -> void:
 		for s: int in [-1, 1]:
 			rod(Vector3(0, 60, 11.7), Vector3(4*s, 44, 15.4), 1.34, binding)
 		oval(Vector3(0, 46, 15.5), Vector3(2.4, 3.8, 1.1), GOLD, Basis.IDENTITY, 4)
+	if armor_rarity in ["epic", "legendary"]:
+		# Overlapping hip plates, kept on the waist during a stride.
+		for s: int in [-1, 1]:
+			for i in 2:
+				var p := Vector3((14+4*i)*s, 47-8*i, 6)
+				var turn := Basis(Vector3.BACK, s*0.36)
+				loft(p, [[-10, 0, 0], [-5, 8, 11], [3, 8, 11], [10, 5, 7]], plate, 6, turn)
+				loft(p, [[-9, 2, 3], [-6, 8, 11], [-4, 9, 12]], binding, 6, turn)
+				oval(p + Vector3(0, 1, 10), Vector3(2.5, 4, 2), binding, turn, 4)
 	# Belt, keeper and rivets.
 	loft(Vector3.ZERO, [[55, 15, 11], [56, 17.5, 13], [63, 17.5, 13], [64, 15, 11]], BELT, 18)
 	loft(Vector3.ZERO, [[56, 17.6, 13.2], [62.4, 17.6, 13.2]], BOOT, 18)
@@ -212,10 +242,11 @@ func _waist(body: Color, binding: Color) -> void:
 func _leg(s: int, suffix: String) -> void:
 	var hip := Vector3(s*8.6, 47, 0)
 	var knee := Vector3(s*11, 29, 1)
+	var trousers := cloth.darkened(0.45) if job == "fletcher" else NAVY
 	sweep([hip + Vector3.UP*3, hip, hip.lerp(knee, 0.6), knee, knee - Vector3.UP*6],
-		[1, 7.5, 9.6, 9.2, 2], Color("#49302e") if goblin else NAVY)
+		[1, 7.5, 9.6, 9.2, 2], Color("#49302e") if goblin else trousers)
 	if not goblin:
-		oval(knee + Vector3(0, 4, 0), Vector3(10.2, 4, 10.2), NAVY, Basis(Vector3.BACK, -s * 0.22))
+		oval(knee + Vector3(0, 4, 0), Vector3(10.2, 4, 10.2), trousers, Basis(Vector3.BACK, -s * 0.22))
 	_part("Thigh" + suffix, "", hip)
 	var foot := Vector3(12.5*s, 0, 0)
 	if goblin:
@@ -239,6 +270,31 @@ func _leg(s: int, suffix: String) -> void:
 	_part("Shin" + suffix, "Thigh" + suffix, knee)
 
 
+## Part of the upper arm so each plate follows its shoulder on an attack.
+func _pauldron(shoulder: Vector3, s: int) -> void:
+	var enamel: Color = trim.armor
+	loft(shoulder, [[-7, 10, 12], [-4, 14, 14], [5, 12, 12], [10, 7, 9], [12, 0, 0]], plate)
+	loft(shoulder, [[-6, 14, 14], [-3, 14.5, 14.5]], enamel)
+	if armor_rarity not in ["epic", "legendary"]:
+		return
+	var legendary := armor_rarity == "legendary"
+	var rim := Color("#ffedb2") if legendary else SILVER
+	var cap := shoulder + Vector3(5*s, 1, 0)
+	var turn := Basis(Vector3.BACK, 0.25*s)
+	loft(cap, [[-5, 11, 13], [-2, 16, 16], [6, 14, 14], [11, 4, 6], [12, 0, 0]], plate, 8, turn)
+	loft(cap, [[-4, 15, 15], [-2, 17, 17], [0, 16, 16]], rim, 8, turn)
+	oval(cap + Vector3(2*s, 1, 15), Vector3(6, 8, 2), rim, turn, 4)
+	oval(cap + Vector3(2*s, 1, 16), Vector3(4, 6, 2), enamel, turn, 4)
+	# Epic crystal spurs give way to three long gilt feathers on Legendary gear.
+	for i in (3 if legendary else 2):
+		var root := cap + Vector3(8*s, i*4-2, 0)
+		var tip := root + Vector3(s*(18+i*3), 5+i*6, -12) * (1.0 if legendary else 0.66)
+		var mid := root.lerp(tip, 0.45)
+		sweep([root, mid, tip], [4, 6, 0], enamel.lightened(i*0.14), 0.66, Vector3.UP, 5)
+		rod(root + Vector3.BACK*3, mid + Vector3.BACK*3.6, 1.35, rim)
+		rod(mid + Vector3.BACK*3.6, tip, 0.88, rim)
+
+
 func _arm(s: int, suffix: String) -> void:
 	var shoulder := Vector3(18*s, 81, 0)
 	var elbow := ELBOW * Vector3(-s, 1, 1)
@@ -251,8 +307,7 @@ func _arm(s: int, suffix: String) -> void:
 		loft(elbow, [[1, 8.8, 8.8], [1.7, 10.4, 10.4], [4.5, 10.2, 10.2]], edge)
 		loft(elbow, [[3.5, 10.5, 10.5], [6, 10.7, 10.7], [8.5, 8.8, 8.8]], cloth.darkened(0.1))
 		if armored:
-			loft(shoulder, [[-7, 10, 12], [-4, 14, 14], [5, 12, 12], [10, 7, 9], [12, 0, 0]], plate)
-			loft(shoulder, [[-6, 14, 14], [-3, 14.5, 14.5]], trim.armor)
+			_pauldron(shoulder, s)
 		oval(shoulder + Vector3(0, 1, 10), Vector3.ONE*2.5, GOLD)
 	_part("Arm" + suffix, "Torso", shoulder)
 	var glove := (plate if metal else BOOT) if gear.has("hands") else skin

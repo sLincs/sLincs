@@ -12,6 +12,7 @@ var hair: Color
 var skin: Color
 var eyes: Color
 var highlight: Color
+var female := false
 var goblin := false
 var stern := false
 
@@ -42,7 +43,12 @@ func sculpt(id: String, complexion: Color, locks: Color, iris: Color, hat: Strin
 func _style(id: String, hat: String, trim: Color) -> void:
 	match id:
 		"imani", "ilsa": _puff()
-		"pip", "wren", "brigand_archer": _curls()
+		"pip", "wren": _curls()
+		"brigand_archer":
+			if female:
+				_bob()
+			else:
+				_curls()
 		"lys", "kestrel", "practice_chemist": _bob()
 		"goblin": _crest()
 		"odran", "brigand", "hedge_mage":
@@ -78,6 +84,11 @@ func _eye(side: int, id: String) -> void:
 	sweep([line + shape * Vector3(-6 * side, 2.4, -0.8), line + shape * Vector3(-3 * side, height - 0.5, 0.2),
 		line + shape * Vector3(3 * side, height - 0.1, 0.3), line + shape * Vector3(9 * side, height - 1.6, -1.5)],
 		[0, 1.32, 1.65, 0], INK, 0.65, Vector3.UP)
+	if female:
+		for i in 2:
+			var root := line + shape * Vector3((5.3+i)*side, 4.2-i*1.2, -0.25)
+			sweep([root, root + shape * Vector3(2*side, 0.6, 0), root + shape * Vector3(4*side, 2-i, -0.5)],
+				[0.9, 1.0, 0], INK, 0.6, Vector3.UP)
 	var brow := center + Vector3.UP * (7.7 if angled else 9.0) + turn.z * 1.7
 	var arch := 0.2 if id == "pip" else (1.3 if id == "lys" else 2.5)
 	sweep([brow + turn.x * -8 * side - Vector3.UP * (4.0 if angled else arch * 0.68),
