@@ -43,6 +43,21 @@ func _root() -> Window:
 	return (Engine.get_main_loop() as SceneTree).root
 
 
+## A key press and release, as the keyboard sends them.
+func _key(code: int) -> void:
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.pressed = down
+		_root().push_input(key)
+
+
+func _focused() -> String:
+	var button := _root().gui_get_focus_owner() as Button
+	return button.text if button != null else ""
+
+
 func test_save_round_trip_keeps_story_party_place_and_journey_rolls() -> void:
 	var db := _scratch()
 	var w := _at_highmere(db)
@@ -212,6 +227,42 @@ func test_town_menu_greys_out_save_in_small_towns_and_saves_in_large_ones() -> v
 	check_eq(picked.size(), 1)
 	check_eq(picked[0].current, "highmere")
 	check(town.slots.rows[1].disabled, "empty slots can't be loaded")
+	town.free()
+	_done()
+
+
+func test_space_opens_the_town_menu_where_quit_asks_before_closing_the_game() -> void:
+	var db := _scratch()
+	var screen := WorldScreen.new()
+	screen.journey = _at_highmere(db)
+	_root().add_child(screen)
+	screen._select("highmere")
+	_key(KEY_SPACE)
+	check(screen._town != null, "Space on the party's town opens the town menu")
+	_key(KEY_UP)
+	_key(KEY_UP)
+	check_eq(_focused(), "Quit")
+	_key(KEY_SPACE)
+	check_eq(_focused(), "Cancel", "quitting asks first")
+	_key(KEY_ESCAPE)
+	check_eq(_focused(), "Quit")
+	_key(KEY_ESCAPE)
+	check_eq(screen._town, null)
+	screen.free()
+
+	var town := TownMenu.new(_at_highmere(db), CharacterArt.load_manifest())
+	_root().add_child(town)
+	var heard: Array[String] = []
+	town.title_requested.connect(func() -> void: heard.append("title"))
+	town.quit_requested.connect(func() -> void: heard.append("quit"))
+	_key(KEY_UP)
+	_key(KEY_UP)
+	_key(KEY_ENTER)
+	var quit := _root().gui_get_focus_owner().get_parent().get_child(1) as Button
+	check_eq(quit.text, "Quit")
+	check(heard.is_empty())
+	quit.pressed.emit()
+	check_eq(heard, ["quit"] as Array[String], "the confirmed Quit closes the game")
 	town.free()
 	_done()
 

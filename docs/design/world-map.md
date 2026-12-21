@@ -19,6 +19,7 @@ Select the settlement the party stands in (Escape, B or right-click selects it) 
 - **Load game** in any town. Loading asks first, because progress since the last save is lost.
 - **Party** opens the party menu over the town and returns to it.
 - **Return to title**, after a confirmation. The battle pause menu also has **Return to title**.
+- **Quit** closes the game, after a confirmation. Progress since the last save is lost.
 
 A save keeps the story position, the current town, road wins, the journey's encounter rolls, play time and the whole party (`WorldTravel.to_dict`). Saving happens only between trips, so a walk or pending battle is never saved. Each slot is `user://saves/slot_N.json`. A save is written to a temporary file and read back before it replaces the slot. The previous good save stays as `slot_N.json.bak`, and loading falls back to it if the main file is damaged. `SaveGame` in `game/src/core/save_game.gd` owns the files and their `VERSION`. Bump it, with a migration, whenever a change would stop older saves from loading.
 

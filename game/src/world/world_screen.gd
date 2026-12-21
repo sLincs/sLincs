@@ -237,6 +237,7 @@ func open_town() -> TownMenu:
 	_town.party_requested.connect(_open_party)
 	_town.loaded.connect(_resume)
 	_town.title_requested.connect(func() -> void: get_tree().change_scene_to_file(TitleScreen.SCENE))
+	_town.quit_requested.connect(func() -> void: get_tree().quit())
 	add_child(_town)
 	return _town
 
