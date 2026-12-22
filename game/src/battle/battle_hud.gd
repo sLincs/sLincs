@@ -145,7 +145,6 @@ func _ready() -> void:
 	var dialog_col := VBoxContainer.new()
 	dialog_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	dialog_row.add_child(dialog_col)
-	_dialog_name.theme_type_variation = "Dialog"
 	_dialog_text.theme_type_variation = "Dialog"
 	dialog_col.add_child(_dialog_name)
 	_dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -607,6 +606,7 @@ func hide_forecast() -> void:
 func show_dialog(speaker: String, text: String, color: Color, parts: Dictionary = {}, mood := "neutral") -> void:
 	hide_forecast()
 	var tip := speaker == ""
+	_dialog_name.theme_type_variation = "Dialog" if tip else "Name"
 	_dialog_name.text = "Tip" if tip else speaker
 	_dialog_name.add_theme_color_override("font_color", HIGHLIGHT if tip else color)
 	_dialog_badge.text = "?" if tip else speaker.left(1)

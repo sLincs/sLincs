@@ -85,7 +85,7 @@ func _build_crest() -> void:
 	_header.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_header.custom_minimum_size = Vector2(1080, 384)
 	_header.size_flags_horizontal = SIZE_SHRINK_CENTER
-	var title := PauseTheme.label(_header, "Lincs’ Crusade", "Title", true)
+	var title := PauseTheme.label(_header, "Lincs’ CrusadE", "Title", true)
 	var face := FontVariation.new()
 	face.base_font = GameFonts.title()
 	face.spacing_glyph = 18
