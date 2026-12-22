@@ -716,8 +716,8 @@ func _show_card(m: Party.Member) -> void:
 		_card_bars.add_child(bar)
 	MenuStyle.clear(_card_stats)
 	for stat in ["atk", "def", "mag", "res", "spd", "move", "jump"]:
-		_card_stats.add_child(MenuStyle.label(stat.to_upper() if stat.length() == 3 else stat.capitalize(), "Small"))
-		var value := MenuStyle.label(str(u.get(stat)))
+		_card_stats.add_child(MenuStyle.label(stat.to_upper() if stat.length() == 3 else stat.capitalize(), "Stat"))
+		var value := MenuStyle.label(str(u.get(stat)), "Stat")
 		value.size_flags_horizontal = SIZE_EXPAND_FILL
 		value.custom_minimum_size.x = 26
 		_card_stats.add_child(value)
@@ -764,8 +764,8 @@ func _show(m: Party.Member) -> void:
 
 	MenuStyle.clear(_stats)
 	for stat in ["atk", "mag", "def", "res", "spd", "acc", "eva", "move", "jump"]:
-		_stats.add_child(MenuStyle.label(stat.to_upper() if stat.length() == 3 else stat.capitalize(), "Small"))
-		var value := MenuStyle.label(str(u.get(stat)))
+		_stats.add_child(MenuStyle.label(stat.to_upper() if stat.length() == 3 else stat.capitalize(), "Stat"))
+		var value := MenuStyle.label(str(u.get(stat)), "Stat")
 		value.custom_minimum_size.x = 34
 		_stats.add_child(value)
 	_move_note.visible = u.move_pattern == "line"
@@ -974,7 +974,7 @@ class UnitTile:
 	extends Button
 	var figure := MenuStyle.Figure.new()
 	var info := VBoxContainer.new()
-	var caption := MenuStyle.label("")
+	var caption := MenuStyle.label("", "ItemName")
 	var lit := false
 	var _feet := 0.0
 	var _half := Vector2.ZERO

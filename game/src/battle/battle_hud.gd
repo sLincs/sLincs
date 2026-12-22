@@ -143,7 +143,9 @@ func _ready() -> void:
 	var dialog_col := VBoxContainer.new()
 	dialog_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	dialog_row.add_child(dialog_col)
-	_dialog_name.add_theme_font_size_override("font_size", 22)
+	_dialog_name.add_theme_font_override("font", GameFonts.name_font())
+	_dialog_name.add_theme_font_size_override("font_size", 24)
+	_dialog_text.add_theme_font_override("font", GameFonts.name_font())
 	dialog_col.add_child(_dialog_name)
 	_dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dialog_text.custom_minimum_size = Vector2(760, 54)
@@ -187,6 +189,8 @@ func _ready() -> void:
 func _make_theme() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 17
+	t.set_font("normal_font", "RichTextLabel", GameFonts.stat())
+	t.set_font("bold_font", "RichTextLabel", GameFonts.name_font())
 	t.set_stylebox("panel", "PanelContainer", MenuStyle.Leather.new(MenuStyle.LEATHER, 12, 8))
 	MenuStyle.shade_text(t)
 	t.set_color("font_shadow_color", "RichTextLabel", Color(0.08, 0.04, 0.02, 0.85))
@@ -357,7 +361,7 @@ func set_actor(u: BattleUnit, db: GameData, submerged: bool = false) -> void:
 		tags.append("Submerged · Move only")
 	var lines := PackedStringArray()
 	var role := "" if u.display_name == job_name else job_name + " "
-	lines.append("[font_size=22][color=#%s]%s[/color][/font_size]   %sLv %d" % [_hex(TEAM_COLORS.get(u.team, Color.WHITE)), u.display_name, role, u.level])
+	lines.append("[font=%s][font_size=24][color=#%s]%s[/color][/font_size][/font]   %sLv %d" % [GameFonts.NAME, _hex(TEAM_COLORS.get(u.team, Color.WHITE)), u.display_name, role, u.level])
 	if not tags.is_empty():
 		lines.append("[color=#%s]%s[/color]" % [_hex(HIGHLIGHT), "  ·  ".join(tags)])
 	if u.is_down():

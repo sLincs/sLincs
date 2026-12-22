@@ -23,7 +23,7 @@ func _init() -> void:
 	MenuStyle.pixel_text(serif)
 	for kind: String in ["Title", "Heading"]:
 		set_type_variation(kind, "Label")
-		set_font("font", kind, serif)
+		set_font("font", kind, GameFonts.title() if kind == "Title" else serif)
 		set_font_size("font_size", kind, 56 if kind == "Title" else 38)
 	for kind: String in ["Caption", "Hint", "Health"]:
 		set_type_variation(kind, "Label")

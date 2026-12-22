@@ -66,7 +66,7 @@ static func make_theme() -> Theme:
 	t.set_font("font", "MenuTab", serif)
 	t.set_font_size("font_size", "MenuTab", 24)
 	_label_variation(t, "CardName", 31, Color("fff3dc"))
-	t.set_font("font", "CardName", serif)
+	t.set_font("font", "CardName", GameFonts.name_font())
 	t.set_stylebox("normal", "MenuTab", _box(Color(0.08, 0.07, 0.07, 0.9), 4, 8, Color(0.96, 0.81, 0.57, 0.35), 1))
 	t.set_stylebox("hover", "MenuTab", _box(Color(0.16, 0.14, 0.13, 0.92), 4, 8, Color(GOLD, 0.55), 1))
 	var open := _box(Color(0.97, 0.83, 0.56), 4, 8, Color(1, 0.95, 0.8), 1)
@@ -87,8 +87,9 @@ static func make_theme() -> Theme:
 	t.set_stylebox("grabber_highlight", "VScrollBar", _box(Color(GOLD, 0.8), 4, 5))
 	t.set_stylebox("grabber_pressed", "VScrollBar", _box(GOLD, 4, 5))
 	t.set_constant("scrollbar_h_separation", "ScrollContainer", 10)
-	_label_variation(t, "Title", 32, TEXT)
-	_label_variation(t, "Name", 30, TEXT)
+	GameFonts.add_to(t, 36)
+	for kind: String in ["Title", "Name", "ItemName", "Dialog", "Stat", "Description", "Quantity"]:
+		t.set_color("font_color", kind, TEXT)
 	_label_variation(t, "Heading", 16, Color(GOLD, 0.85))
 	_label_variation(t, "Small", 16, SOFT)
 	t.set_constant("separation", "VBoxContainer", 6)
@@ -247,10 +248,10 @@ static func item_name(art: CharacterArt, item: Dictionary, empty_text: String = 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	if item.is_empty():
-		row.add_child(label(empty_text, "", MUTED))
+		row.add_child(label(empty_text, "ItemName", MUTED))
 		return row
 	var rarity := str(item.get("rarity", "common"))
-	row.add_child(label(str(item.get("name", "")), "", rarity_color(art, rarity)))
+	row.add_child(label(str(item.get("name", "")), "ItemName", rarity_color(art, rarity)))
 	row.add_child(pips(art, item))
 	return row
 

@@ -196,8 +196,8 @@ func _build_plate() -> PanelContainer:
 		strip.add_child(col)
 		var cells := []
 		for i in 4:
-			cells.append(MenuStyle.label("", "Small" if i == 3 else ""))
-		var caption_label := MenuStyle.label(stat.to_upper() if stat.length() <= 3 else stat.capitalize(), "Small")
+			cells.append(MenuStyle.label("", "Stat"))
+		var caption_label := MenuStyle.label(stat.to_upper() if stat.length() <= 3 else stat.capitalize(), "Stat")
 		var after := HBoxContainer.new()
 		after.alignment = BoxContainer.ALIGNMENT_CENTER
 		after.add_theme_constant_override("separation", 2)
@@ -408,7 +408,7 @@ func _fill_detail(m: Party.Member, job_id: String) -> void:
 	elif state != Jobs.State.UNLOCKED:
 		title.add_child(MenuStyle.badge(_state_name(state).to_upper(), MenuStyle.DEV if dev_view else MenuStyle.BAD))
 	_detail.add_child(title)
-	var text := MenuStyle.label(str(rec.get("description", "")))
+	var text := MenuStyle.label(str(rec.get("description", "")), "Description")
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.add_child(text)
 

@@ -126,9 +126,9 @@ func _build() -> void:
 	gear.add_child(grid)
 	for stat in BattleUnit.STATS:
 		var cells := []
-		grid.add_child(MenuStyle.label(stat.to_upper(), "Small"))
+		grid.add_child(MenuStyle.label(stat.to_upper(), "Stat"))
 		for i in 4:
-			var cell := MenuStyle.label("")
+			var cell := MenuStyle.label("", "Stat")
 			cell.custom_minimum_size.x = [40, 24, 40, 56][i]
 			cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if i != 1 else HORIZONTAL_ALIGNMENT_CENTER
 			grid.add_child(cell)
@@ -230,7 +230,7 @@ func _item_row(o: Dictionary) -> HBoxContainer:
 	item_name.size_flags_horizontal = SIZE_EXPAND_FILL
 	row.add_child(item_name)
 	if int(o.count) > 1:
-		row.add_child(MenuStyle.label("×%d" % o.count, "Small"))
+		row.add_child(MenuStyle.label("×%d" % o.count, "Quantity"))
 	var too_high := int(item.get("level", 1)) > member().level
 	if not o.enabled and not too_high:
 		row.add_child(MenuStyle.label("Locked", "Small", MenuStyle.BAD))

@@ -215,7 +215,7 @@ func _row_content(id: String) -> HBoxContainer:
 	var uses := MenuStyle.label(" · ".join(Items.uses(item)), "Small")
 	uses.custom_minimum_size.x = 170
 	row.add_child(uses)
-	var count := MenuStyle.label("×%d" % party.owned(id), "", MenuStyle.GOLD)
+	var count := MenuStyle.label("×%d" % party.owned(id), "Quantity", MenuStyle.GOLD)
 	count.custom_minimum_size.x = 56
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(count)
