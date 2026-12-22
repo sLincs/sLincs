@@ -265,3 +265,27 @@ func test_a_road_fight_picks_one_of_the_road_battles_at_random() -> void:
 		w.reach_vertex(w.rng)
 	check_eq(seen.size(), pool.size(), "every battle on the road comes up")
 	check(pool.size() > 1)
+
+
+func test_shadows_stay_on_chapter_title_and_town_but_not_the_region_or_submenus() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var screen := WorldScreen.new()
+	root.add_child(screen)
+	check(screen._chapter.get_theme_color("font_shadow_color").a > 0)
+	check_eq(screen._kingdom.get_theme_color("font_shadow_color").a, 0.0)
+	check_eq(screen._here.get_theme_color("font_shadow_color").a, 0.0)
+	var town := TownMenu.new(screen.journey, screen._art)
+	screen.add_child(town)
+	check(town.reason.get_theme_color("font_shadow_color").a > 0)
+	screen.free()
+
+	var title := TitleScreen.new()
+	root.add_child(title)
+	check(title._note.get_theme_color("font_shadow_color").a > 0)
+	check(title._header.texture != null)
+	title._open_options()
+	check(not title._header.visible)
+	check_eq(title.page.get_theme_color("font_shadow_color", "Label").a, 0.0)
+	title._close_page()
+	check(title._header.visible)
+	title.free()

@@ -41,7 +41,6 @@ static func make_theme() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 20
 	t.set_color("font_color", "Label", TEXT)
-	shade_text(t)
 	t.set_stylebox("panel", "PanelContainer", Leather.new(LEATHER, 18))
 	t.set_stylebox("normal", "Button", _box(Color(0, 0, 0, 0.2), 6, 10))
 	t.set_stylebox("hover", "Button", _box(Color(1, 0.9, 0.7, 0.1), 6, 10))
@@ -123,12 +122,14 @@ static func pixel_text(font: SystemFont) -> void:
 	font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 
 
-## A dark drop shadow under every label so text reads on mottled leather.
-static func shade_text(t: Theme) -> void:
+## Opt in on a label or a group of labels. The parent theme still supplies fonts and colors.
+static func label_shadow() -> Theme:
+	var t := Theme.new()
 	t.set_color("font_shadow_color", "Label", Color(0.08, 0.04, 0.02, 0.85))
 	t.set_constant("shadow_offset_x", "Label", 1)
 	t.set_constant("shadow_offset_y", "Label", 2)
 	t.set_constant("shadow_outline_size", "Label", 3)
+	return t
 
 
 static func _label_variation(t: Theme, variation: String, font_size: int, color: Color) -> void:

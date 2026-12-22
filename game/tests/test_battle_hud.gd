@@ -132,3 +132,14 @@ func test_forecast_shows_monk_odds_and_taunt_without_a_false_damage_line() -> vo
 	var text := hud._forecast.get_parsed_text()
 	check("Taunt 80%" in text and not "Damage 0" in text and not "Hit 100%" in text, text)
 	hud.free()
+
+
+func test_dialog_has_medium_text_and_the_only_shadows_on_the_hud() -> void:
+	var hud := _mount()
+	check_eq(hud._dialog_text.get_theme_font_size("font_size"), 24)
+	check_eq(hud._dialog_text.get_theme_font("font"), GameFonts.name_font())
+	for label: Label in [hud._dialog_name, hud._dialog_text, hud._dialog_hint, hud._dialog_badge]:
+		check(label.get_theme_color("font_shadow_color").a > 0)
+	for label: Control in [hud._message, hud._result_title, hud._unit_text, hud._forecast]:
+		check_eq(label.get_theme_color("font_shadow_color").a, 0.0)
+	hud.free()

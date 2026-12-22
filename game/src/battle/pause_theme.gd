@@ -15,7 +15,6 @@ const TEAL := Color("6bdfc0")
 func _init() -> void:
 	default_font_size = 19
 	set_color("font_color", "Label", PAPER)
-	MenuStyle.shade_text(self)
 	set_constant("separation", "VBoxContainer", 8)
 	set_constant("separation", "HBoxContainer", 12)
 	var serif := SystemFont.new()
@@ -119,10 +118,10 @@ static func draw_frame(panel: PanelContainer) -> void:
 			var p := corner + dir * 7
 			panel.draw_line(p, p + dir * Vector2(42, 0), GOLD, 2)
 			panel.draw_line(p, p + dir * Vector2(0, 42), GOLD, 2)
-			_diamond(panel, corner + dir * 15, 4)
+			diamond(panel, corner + dir * 15, 4)
 
 
-static func _diamond(canvas: Control, at: Vector2, radius: float) -> void:
+static func diamond(canvas: Control, at: Vector2, radius: float) -> void:
 	var points := PackedVector2Array()
 	for dir: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
 		points.append(at + dir * radius)
@@ -134,8 +133,8 @@ static func ornament(parent: Control) -> void:
 	rule.custom_minimum_size = Vector2(120, 22)
 	rule.draw.connect(func() -> void:
 		var mid := rule.size * 0.5
-		_diamond(rule, mid, 7)
+		diamond(rule, mid, 7)
 		for side in [-1, 1]:
-			_diamond(rule, mid + Vector2(14 * side, 0), 3)
+			diamond(rule, mid + Vector2(14 * side, 0), 3)
 			rule.draw_line(mid + Vector2(22 * side, 0), mid + Vector2((mid.x - 12) * side, 0), BRASS))
 	parent.add_child(rule)

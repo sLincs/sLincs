@@ -69,6 +69,8 @@ static func _outfit(screen: PartyScreen, id: String) -> String:
 func test_roster_shows_dressed_units_and_card_follows_the_pointer() -> void:
 	var screen := _mount(true, ["lincs", "imani", "pip", "lys", "odran"])
 	check_eq(screen._tiles.size(), 5)
+	check_eq(screen._tiles[0].caption.get_theme_color("font_shadow_color").a, 0.0)
+	check_eq(screen._card_name.get_theme_color("font_shadow_color").a, 0.0)
 	check("DEV SAMPLE STASH" in _texts(screen._home), "the sample is marked")
 	check("1 gear" in screen._counts.text)
 	for i in screen._tiles.size():

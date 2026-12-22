@@ -41,6 +41,7 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	center.add_child(_frame)
 	_frame.draw.connect(PauseTheme.draw_frame.bind(_frame))
+	_main.theme = MenuStyle.label_shadow()
 	_frame.add_child(_main)
 	_main.custom_minimum_size.x = 440
 	var town := journey.db.get_record("settlements", journey.current)
@@ -102,6 +103,7 @@ func _open_slots(saving: bool) -> void:
 
 func _confirm_quit() -> void:
 	_ask = VBoxContainer.new()
+	_ask.theme = _main.theme
 	_ask.add_theme_constant_override("separation", 18)
 	_ask.custom_minimum_size.x = 720
 	PauseTheme.label(_ask, "Quit the game?", "Heading", true)

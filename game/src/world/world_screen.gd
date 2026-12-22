@@ -62,6 +62,7 @@ func _build() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 0)
 	title.add_child(column)
+	_chapter.theme = MenuStyle.label_shadow()
 	column.add_child(_chapter)
 	column.add_child(_kingdom)
 

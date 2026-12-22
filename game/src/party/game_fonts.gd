@@ -34,10 +34,17 @@ static func quantity() -> Font:
 	return _smooth(QUANTITY)
 
 
-## Adds the Title/Name/ItemName/Stat/Description/Quantity label variations to a theme.
+static func add_dialog_to(t: Theme) -> void:
+	t.set_type_variation("Dialog", "Label")
+	t.set_font("font", "Dialog", name_font())
+	t.set_font_size("font_size", "Dialog", 24)
+
+
+## Adds the menu label variations to a theme.
 static func add_to(t: Theme, title_size: int) -> void:
+	add_dialog_to(t)
 	for pair: Array in [["Title", title(), title_size], ["Name", name_font(), 36], ["ItemName", name_font(), 26],
-			["Dialog", name_font(), 24], ["Stat", stat(), 22], ["Description", stat(), 24], ["Quantity", quantity(), 26]]:
+			["Stat", stat(), 22], ["Description", stat(), 24], ["Quantity", quantity(), 26]]:
 		t.set_type_variation(pair[0], "Label")
 		t.set_font("font", pair[0], pair[1])
 		t.set_font_size("font_size", pair[0], pair[2])

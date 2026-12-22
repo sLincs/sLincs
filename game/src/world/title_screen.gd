@@ -14,7 +14,7 @@ var continue_button: Button
 var load_button: Button
 var latest := {}  # SaveGame.latest()
 var page: Control  # the open slot list or settings, in place of the main menu
-var _header := VBoxContainer.new()  # the game's name, hidden while a page needs the room
+var _header := TextureRect.new()  # the game's name, hidden while a page needs the room
 var _frame := PanelContainer.new()
 var _main := VBoxContainer.new()
 var _note := MenuStyle.label("", "Hint")
@@ -35,8 +35,15 @@ func _ready() -> void:
 	chart.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(chart)
 	chart.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var shade := ColorRect.new()
-	shade.color = Color(0.03, 0.04, 0.07, 0.58)
+	var vignette := GradientTexture2D.new()
+	vignette.fill = GradientTexture2D.FILL_RADIAL
+	vignette.fill_from = Vector2(0.5, 0.45)
+	vignette.fill_to = Vector2(1, 1)
+	vignette.gradient = Gradient.new()
+	vignette.gradient.colors = PackedColorArray([Color("060e2290"), Color("01091be6")])
+	var shade := TextureRect.new()
+	shade.texture = vignette
+	shade.texture_filter = TEXTURE_FILTER_LINEAR
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
@@ -45,16 +52,11 @@ func _ready() -> void:
 	add_child(center)
 	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 0)
+	column.add_theme_constant_override("separation", 14)
 	center.add_child(column)
-	_header.add_theme_constant_override("separation", 4)
 	column.add_child(_header)
-	PauseTheme.label(_header, "Lincs’ Crusade", "Title", true).add_theme_font_size_override("font_size", 84)
-	PauseTheme.label(_header, "OF MAGIC AND VIGOR", "Caption", true)
-	PauseTheme.ornament(_header)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 22
-	_header.add_child(gap)
+	_build_crest()
+	_main.theme = _header.theme
 	_frame.size_flags_horizontal = SIZE_SHRINK_CENTER
 	column.add_child(_frame)
 	_frame.draw.connect(PauseTheme.draw_frame.bind(_frame))
@@ -73,6 +75,48 @@ func _ready() -> void:
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_main.add_child(_note)
 	_refresh()
+
+
+## Keep both lines live so the title uses the same face as the other screens.
+func _build_crest() -> void:
+	_header.theme = MenuStyle.label_shadow()
+	_header.texture = preload("res://art/world/title_crest.png")
+	_header.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_header.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_header.custom_minimum_size = Vector2(1080, 384)
+	_header.size_flags_horizontal = SIZE_SHRINK_CENTER
+	var title := PauseTheme.label(_header, "Lincs’ Crusade", "Title", true)
+	var face := FontVariation.new()
+	face.base_font = GameFonts.title()
+	face.spacing_glyph = 18
+	face.variation_transform = Transform2D.IDENTITY.scaled(Vector2(1.5, 1))
+	title.add_theme_font_override("font", face)
+	title.add_theme_font_size_override("font_size", 72)
+	title.position = Vector2(174, 164)
+	title.size.x = 720
+	var gold := ShaderMaterial.new()
+	gold.shader = preload("res://src/world/title_gold.gdshader")
+	title.material = gold
+	var subtitle := PauseTheme.label(_header, "OF MAGIC AND VIGOR", "Caption", true)
+	var small_caps := FontVariation.new()
+	small_caps.base_font = _header.get_theme_font("font", "Heading")
+	small_caps.spacing_glyph = 6
+	subtitle.add_theme_font_override("font", small_caps)
+	subtitle.add_theme_font_size_override("font_size", 21)
+	subtitle.position = Vector2(180, 264)
+	subtitle.size.x = 720
+	_header.draw.connect(_draw_flourishes.bind(subtitle))
+
+
+func _draw_flourishes(subtitle: Label) -> void:
+	var half_width := subtitle.get_minimum_size().x * 0.5 + 18.0
+	var center := Vector2(_header.size.x * 0.5, subtitle.position.y + subtitle.size.y * 0.5)
+	for side in [-1, 1]:
+		var tip := center + Vector2(side * half_width, 0)
+		var end := center + Vector2(side * 300, 0)
+		_header.draw_line(tip, end, PauseTheme.BRASS, 1.0, true)
+		PauseTheme.diamond(_header, tip, 4)
+		PauseTheme.diamond(_header, end, 2)
 
 
 ## Rechecks the save slots: Continue and Load Game need a save that loads.

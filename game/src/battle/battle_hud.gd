@@ -123,6 +123,8 @@ func _ready() -> void:
 	help_box.add_child(_help)
 
 	_dialog_panel = _panel(root, Control.PRESET_CENTER_BOTTOM, Vector2(0, -24))
+	_dialog_panel.theme = MenuStyle.label_shadow()
+	GameFonts.add_dialog_to(_dialog_panel.theme)
 	var bubble := MenuStyle.Leather.new(MenuStyle.CARD, 16, 14)  # the chat bubble: lighter hide
 	bubble.content_margin_left = 20
 	bubble.content_margin_right = 24
@@ -143,13 +145,11 @@ func _ready() -> void:
 	var dialog_col := VBoxContainer.new()
 	dialog_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	dialog_row.add_child(dialog_col)
-	_dialog_name.add_theme_font_override("font", GameFonts.name_font())
-	_dialog_name.add_theme_font_size_override("font_size", 24)
-	_dialog_text.add_theme_font_override("font", GameFonts.name_font())
+	_dialog_name.theme_type_variation = "Dialog"
+	_dialog_text.theme_type_variation = "Dialog"
 	dialog_col.add_child(_dialog_name)
 	_dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dialog_text.custom_minimum_size = Vector2(760, 54)
-	_dialog_text.add_theme_font_size_override("font_size", 20)
 	dialog_col.add_child(_dialog_text)
 	_dialog_hint.modulate = Color(1, 1, 1, 0.55)
 	_dialog_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -192,10 +192,6 @@ func _make_theme() -> Theme:
 	t.set_font("normal_font", "RichTextLabel", GameFonts.stat())
 	t.set_font("bold_font", "RichTextLabel", GameFonts.name_font())
 	t.set_stylebox("panel", "PanelContainer", MenuStyle.Leather.new(MenuStyle.LEATHER, 12, 8))
-	MenuStyle.shade_text(t)
-	t.set_color("font_shadow_color", "RichTextLabel", Color(0.08, 0.04, 0.02, 0.85))
-	t.set_constant("shadow_offset_x", "RichTextLabel", 1)
-	t.set_constant("shadow_offset_y", "RichTextLabel", 2)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0, 0, 0, 0.2)
 	normal.set_corner_radius_all(4)

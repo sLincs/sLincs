@@ -985,7 +985,6 @@ class UnitTile:
 		add_child(info)
 		info.add_theme_constant_override("separation", 4)
 		caption.add_theme_font_size_override("font_size", 23)
-		caption.add_theme_color_override("font_shadow_color", Color.BLACK)
 		mouse_entered.connect(grab_focus)
 
 	func fit(height: float) -> void:
