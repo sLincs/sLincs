@@ -1,7 +1,7 @@
 @tool
 class_name CharacterArt
 extends RefCounted
-## Reads art/squires/party.json for 2D walks, menu portraits, the Squires preview
+## Reads art/squires/party.json for 2D walks, map portraits, the Squires preview
 ## and battle model scale and gear accents. No game rule reads this.
 ##
 ## Each manifest character names its gameplay unit (`unit_id`) and lists `outfits` (keys of the
@@ -80,7 +80,7 @@ func outfit_title(unit_id: String, outfit: int) -> String:
 	return str(keys[outfit]).trim_prefix(unit_id + "-").replace("-", " ").capitalize()
 
 
-## Worn art shared by menus and battle. Keep one result per character so repeated redraws
+## World-map art and outfit titles. Keep one result per character so repeated redraws
 ## reuse the walk and browsing many different combinations doesn't retain every texture.
 class Look:
 	extends RefCounted
@@ -92,8 +92,7 @@ class Look:
 	var frames: SpriteFrames
 
 
-## Without `with_walk`, the look only serves `dressed_face`: no walk sheet loads, so a battle
-## line or pause portrait never waits on a texture the 3D battle doesn't draw.
+## Pass false for outfit titles and atlas portraits to skip loading the walk sheet.
 func dressed(db: GameData, unit_id: String, job: String, worn: PackedStringArray, with_walk := true) -> Look:
 	var look := Look.new()
 	look.unit_id = unit_id

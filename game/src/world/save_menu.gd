@@ -18,6 +18,7 @@ var _list := VBoxContainer.new()
 var _back: Button
 var _ask: VBoxContainer  # an open confirmation, which replaces the list
 var _ask_slot := 1
+var _meshes := {}
 var _slots: Array[Dictionary] = []
 
 
@@ -113,8 +114,7 @@ func _summary(info: Dictionary) -> Control:
 		leader = w.party.members[0]
 	if leader != null:
 		people = "%s  Lv %d   ·   %s" % [Party.display_name(db, leader), leader.level, people]
-		var look := art.dressed(db, leader.unit_id, leader.job, leader.equipment(), false)
-		face.show_face(art.dressed_face(look, "neutral", "portraits"), Party.display_name(db, leader))
+		face.show_model(FigureBooth.Model.outfit(db, art, w.party.battle_unit(db, leader), _meshes))
 	PauseTheme.label(text, "%s   ·   %s GP" % [people, MenuStyle.thousands(w.party.gp)], "Hint")
 	var right := VBoxContainer.new()
 	right.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -53,7 +53,17 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	clear()
+	if _head == null:
+		clear()
+
+
+## Square, single-frame version used by character cards, pause and save slots.
+func show_still(parts: Dictionary, mood: String) -> void:
+	custom_minimum_size = Vector2.ZERO
+	_view.size = Vector2i(264, 264)
+	set_speaker(parts, mood, "")
+	set_process(false)
+	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func clear() -> void:
@@ -84,8 +94,8 @@ func set_speaker(parts: Dictionary, mood: String, text: String) -> void:
 			crown = maxf(crown, piece.position.y + piece.mesh.get_aabb().end.y)
 		if part == "Head":
 			_head = piece
-	_camera.size = maxf(_head.mesh.get_aabb().size.x * 0.86, crown + 51.0)
-	_camera.position = Vector3(-3, crown - _camera.size * 0.41, 220)
+	_camera.size = maxf(_head.mesh.get_aabb().size.x * 0.86, crown + 32.0)
+	_camera.position = Vector3(0, crown - _camera.size * 0.43, 220)
 	_mood = {"joy": 1.0, "worry": -1.0}.get(mood, 0.0)
 	_enamel.set_shader_parameter("mood", _mood)
 	_time = 0.0

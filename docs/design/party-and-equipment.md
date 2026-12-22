@@ -40,7 +40,7 @@ The header keeps GP, QP and the unit and stash counts visible when switching tab
 
 ## Equipment screen
 
-- Left: face, the sprite for the gear being looked at, the look's name, then HP, MP, Move and Jump.
+- The left panel shows the portrait, a full-length view in the selected gear, the outfit name, HP, MP, Move and Jump.
 - Middle: the ten slots, then ATK, DEF, MAG, RES and SPD. While an item is focused they show before → after and the change (+3 in green, -1 in red).
 - Right: owned items that fit the slot. Wearable items come first, then higher level, rarer, and by name. Items above the wearer's level stay listed, greyed out, with the level in red and "Requires Lv 50." Items the job can't use stay listed too, greyed out and marked Locked, with the reason ("Squires can't wield shields."). A set piece names its set, its job and the pieces worn ("7/8 worn → 8/8"). Remove (when the slot holds something) puts the item back in the stash. Below the list: rarity, type (hands and weapon type for held items), level, description, bonuses and any reason it can't be worn.
 - Q/E (LB/RB) moves to the previous or next member whose gear can change, skipping guests.
@@ -49,7 +49,7 @@ Rarity uses the art manifest's `rarity_accents`: Uncommon green, Rare blue, Epic
 
 ## Gear art
 
-Battle models in `game/src/battle/models/` read the current job and equipment directly. Battle dialogue borrows the head and shoulders from the same 3D outfit. The preview and the party screen draw through `CharacterArt.dressed`. The starting loadouts keep their baked outfits, and Lincs without his sword keeps his unarmed sheet. Any other combination starts from the job's uniform (no armor) and adds a generic Squire piece for each worn item, whatever its tier or rarity: helm, armor, gauntlets, greaves, boots, amulet, ring, belt, dagger, long sword or great sword. Greaves (Legs) use the boot art until they get their own. The original cap, tunic, gloves, boots and Grandfather's Sword keep their own art. Wearing every Legendary piece of a set for the wearer's job swaps in the set's unique art. Portraits show the same headgear and shoulders. The face stays neutral while browsing. A member without any art gets a plain silhouette and an initial instead of a face.
+[Sculpted models](../../art-source/sculpted/README.md) dress each of the ten slots separately. Units, Equip and the job wheel use photos of these models. Trying an item updates the figure and neutral portrait together. Cancel restores the worn outfit. Dialogue animates the current head and shoulders. Pause and save slots use stills. Lincs can see his equipped helmet in Units and Equip and goes bareheaded in battle, dialogue and on the job wheel. The world map keeps its 2D walk and portrait.
 
 ## Controls
 

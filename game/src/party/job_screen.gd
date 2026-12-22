@@ -240,8 +240,7 @@ func _show_member(focus_job: String = "") -> void:
 	var m := member()
 	_name.text = Party.display_name(db, m)
 	_now.text = "%s · Lv %d · Job Lv %d" % [Jobs.job_name(db, m.job), m.level, m.job_level]
-	var look := art.dressed(db, m.unit_id, m.job, m.equipment())
-	_portrait.show_face(art.dressed_face(look, "neutral", "portraits"), _name.text)
+	_booth.portrait(party.battle_unit(db, m), _portrait)
 	_level.text = "Lv %d" % m.level
 	MenuStyle.clear(_bars)
 	var stats := party.stats(db, m)

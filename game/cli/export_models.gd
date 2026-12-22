@@ -70,11 +70,10 @@ func _prepare(model: Model) -> void:
 	var joints := model.find_children("*", "MeshInstance3D", true, false)
 	for joint: MeshInstance3D in joints:
 		var arrays := joint.mesh.surface_get_arrays(0)
-		if joint.name == &"Head":
-			arrays[Mesh.ARRAY_TEX_UV2] = null  # Eyelid and brow controls belong to the dialogue shader.
+		arrays[Mesh.ARRAY_TEX_UV2] = null  # Eyelid and brow controls belong to the dialogue shader.
 		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 		for i in colors.size():
-			colors[i] = colors[i].srgb_to_linear()
+			colors[i] = Color(colors[i].srgb_to_linear(), 1.0)  # Alpha stores the surface finish in game.
 		arrays[Mesh.ARRAY_COLOR] = colors
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

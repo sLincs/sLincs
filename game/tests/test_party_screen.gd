@@ -2,6 +2,7 @@ extends TestCase
 ## The party and equipment screens: what they list and grey out, keys, and the live preview.
 
 const SAMPLE := PartyScreen.SAMPLE
+const Model := FigureBooth.Model
 
 
 func _mount(stash: bool = true, roster: PackedStringArray = []) -> PartyScreen:
@@ -61,8 +62,8 @@ static func _row(equip: EquipScreen, item_id: String) -> Button:
 	return null
 
 
-static func _frames(figure: MenuStyle.Figure) -> String:
-	return figure.frames.resource_path.get_file() if figure.frames != null else ""
+static func _outfit(screen: PartyScreen, id: String) -> String:
+	return Model.outfit_key(screen.party.battle_unit(screen.db, screen.party.member(id)))
 
 
 func test_roster_shows_dressed_units_and_card_follows_the_pointer() -> void:
@@ -75,12 +76,12 @@ func test_roster_shows_dressed_units_and_card_follows_the_pointer() -> void:
 		tile.grab_focus()
 		var m := screen.party.members[i]
 		var u := screen.party.battle_unit(screen.db, m)
-		var look := screen.art.dressed(screen.db, m.unit_id, m.job, m.equipment())
-		check(tile.figure.frames == look.frames, u.display_name + " wears their gear")
+		var parts := Model.outfit(screen.db, screen.art, u, screen._booth._meshes, true)
+		check(tile.figure.outfit_key == Model.outfit_key(u), u.display_name + " wears their gear")
 		check(screen._pointer.target_control == tile and tile.lit)
 		check_eq(screen._card_name.text, u.display_name)
 		check_eq(screen._card_level.text, "Lv %d" % u.level)
-		check_eq(screen._card_face.texture.get_image().get_data(), screen.art.dressed_face(look, "neutral", "portraits").get_image().get_data())
+		check_eq(screen._card_face.portrait._head.mesh, parts.Head.mesh)
 		check_eq("SPECIAL" in _texts(screen._card), u.special)
 		check_eq("GUEST" in _texts(screen._card), u.ai_controlled)
 		for vital in [u.max_hp, u.max_mp]:
@@ -120,7 +121,7 @@ func test_detail_lists_stats_gear_and_only_learned_abilities() -> void:
 	check_eq(_label(screen._gear, "Dawnsworn Blade").get_theme_color("font_color"), MenuStyle.rarity_color(screen.art, "epic"), "gear in its rarity color")
 	check_eq(_label(screen._gear, "Dawnsworn Helm").get_theme_color("font_color"), MenuStyle.rarity_color(screen.art, "rare"))
 	check("AI-controlled" in screen._job.text)
-	check_eq(_frames(screen._figure), "05-odran.tres")
+	check_eq(screen._figure.outfit_key, _outfit(screen, "odran"))
 	screen._select(2)
 	var pip := _texts(screen._abilities)
 	check("Strike" in pip and "None learned yet" in pip and not "Item" in pip, "Squires start with Strike: " + pip)
@@ -283,7 +284,7 @@ func test_unequipping_updates_units_and_preserves_inventory_selection_by_id() ->
 	_press("ui_accept")
 	_press("ui_cancel")
 	_press("ui_cancel")
-	check_eq(_frames(screen._tiles[0].figure), "01-lincs-level-1-unarmed.tres")
+	check_eq(screen._tiles[0].figure.outfit_key, _outfit(screen, "lincs"))
 	check("12 gear" in screen._counts.text)
 	_key(KEY_TAB)
 	check_eq([inventory.filter, inventory._item], ["weapons", "iron_blade"])
@@ -386,8 +387,10 @@ func test_trying_an_item_shows_the_diff_then_wearing_commits() -> void:
 	check_eq(equip._stat_cells["atk"][3].text, "", "unchanged")
 	check_eq(equip._stats_title.text, "STATS WITH CHAIN COAT")
 	check_eq(imani.gear.armor, "cloth_tunic", "trying changes nothing")
-	var look := screen.art.dressed(screen.db, imani.unit_id, imani.job, equip.worn_preview())
-	check_eq(equip._portrait.texture.get_image().get_data(), screen.art.dressed_face(look, "neutral", "portraits").get_image().get_data(), "no stat-based reaction")
+	var preview := screen.party.battle_unit(screen.db, imani, equip.worn_preview())
+	var parts := Model.outfit(screen.db, screen.art, preview, equip._booth._meshes, true)
+	check_eq(equip._portrait.portrait._bust.get_node("Torso").mesh, parts.Torso.mesh, "trying on the coat also dresses the portrait")
+	check_eq(equip._portrait.portrait._mood, 0.0, "no stat-based reaction")
 	_press("ui_accept")
 	check_eq(imani.gear.armor, "chain_coat")
 	check_eq(screen.party.owned("cloth_tunic"), 1, "the tunic went back to the stash")
@@ -400,42 +403,43 @@ func test_trying_an_item_shows_the_diff_then_wearing_commits() -> void:
 	screen.free()
 
 
-func test_preview_draws_the_gear_being_tried_through_character_art() -> void:
+func test_preview_photographs_the_gear_being_tried() -> void:
 	var screen := _mount()
 	var equip := screen.open_equip(0)  # Lincs
-	check_eq(_frames(equip._figure), "01-lincs-level-1.tres")
+	check_eq(equip._figure.outfit_key, _outfit(screen, "lincs"))
 	check_eq(equip._look.text, "Level 1")
 	_press("ui_accept")
 	_row(equip, "").grab_focus()
-	check_eq(_frames(equip._figure), "01-lincs-level-1-unarmed.tres", "Remove previews the unarmed look before committing")
+	check("grandfathers_sword" not in equip._figure.outfit_key, "Remove previews the unarmed look before committing")
+	check_eq(equip._booth._queue.size(), 1, "an older photo cannot replace a new preview")
 	check_eq(equip._look.text, "Level 1 Unarmed")
 	check_eq(equip._stats_title.text, "STATS WITHOUT GRANDFATHER'S SWORD")
 	_press("ui_cancel")
-	check_eq(_frames(equip._figure), "01-lincs-level-1.tres", "backing out restores the worn look")
+	check_eq(equip._figure.outfit_key, _outfit(screen, "lincs"), "backing out restores the worn look")
 	_press("ui_accept")
 	_row(equip, "iron_blade").grab_focus()
 	check_eq(equip._look.text, "Squire gear")
-	var preview := equip._figure.frames
-	check(preview != null and preview != screen.art.walk("lincs", 2), "the generic sword is visible")
+	var preview := equip._figure.outfit_key
+	check("iron_blade" in preview and "grandfathers_sword" not in preview, "the generic sword is visible")
 	_press("ui_accept")
 	check_eq(screen.party.member("lincs").gear.weapon, "iron_blade")
 	check_eq(screen.party.owned("grandfathers_sword"), 1)
 	_press("ui_cancel")
-	check(screen._figure.frames == preview, "the party screen draws the same look")
+	check(screen._figure.outfit_key == preview, "the party screen draws the same look")
 	screen.free()
 
 
-func test_members_without_art_fall_back_cleanly() -> void:
+func test_members_without_a_sprite_sheet_use_their_model() -> void:
 	var screen := _mount(true, PackedStringArray(["rhen", "pip"]))
-	check(screen._card_face.texture == null and screen._card_face.initial == "R")
+	check(screen._card_face.portrait._head != null)
 	screen.open_unit(0)
-	check(screen._figure.frames == null and screen._portrait.texture == null, "no art: a silhouette and an initial")
-	check_eq(screen._look.text, "No character art yet")
-	check_eq(screen._portrait.initial, "R")
+	check_eq(screen._figure.outfit_key, _outfit(screen, "rhen"))
+	check_eq(screen._look.text, "Knight gear")
+	check_eq(screen._portrait.portrait._head.mesh, screen._card_face.portrait._head.mesh)
 	var equip := screen.open_equip(0)
 	_press("ui_accept")
 	check(_focus() == _row(equip, "iron_blade"))
-	check(equip._figure.frames == null)
+	check_eq(equip._figure.outfit_key, _outfit(screen, "rhen"))
 	_press("ui_accept")
 	check_eq(screen.party.member("rhen").gear.weapon, "iron_blade")
 	screen.free()
@@ -485,7 +489,7 @@ func test_default_screen_uses_opening_party_and_its_stash() -> void:
 	check("Charm-Reversal" in _texts(inventory._list) and "×99" in _texts(inventory._list))
 	screen.show_tab("units")
 	var equip := screen.open_equip(0)
-	check_eq(_frames(equip._figure), "01-lincs-level-1.tres")
+	check_eq(equip._figure.outfit_key, _outfit(screen, "lincs"))
 	check_eq(_rows(equip).size(), 12, "11 spare weapons plus Remove")
 	_row(equip, "glory_long_sword").grab_focus()
 	check("Lincs' Un-obtainable Glory" in _texts(equip._info) and "0/8 worn" in _texts(equip._info))

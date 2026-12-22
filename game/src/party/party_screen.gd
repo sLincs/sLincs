@@ -76,6 +76,7 @@ var _card_stats := HBoxContainer.new()
 # Units: one unit's page.
 var _unit_page := PanelContainer.new()
 var _switcher := MenuStyle.label("", "Small")
+var _booth := FigureBooth.new()
 var _figure := MenuStyle.Figure.new()
 var _look := MenuStyle.label("", "Small")
 var _portrait := MenuStyle.Face.new(132)
@@ -113,6 +114,7 @@ func _ready() -> void:
 		closed.connect(get_tree().quit)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	theme = MenuStyle.make_theme()
+	add_child(_booth.setup(db, art, true))
 	_build()
 	_refresh()
 	show_tab("units")
@@ -613,7 +615,7 @@ func _refresh_counts() -> void:
 func _tile(m: Party.Member) -> UnitTile:
 	var u := party.battle_unit(db, m)
 	var b := UnitTile.new()
-	b.figure.show_frames(art.dressed(db, m.unit_id, m.job, m.equipment()).frames, art.scale_of(m.unit_id))
+	_booth.photograph(u, b.figure)
 	var info := b.info
 	var name_row := HBoxContainer.new()
 	name_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -699,8 +701,7 @@ func _select(i: int) -> void:
 
 func _show_card(m: Party.Member) -> void:
 	var u := party.battle_unit(db, m)
-	var look := art.dressed(db, m.unit_id, m.job, m.equipment())
-	_card_face.show_face(art.dressed_face(look, "neutral", "portraits"), u.display_name)
+	_booth.portrait(u, _card_face)
 	_card_name.text = u.display_name
 	_card_level.text = "Lv %d" % u.level
 	MenuStyle.clear(_card_badges)
@@ -745,12 +746,10 @@ func close_unit() -> void:
 
 func _show(m: Party.Member) -> void:
 	var u := party.battle_unit(db, m)
-	var worn := m.equipment()
-	var look := art.dressed(db, m.unit_id, m.job, worn)
 	_switcher.text = "Q ◀   %d / %d   ▶ E" % [_index + 1, party.members.size()]
-	_figure.show_frames(look.frames, art.scale_of(m.unit_id))
-	_look.text = look.title
-	_portrait.show_face(art.dressed_face(look, "neutral", "portraits"), Party.display_name(db, m))
+	_booth.photograph(u, _figure)
+	_booth.portrait(u, _portrait)
+	_look.text = _booth.outfit_title(u)
 	_name.text = u.display_name
 	MenuStyle.clear(_badges)
 	for tag in _tags(u):

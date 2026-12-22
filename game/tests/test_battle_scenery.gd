@@ -253,6 +253,10 @@ func test_lincs_keeps_one_uncovered_head_with_every_job_and_equipped_helm() -> v
 	hero.equipment.remove_at(hero.equipment.find("glory_helm"))
 	hero.refresh_stats(db)
 	check_eq(defense - hero.def, db.get_record("items", "glory_helm").def)
+	var incomplete := Model.outfit(db, art, hero, cache)
+	check_eq(incomplete.Head.mesh, glory.Head.mesh)
+	check_eq(incomplete.ArmL.mesh, glory.ArmL.mesh, "the gilded armor stays on")
+	check(incomplete.Mantle.mesh != glory.Mantle.mesh, "the set train needs all eight pieces")
 
 
 func test_identical_outfits_share_meshes_and_pose_independently() -> void:
@@ -294,3 +298,99 @@ func test_only_a_pine_hiding_a_unit_uses_the_dithered_material() -> void:
 	battle._process(0.0)
 	check(tree.material_override == null, "opaque again once the unit is in front")
 	battle.free()
+
+
+func test_sculpted_equipment_recipes_reference_real_pieces() -> void:
+	var db := GameData.load_all()
+	var pieces: Dictionary = Model.Outfit.FigureMesh.kits.gear.pieces
+	var recipes: Dictionary = Model.Outfit.EQUIPMENT.data
+	for id: String in recipes:
+		var item := db.get_record("items", id)
+		check(item.get("slot") in Party.GEAR_SLOTS, id)
+		for key: String in recipes[id]:
+			var value: String = recipes[id][key]
+			if key in ["metal", "trim", "jewel"]:
+				check(value.is_valid_html_color(), id + " dye " + value)
+			else:
+				check(pieces.has(value), id + " piece " + value)
+	for kind: String in GameData.WEAPON_CLASSES + GameData.OFF_HAND_CLASSES:
+		check(pieces.has(kind), "default shape for " + kind)
+	for job: String in db.table("jobs"):
+		check(job in Model.Outfit.FigureMesh.kits or job in Model.Outfit.VARIANTS or job == "beast", job)
+
+
+func test_each_equipment_slot_changes_its_own_geometry() -> void:
+	var db := GameData.load_all()
+	var art := CharacterArt.load_manifest()
+	var cache := {}
+	var u := BattleUnit.from_data(db, "imani")
+	u.equipment.clear()
+	var base := Model.outfit(db, art, u, cache)
+	var changes := {
+		"iron_blade": "Weapon", "bronze_square_shield": "Shield", "bronze_helm": "Head",
+		"iron_armor": "Torso", "iron_gauntlets": "HandL", "iron_greaves": "ThighR",
+		"swift_boots": "ShinR", "ember_amulet": "Insignia", "gold_jade_ring": "HandR",
+		"courier_belt": "Waist",
+	}
+	check_eq(changes.size(), Party.GEAR_SLOTS.size())
+	for item: String in changes:
+		u.equipment = PackedStringArray([item])
+		var worn := Model.outfit(db, art, u, cache)
+		var joint: String = changes[item]
+		check(worn.has(joint) and (not base.has(joint) or worn[joint].mesh != base[joint].mesh), item)
+		if joint != "Head":
+			check_eq(worn.Head.mesh, base.Head.mesh, item + " preserves hair")
+		if joint != "Torso":
+			check_eq(worn.Torso.mesh, base.Torso.mesh, item + " preserves clothing")
+	# Each of these pairs shares a joint. Neither piece replaces the other.
+	for pair: Array in [["iron_greaves", "swift_boots", "ShinR"], ["iron_gauntlets", "gold_jade_ring", "HandR"]]:
+		u.equipment = PackedStringArray([pair[0]])
+		var one := Model.outfit(db, art, u, cache)
+		u.equipment.append(pair[1])
+		var both := Model.outfit(db, art, u, cache)
+		check(both[pair[2]].mesh.surface_get_array_len(0) > one[pair[2]].mesh.surface_get_array_len(0), pair[1])
+
+
+func test_sculpted_pieces_stay_immutable_between_previews_and_battles() -> void:
+	var db := GameData.load_all()
+	var art := CharacterArt.load_manifest()
+	var hero := BattleUnit.from_data(db, "lincs")
+	hero.equipment = PackedStringArray(db.get_record("equipment_sets", "lincs_glory").pieces)
+	var cache := {}
+	var before := Model.outfit(db, art, hero, cache, true)
+	var field := Model.outfit(db, art, hero, cache)
+	check(before.Head.mesh != field.Head.mesh, "the wardrobe can show Lincs's equipped helmet")
+	check_eq(before.Torso.mesh, field.Torso.mesh)
+	var other := BattleUnit.from_data(db, "imani")
+	other.equipment = hero.equipment.duplicate()
+	other.job = "knight"
+	Model.outfit(db, art, other, cache)
+	var after := Model.outfit(db, art, hero, {}, true)
+	for joint: String in ["Head", "ArmR", "ArmL", "Torso", "HandR", "ShinL"]:
+		var a: Array = before[joint].mesh.surface_get_arrays(0)
+		var b: Array = after[joint].mesh.surface_get_arrays(0)
+		check_eq(a[Mesh.ARRAY_INDEX] == b[Mesh.ARRAY_INDEX], true, joint + " triangle offsets")
+		check_eq(a[Mesh.ARRAY_COLOR] == b[Mesh.ARRAY_COLOR], true, joint + " dyes")
+
+
+func test_sculpted_weapons_follow_the_hand_slots() -> void:
+	var db := GameData.load_all()
+	var art := CharacterArt.load_manifest()
+	var cache := {}
+	var u := BattleUnit.from_data(db, "hedge_mage")
+	var mage := Model.outfit(db, art, u, cache)
+	check_eq(mage.Weapon.parent, "HandR")
+	check_eq(mage.Shield.parent, "HandL")
+	u = BattleUnit.from_data(db, "enemy_chemist")
+	var pistol := Model.outfit(db, art, u, cache)
+	u.equipment = PackedStringArray(["longbarrel_rifle"])
+	var rifle := Model.outfit(db, art, u, cache)
+	check(not pistol.has("Shield") and not rifle.has("Shield"))
+	check(rifle.Weapon.mesh.get_aabb().size.y > pistol.Weapon.mesh.get_aabb().size.y)
+	u = BattleUnit.from_data(db, "pip")
+	u.job = "ninja"
+	u.equipment = PackedStringArray(["iron_dagger", "steel_dagger"])
+	var dual := Model.outfit(db, art, u, cache)
+	check_eq(dual.Weapon.parent, "HandR")
+	check_eq(dual.Shield.parent, "HandL")
+	check(dual.Shield.mesh != dual.Weapon.mesh)

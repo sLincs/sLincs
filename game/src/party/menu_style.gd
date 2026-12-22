@@ -323,16 +323,26 @@ class Pips:
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -5.5), c + Vector2(4.5, 0), c + Vector2(0, 5.5), c + Vector2(-4.5, 0)]), color)
 
 
-## A face from the portrait atlas on a soft tile, or the initial on a disc when there is no art.
+## A still of the speaker rig. World travel keeps its atlas portrait.
 class Face:
 	extends Control
 	var texture: Texture2D
+	const Portrait := preload("res://src/battle/dialog_portrait.gd")
+	var portrait: Portrait
 	var initial := "?"
 
 	func _init(px: int) -> void:
 		custom_minimum_size = Vector2(px, px)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func show_model(parts: Dictionary, mood := "neutral") -> void:
+		if portrait == null:
+			portrait = Portrait.new()
+			add_child(portrait)
+		portrait.show_still(parts, mood)
+		portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		queue_redraw()
 
 	func show_face(tex: Texture2D, display_name: String) -> void:
 		texture = tex
@@ -342,6 +352,8 @@ class Face:
 	func _draw() -> void:
 		var tile := MenuStyle._box(Color(1, 1, 1, 0.06), 8, 0, Color(1, 1, 1, 0.1), 1)
 		draw_style_box(tile, Rect2(Vector2.ZERO, size))
+		if portrait != null:
+			return
 		if texture != null:
 			draw_texture_rect(texture, Rect2(Vector2.ZERO, size), false)
 			return
@@ -352,30 +364,19 @@ class Face:
 		draw_string(font, Vector2(0, baseline), initial, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, MenuStyle.TEXT)
 
 
-## A character standing on a soft shadow: the standing frame of the walk for the worn gear (see
-## CharacterArt), a photo of the 3D battle look (FigureBooth), or a plain silhouette when no art
-## exists for the character yet.
+## Stand a photo of the battle figure over a soft shadow. The world map
+## uses the same cell size and boot anchor for its 2D walk cycle.
 class Figure:
 	extends Control
 	const CELL := Vector2(160, 224)
 	const FEET := Vector2(80, 220)  # boots in each walk cell
 	static var _premultiplied: ShaderMaterial
-	var frames: SpriteFrames
-	var direction := &"SE"  # three-quarter view shows the sword and the shield side
-	var art_scale := 1.0  # Odran draws larger, as in battle
-	var photo: Texture2D  # drawn instead of the walk frames
+	var outfit_key := ""
+	var photo: Texture2D
 	var photo_rect := Rect2()  # where the photo stands, in cell pixels from the boots
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func show_frames(f: SpriteFrames, scale_of: float = 1.0) -> void:
-		frames = f
-		art_scale = scale_of
-		photo = null
-		material = null
-		texture_filter = TEXTURE_FILTER_PARENT_NODE
-		queue_redraw()
 
 	## A FigureBooth photo. The battle model already has the character's size (Odran included),
 	## and its mipmaps keep the small figures at the back of the dais smooth.
@@ -389,31 +390,20 @@ class Figure:
 		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		queue_redraw()
 
-	func texture() -> Texture2D:
-		if frames == null or not frames.has_animation(direction):
-			return null
-		return frames.get_frame_texture(direction, 0)
-
 	func _draw() -> void:
 		var feet := Vector2(size.x * 0.5, size.y - 16)
-		var zoom := minf((size.y - 24) / (CELL.y * 1.12), size.x / CELL.x) * art_scale
+		var zoom := minf((size.y - 24) / CELL.y, size.x / CELL.x)
 		if photo != null:
-			zoom = minf((size.y - 24) / CELL.y, size.x / CELL.x)  # no headroom needed for Odran
+			zoom = minf(zoom, (size.y - 20) / -photo_rect.position.y)
+			zoom = minf(zoom, size.x / photo_rect.size.x)
+			# A sheathed blade can reach much farther on one side.
+			feet.x = clampf(feet.x, -photo_rect.position.x * zoom, size.x - photo_rect.end.x * zoom)
 		draw_set_transform(feet, 0, Vector2(1, 0.3))
 		draw_circle(Vector2.ZERO, 48 * zoom, Color(0, 0, 0, 0.4))
 		draw_set_transform(Vector2.ZERO)
 		if photo != null:
 			draw_texture_rect(photo, Rect2(feet + photo_rect.position * zoom, photo_rect.size * zoom), false)
 			return
-		var tex := texture()
-		if tex != null:
-			draw_texture_rect(tex, Rect2(feet - FEET * zoom, CELL * zoom), false)
-			return
-		var shade := Color(1, 1, 1, 0.13)
-		draw_circle(feet + Vector2(0, -178) * zoom, 22 * zoom, shade)
-		draw_rect(Rect2(feet + Vector2(-34, -150) * zoom, Vector2(68, 92) * zoom), shade)
-		draw_rect(Rect2(feet + Vector2(-26, -58) * zoom, Vector2(20, 58) * zoom), shade)
-		draw_rect(Rect2(feet + Vector2(6, -58) * zoom, Vector2(20, 58) * zoom), shade)
 
 
 ## Pixel leather: a mottled hide of chunky grain inside a hard dark rim with a stepped inner

@@ -2,7 +2,7 @@ class_name EquipScreen
 extends Control
 ## Equipment for one party member: the gear slots, the owned items that fit the chosen slot
 ## (rarity-colored, greyed out with the reason when the member can't wear them yet), a before and
-## after stat comparison, and a live preview that CharacterArt draws for the gear being tried.
+## after stat comparison, and a live preview in the gear being tried.
 ## PartyScreen opens it. It reads the Party and sends equip and unequip intents.
 ##
 ## Up and down choose. Enter, A or the right arrow opens a slot's items. Enter or A on an item wears
@@ -27,6 +27,7 @@ var _scroll := ScrollContainer.new()
 var _list_title := MenuStyle.label("", "Heading")
 var _candidate := {}  # {"slot", "item", "reason"} while an item row has focus; item "" takes it off
 var _portrait := MenuStyle.Face.new(112)
+var _booth := FigureBooth.new()
 var _figure := MenuStyle.Figure.new()
 var _name := MenuStyle.label("", "Name")
 var _job := MenuStyle.label("", "Small")
@@ -52,6 +53,7 @@ func setup(data: GameData, character_art: CharacterArt, p: Party, member_index: 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	theme = MenuStyle.make_theme()
+	add_child(_booth.setup(db, art, true))
 	_build()
 	_show_member()
 	_slot_buttons[0].grab_focus()
@@ -100,10 +102,10 @@ func _build() -> void:
 		who.add_child(l)
 
 	var gear := MenuStyle.panel(body, 500)
-	gear.add_theme_constant_override("separation", 7)
+	gear.add_theme_constant_override("separation", 4)
 	gear.add_child(MenuStyle.heading("Gear"))
 	for slot in Party.GEAR_SLOTS:
-		var b := MenuStyle.row_button(HBoxContainer.new(), 44)
+		var b := MenuStyle.row_button(HBoxContainer.new(), 37)
 		b.focus_entered.connect(_show_slot.bind(slot))
 		b.pressed.connect(_enter_items)
 		b.gui_input.connect(_on_slot_input.bind(b))
@@ -120,6 +122,7 @@ func _build() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 1)
 	gear.add_child(grid)
 	for stat in BattleUnit.STATS:
 		var cells := []
@@ -271,11 +274,10 @@ func _try(item_id: String, reason: String) -> void:
 func _refresh_try() -> void:
 	var m := member()
 	var cmp := {} if _candidate.is_empty() or _candidate.reason != "" else party.compare(db, m, _candidate.slot, _candidate.item)
-	var worn := worn_preview()
-	var look := art.dressed(db, m.unit_id, m.job, worn)
-	_figure.show_frames(look.frames, art.scale_of(m.unit_id))
-	_look.text = look.title
-	_portrait.show_face(art.dressed_face(look, "neutral", "portraits"), Party.display_name(db, m))
+	var unit := party.battle_unit(db, m, worn_preview())
+	_booth.photograph(unit, _figure)
+	_booth.portrait(unit, _portrait)
+	_look.text = _booth.outfit_title(unit)
 	_refresh_stats(cmp)
 	if _candidate.is_empty():
 		_show_info(m.gear.get(_slot, ""), "", "Empty slot.")

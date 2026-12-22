@@ -10,8 +10,8 @@ extends SubViewport
 const Model := preload("res://src/battle/models/battle_model.gd")
 const SCALE := 2  # photo pixels per cell pixel, sharp up to 4K
 const PPU := 124.0  # cell pixels (MenuStyle.Figure.CELL) per model unit, close to the 2D walk height
-const FRAME := Vector2(224, 272)  # the film in cell pixels: room for Odran's plume, or a staff and shield
-const FEET := Vector2(112, 256)  # where the boots stand on the film
+const FRAME := Vector2(272, 320)  # the film in cell pixels: room for Odran's plume, or a staff and shield
+const FEET := Vector2(136, 288)  # where the boots stand on the film
 const BORDER := 2  # clear cell pixels kept round each photo, so the edges filter cleanly
 const PITCH := -16.5  # camera tilt, as on the class uniform sheet
 const YAW := 18.0  # a three-quarter turn that shows both the weapon and the shield
@@ -26,7 +26,8 @@ var _queue: Array[Array] = []  # [outfit key, unit, figure] waiting for film
 var _shooting := ""  # the outfit key on film this frame
 
 
-func setup(data: GameData, character_art: CharacterArt) -> FigureBooth:
+func setup(data: GameData, character_art: CharacterArt, preview_gear := false) -> FigureBooth:
+	_model.preview_gear = preview_gear
 	db = data
 	art = character_art
 	return self
@@ -69,9 +70,25 @@ func _ready() -> void:
 	RenderingServer.frame_post_draw.connect(_develop)
 
 
+## Same mesh cache for the static bust and full-length view.
+func portrait(unit: BattleUnit, face: MenuStyle.Face) -> void:
+	face.show_model(Model.outfit(db, art, unit, _meshes, _model.preview_gear))
+
+
+func outfit_title(unit: BattleUnit) -> String:
+	if art.has_art(unit.data_id) and db.get_record("units", unit.data_id).job == unit.job:
+		return art.dressed(db, unit.data_id, unit.job, unit.equipment, false).title
+	return Jobs.job_name(db, unit.job) + " gear"
+
+
 ## Stands unit's look on figure, at once if the booth already has it.
 func photograph(unit: BattleUnit, figure: MenuStyle.Figure) -> void:
 	var key := Model.outfit_key(unit)
+	# An Equip cursor can cross several rows before the next photograph.
+	for request: Array in _queue.duplicate():
+		if not is_instance_valid(request[2]) or request[2] == figure:
+			_queue.erase(request)
+	figure.outfit_key = key
 	if _photos.has(key):
 		figure.show_photo(_photos[key][0], _photos[key][1])
 		return
@@ -130,7 +147,9 @@ func _print(key: String, film: Image) -> void:
 	var crop := film.get_region(used)
 	crop.generate_mipmaps()
 	var rect := Rect2(Vector2(used.position) / SCALE - FEET, Vector2(used.size) / SCALE)
+	if _photos.size() >= 64:
+		_photos.erase(_photos.keys()[0])
 	_photos[key] = [ImageTexture.create_from_image(crop), rect]
 	for request: Array in waiting:
-		if is_instance_valid(request[2]):
+		if is_instance_valid(request[2]) and request[2].outfit_key == key:
 			(request[2] as MenuStyle.Figure).show_photo(_photos[key][0], rect)
