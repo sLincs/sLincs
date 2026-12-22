@@ -9,11 +9,13 @@ var _key := "mesh:"
 var _layers := []
 
 
-func add(piece: Dictionary, palette: PackedColorArray, offset := Vector3.ZERO, mirror := false) -> void:
-	_key += "%s%s%s" % [piece.key, offset, mirror]
+## Place a piece with `place`, a joint-space transform. Frames may scale a piece to fit the
+## body, and a negative determinant mirrors it (gear is modelled on the left side).
+func add(piece: Dictionary, palette: PackedColorArray, place := Transform3D.IDENTITY) -> void:
+	_key += "%s%s" % [piece.key, place]
 	for channel: int in piece.channels:
 		_key += palette[channel].to_html(false)
-	_layers.append([piece, palette, offset, mirror])
+	_layers.append([piece, palette, place])
 
 
 func finish(cache: Dictionary, is_head: bool) -> ArrayMesh:
@@ -27,19 +29,24 @@ func finish(cache: Dictionary, is_head: bool) -> ArrayMesh:
 	for layer: Array in _layers:
 		var piece: Dictionary = layer[0]
 		var palette: PackedColorArray = layer[1]
-		var offset: Vector3 = layer[2]
-		var mirror: bool = layer[3]
+		var place: Transform3D = layer[2]
 		var points: PackedVector3Array = piece.xyz
 		var directions: PackedVector3Array = piece.normals
 		var paint: PackedColorArray = piece.colors.duplicate()
 		var dyes: PackedByteArray = piece.dyes
-		var triangles: PackedInt32Array = piece.indices.duplicate()
-		if mirror:
-			triangles.reverse()
-			directions = Transform3D(Basis.FLIP_X, Vector3.ZERO) * directions
-		if mirror or offset != Vector3.ZERO:
-			points = Transform3D(Basis.FLIP_X if mirror else Basis.IDENTITY, offset) * points
+		var triangles: PackedInt32Array = piece.indices
+		if place != Transform3D.IDENTITY:
+			points = place * points
+			if place.basis != Basis.IDENTITY:
+				var turn := Transform3D(place.basis.inverse().transposed(), Vector3.ZERO)
+				directions = turn * directions
+				for i in directions.size():
+					directions[i] = directions[i].normalized()
+				if place.basis.determinant() < 0:
+					triangles = triangles.duplicate()
+					triangles.reverse()
 		if not xyz.is_empty():
+			triangles = triangles.duplicate()
 			var first := xyz.size()
 			for i in triangles.size():
 				triangles[i] += first

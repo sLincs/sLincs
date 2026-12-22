@@ -75,7 +75,12 @@ class Model:
         self.pivots = {}
         self.parents = {}
         self.sockets = {}
+        self.frames = {}
         self.feature = 0
+        # The eyes' horizontal span in head space: lids, irises and brows store their position
+        # across it (0 inner corner, 1 outer corner) for the dialogue expressions.
+        self.eye_span = (1.3, 8.3)
+        self.eye_spans = {}
 
     def joint(self, name, pivot, parent="Torso"):
         self.part = name
@@ -84,6 +89,10 @@ class Model:
 
     def socket(self, name, p):
         self.sockets[name] = self.r @ p + self.t
+
+    def frame(self, name, origin, basis=I):
+        """A placement for fitted gear: origin plus axes (columns may carry scale or a mirror)."""
+        self.frames[name] = (self.r @ origin + self.t, self.r @ np.array(basis, float))
 
     @contextmanager
     def at(self, p=O, r=I, scale=1, part=None):
@@ -203,6 +212,39 @@ class Model:
                 self.ball(O, (w * 1.36, h * 1.3, w * 0.51), frame, n=4, sm=0)
             self.ball(Z * w * 0.32, (w, h, w * 0.65), col, n=5, sm=0)
 
+    def tube(self, a, b, prof, col, d=1, n=0, axis=X, sm=None, sharp=1, ph=0):
+        """A tube on the straight line a -> b. prof holds (t, radius) with t = 0 at a and 1 at b;
+        t may run past either end. Every layer of a limb uses the same a and b, so sleeves,
+        boots and plates stay concentric and only the radii decide what covers what."""
+        a = np.array(a, float)
+        b = np.array(b, float)
+        pts = [a + (b - a) * t for t, _ in prof]
+        self.path(pts, [r for _, r in prof], col, d, n or 14, axis, sm, sharp, ph)
+
+    def shell(self, rows, col, n=28, sm=None, sharp=0.9, bust=None, flip=False):
+        """A horizontal-ring loft for torsos and skirts. Each row is (y, half width, front depth,
+        back depth[, z offset[, x offset]]). bust = (y, spread, height, x, width) raises two
+        soft forms on the front of the rings near that height."""
+        a = np.arange(n) * 2 * pi / n
+        x, z = np.sin(a), np.cos(a)
+        sx = np.sign(x) * np.abs(x) ** sharp
+        sz = np.sign(z) * np.abs(z) ** sharp
+        pts = []
+        for row in rows:
+            y, w, df, db = row[:4]
+            zc = row[4] if len(row) > 4 else 0
+            xc = row[5] if len(row) > 5 else 0
+            px = xc + sx * w
+            pz = zc + np.where(sz > 0, sz * df, sz * db)
+            if bust:
+                by, spread, height, bx, bw = bust
+                k = height * np.exp(-(((y - by) / spread) ** 2))
+                lift = k * (np.exp(-(((px - bx) / bw) ** 2)) + np.exp(-(((px + bx) / bw) ** 2)))
+                pz = pz + lift * np.clip(sz, 0, 1) ** 1.5
+            pts.append(np.stack([px, np.full(n, float(y)), pz], 1))
+        pts = np.array(pts)
+        self.rings(pts, col, sm, flip=(rows[0][0] > rows[-1][0]) != flip)
+
     def mesh(self):
         out = {}
         for name, parts in self.geom.items():
@@ -239,8 +281,10 @@ class Model:
             ns = ns.reshape(-1, 3)
             cs = cs.repeat(3, 0)
             control = np.array(tags)[ok].repeat(3)
+            inner, outer = self.eye_spans.get(name, self.eye_span)
+            corner = np.where(control > 0, np.clip((np.abs(vs[:, 0]) - inner) / (outer - inner), 0, 1), 0)
             # Godot uses clockwise triangle winding. Preserve hard edges and UV seams.
-            rows = np.column_stack([vs, ns, cs, control]).astype("<f4")
+            rows = np.column_stack([vs, ns, cs, control, corner]).astype("<f4")
             packed, idx = np.unique(rows, axis=0, return_inverse=True)
             out[name] = packed, idx.reshape(-1, 3)[:, ::-1].astype("<i4")
         return out

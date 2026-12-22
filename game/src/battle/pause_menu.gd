@@ -92,7 +92,7 @@ func _build_summary(state: BattleState, art: CharacterArt, turn: int) -> void:
 		var portrait := MenuStyle.Face.new(90)
 		member.add_child(portrait)
 		var parts := FigureBooth.Model.outfit(state.db, art, unit, meshes)
-		portrait.show_model(parts, "worry" if unit.is_down() else "neutral")
+		portrait.show_model(parts, "weak" if unit.is_down() else "neutral")
 		PauseTheme.label(member, unit.display_name, "", true)
 		var bar := ProgressBar.new()
 		bar.max_value = unit.max_hp

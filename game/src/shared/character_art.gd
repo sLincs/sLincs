@@ -12,6 +12,9 @@ extends RefCounted
 const ROOT := "res://art/squires/"
 const MANIFEST := ROOT + "party.json"
 const SHOULDER_ROW := 129  # First armor pixel in a 160px face layer (layers.py, face_layers).
+const FACE_MOODS: PackedStringArray = ["neutral", "joy", "worry"]  # the moods the 2D faces draw
+const JOYFUL: PackedStringArray = ["confident", "proud", "smug", "laugh", "excited", "cheer", "relieved", "warm", "wink", "taunt", "cackle", "evil_laugh", "nod"]
+const TROUBLED: PackedStringArray = ["sad", "cry", "pleading", "embarrassed", "ashamed", "nervous", "scared", "pain", "exhausted", "weak", "sigh", "surprised", "shocked"]
 
 var characters := {}  # unit_id -> manifest entry
 var outfits := {}  # outfit key -> Array of item ids
@@ -237,6 +240,17 @@ func scale_of(unit_id: String) -> float:
 	return float(characters.get(unit_id, {}).get("scale", 1.0))
 
 
+## The 2D atlases draw three moods. Every other dialogue mood borrows the nearest of them.
+static func face_mood(mood: String) -> String:
+	if mood in FACE_MOODS:
+		return mood
+	if mood in JOYFUL:
+		return "joy"
+	if mood in TROUBLED:
+		return "worry"
+	return "neutral"
+
+
 ## A 2D face for an outfit from "bubbles" (Squires preview) or "portraits", `mood` one of
 ## BattleState.MOODS. Null without art.
 func face(unit_id: String, outfit: int, mood: String = "neutral", atlas: String = "bubbles") -> Texture2D:
@@ -247,7 +261,7 @@ func face(unit_id: String, outfit: int, mood: String = "neutral", atlas: String 
 		outfit = 0  # The editor also previews bubbles directly from the atlas.
 	var info: Dictionary = _atlases[atlas]
 	var rows: Array = info.get("rows", [])
-	var prefix := "%s-%s" % [faces[outfit], mood if mood in BattleState.MOODS else "neutral"]
+	var prefix := "%s-%s" % [faces[outfit], face_mood(mood)]
 	var row := -1
 	for r in rows.size():
 		if str(rows[r]) == prefix or str(rows[r]).begins_with(prefix + "-"):

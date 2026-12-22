@@ -2,7 +2,15 @@
 
 from math import cos, pi, sin
 
+import numpy as np
+from body import ENVELOPE, Body
+
 from mesh import (
+    D,
+    Fy,
+    LEG,
+    BOOT,
+    GLOVE,
     CLOTH,
     EDGE,
     G2,
@@ -33,7 +41,132 @@ from mesh import (
     mix,
     tint,
 )
-from people import braid, helmet
+
+
+def braid(m):
+    b = m.ball
+    w = m.path
+    rod = m.rod
+    hair = HAIR
+    m.part = "Braid"
+    for direction in S:
+        nape = V(
+            (direction * 6, -7, -9),
+            (direction * 7, -9, -15),
+            (direction * 8, -13, -21),
+            (direction * 10, -18, -25),
+            (direction * 12, -23, -28),
+            (direction * 14, -28, -30),
+        )
+        w(nape, [2.3, 2.8, 2.8, 2.7, 2.4, 1.8], hair, n=7)
+        for i, p0 in enumerate(nape[1:]):
+            b(
+                p0 + X * direction * (-1) ** i,
+                (2.76, 3.2, 3.5),
+                tint(hair, 1 + 0.17 * (i % 2)),
+                R(-14, 0, direction * 31 * (-1) ** i),
+                n=7,
+            )
+        rod((direction * 14, -28, -30), (direction * 15, -31, -31), 2.6, G)
+        w(
+            [(direction * 15, -31, -31), (direction * 16, -34, -32), (direction * 17, -42, -33)],
+            [1.8, 3, 0.1],
+            hair,
+        )
+
+
+def helmet(m, crest=True):
+    lo = m.loft
+    pl = m.plate
+    w = m.path
+    rod = m.rod
+    b = m.ball
+    co = METAL
+    if crest:
+        lo(
+            [
+                (-12, 9, 10, -0.5),
+                (-8, 11.5, 12.5),
+                (1, 12.1, 13.4),
+                (5, 12, 13.1),
+                (11, 10.1, 11.2),
+                (15, 4, 5),
+            ],
+            Ir,
+            12,
+            sharp=0.77,
+        )
+    lo([(3, 13.35, 15), (5, 14, 15), (11, 12.7, 13.5), (16, 8, 9), (19, 0.35, 0.5)], co, 12, sharp=0.92)
+    lo([(2.9, 14, 15.8), (4, 14.9, 16.4), (5.7, 14.5, 16.2)], TRIM, 12)
+    if crest:
+        lo([(-12, 9.8, 11, 1), (-9, 12, 13, 1), (-2, 13.2, 15, 2), (-1.1, 13.4, 15.3, 2)], co, 10)
+        for s in S:
+            pl([(0, 3, 16), (s * 11, 4.3, 10), (s * 10, -1, 12), (0, -1.8, 17.4)], Black, 1, 0.1)
+            pl([(s * 0.6, -1.6, 17.8), (s * 10.5, -0.4, 12), (s * 8, -10.7, 10), (0, -14, 13)], co, 2, 0.65)
+            for i in range(3):
+                x = 2.4 + i * 2.6
+                w(
+                    [(s * x, -3, 18 - 0.53 * x), (s * (x - 0.3), -10 + i, 15.55 - 0.52 * x)],
+                    [0.71, 0.4],
+                    Black,
+                    1,
+                    5,
+                )
+            w([(s * 1.4, 0.3, 17), (s * 6, 1.3, 14.9), (s * 10, 2, 12)], [0.26, 0.55, 0.15], Fy, n=5, axis=Y)
+    else:
+        lo([(-12, 10, 6, -6), (-4, 13, 9, -5), (5, 13, 10, -4)], Ir, 12)
+        for s in S:
+            w(
+                [(s * 11, 4, 4), (s * 12, -2, 3), (s * 10, -9, 5), (s * 9, -13, 8)],
+                [4, 4, 3.5, 0.3],
+                co,
+                1.2,
+                6,
+                axis=Z,
+            )
+            w([(s * 11, 3, 9), (s * 11, -6, 8), (s * 9, -12, 8)], [0.72, 1.26, 0.09], TRIM, n=5)
+        m.gem((0, 6, 16.4), 2.1, 3, TEAM)
+    if crest:
+        w(
+            [(0, 16, -8), (0, 19, 0.2), (0, 14, 11), (0, 4, 16.5), (0, -4, 18), (0, -12, 13)],
+            [1.5, 1.9, 1.6, 1.9, 1.3, 0.1],
+            TRIM,
+            0.78,
+            5,
+        )
+    for s in S:
+        with m.at((s * 13, 0, 0), R(0, s * 90, 0)):
+            b(O, (4.5, 4.5, 1.8), TRIM)
+            m.gem((0, 0, 1.4), 2, 3, TEAM)
+            for i in range(3):
+                w(
+                    [(0, 0 - i * 3, 0), (6, 2 - i * 4, 1), (14 - i * 1.5, 5 - i * 5, 2)],
+                    [2, 3, 0.08],
+                    TRIM if i == 0 else co,
+                    0.5,
+                    4,
+                    Y,
+                )
+    if crest:
+        rod((0, 15, -2), (0, 24, -2), 3.8, TRIM)
+        for i in range(9):
+            x = (i - 4) * 0.9
+            h = i * 0.8
+            w(
+                [
+                    (0, 21, -2),
+                    (x, 28 + h, -4),
+                    (x * 1.5, 27 + h, -15),
+                    (x * 1.6, 20 + h, -26),
+                    (x * 1.5, 1 + 1.7 * h, -30 - h),
+                    (x, 3 * h - 16, -26 - 2 * h),
+                ],
+                [2, 3.5, 4.8, 3.6, 2.6, 0.1],
+                tint(TEAM, 0.64 + i * 0.073),
+                0.85,
+                6,
+            )
+        m.gem((0, 7, 16.3), 2.4, 3.7, TEAM)
 
 
 def weapon(m, j, s):
@@ -367,18 +500,10 @@ def accessories(m):
         )
     gem((0, 10, 16.7), 3.6, 6, JEWEL)
     m.part = "Ring"
-    m.tor((-1.8, 1.4, 5), 3, 0.85, METAL, R(90))
-    gem((-1.8, 1.5, 8), 1.7, 1.9, JEWEL, METAL)
-    m.part = "Pendant"
-    for s in S:
-        w([(s * 14, 7, 9), (s * 11, -3, 17), (0, -12, 21)], [1, 1, 1], METAL, n=6, axis=Y)
-    gem((0, -14, 21), 4, 6, JEWEL, METAL)
-    m.part = "Belt"
-    lo([(-3.5, 21, 15.5), (2, 21, 16), (7.5, 20, 15.4)], METAL, sharp=0.75)
-    for i in range(-3, 4):
-        b((i * 5, 2, 16 - 0.45 * i * i), 1.4, TRIM, n=6)
-    box((0, 2, 18), (7, 5, 1.5), TRIM, bev=1)
-    gem((0, 2, 20), 3, 4, JEWEL)
+    # Modelled on the left hand: the right hand's grip frame mirrors it.
+    m.tor((1.8, 1.4, 5), 3, 0.85, METAL, R(90))
+    gem((1.8, 1.5, 8), 1.7, 1.9, JEWEL, METAL)
+    torso_gear(m)
     m.part = "Boot"
     lo([(-6, 8.4, 15, 5), (-2, 8.6, 15, 5), (2, 7.6, 10, 2), (7, 6.5, 8)], METAL, sharp=0.64)
     for y in (2, 6):
@@ -403,25 +528,6 @@ def accessories(m):
     pl([(-8, 1, 7), (0, 9, 9), (8, 1, 7), (6, -13, 7), (0, -28, 9), (-6, -13, 7)], METAL, 4, 5)
     pl([(-8, 2, 10), (0, 10, 11), (8, 2, 10), (0, -5, 14)], TRIM, 2, 3)
     gem((0, 1, 15), 1.8, 3, JEWEL)
-    m.part = "Coat"
-    lo([(96, 19, 14), (101, 19, 14), (124, 25, 17, 2), (134, 24, 16), (138, 14, 12)], METAL, sharp=0.83)
-    for s in S:
-        w([(s * 18, 133, 11), (s * 10, 118, 18), (0, 109, 17)], [2.2, 1.8, 1.3], TRIM, n=6, axis=Y)
-    for i in range(3):
-        rod((-8, 101 + i * 5, 15 + i), (8, 101 + i * 5, 15 + i), 1, TRIM)
-    m.part = "Breastplate"
-    for s in S:
-        pl([(0, 101, 16), (s * 19, 113, 10), (s * 23, 131, 9), (s * 15, 136, 13), (0, 132, 19)], METAL, 3, 6)
-        for i in range(3):
-            w(
-                [(0, 108 + i * 4, 20), (s * 12, 115 + i * 5, 20), (s * 21, 123 + i * 5, 12)],
-                [1, 2, 0.2],
-                TRIM,
-                0.66,
-                5,
-                Y,
-            )
-    gem((0, 123, 24), 4, 7, JEWEL, TRIM)
     m.part = "Shoulder"
     for i in range(2):
         with m.at((3 - i * 1.5, i * 7, 0), R(0, 0, 11)):
@@ -458,7 +564,7 @@ def accessories(m):
             )
     m.part = "Hip"
     for s in S:
-        with m.at((s * 19, -3, 4), R(-9, s * 38, s * 14)):
+        with m.at((s * 19, 87, 4), R(-9, s * 38, s * 14)):
             for i in range(3):
                 with m.at((0, -7 * i, 4 + i * 2)):
                     pl([(-7, 3), (7, 3), (8, -5), (0, -10), (-8, -5)], METAL, 2.5, 3)
@@ -521,6 +627,63 @@ def accessories(m):
     m.part = "tome"
     with m.at(r=R(-20, 0, 0), scale=1.5):
         weapon(m, "hedge_mage", 1)
+
+
+def torso_gear(m):
+    """Coat, Breastplate, Pendant and Belt in bind space, cut for each sex from the reference
+    body ("~F" for women). The kit's Chest and Hips frames widen them to clear its garments."""
+    gem, b, box = m.gem, m.ball, m.box
+    for sex, suffix in (("m", ""), ("f", "~F")):
+        ref = Body(sex)
+        sy = ref.shoulder_y
+        add = ENVELOPE + 0.7
+        bust = ref.bust(add)
+
+        def front(y, x=0.0, extra=0.0):
+            rows = ref.torso(add + extra)
+            ys = [r[0] for r in rows]
+            wd = float(np.interp(y, ys, [r[1] for r in rows]))
+            d = float(np.interp(y, ys, [r[2] for r in rows]))
+            z = d * max(0.0, 1 - (abs(x) / wd) ** 2.2) ** (1 / 2.2)
+            if bust:
+                by, spread, height, bx, bw = bust
+                z += height * np.exp(-(((y - by) / spread) ** 2)) * (np.exp(-(((x - bx) / bw) ** 2)) + np.exp(-(((x + bx) / bw) ** 2)))
+            return z
+
+        m.part = "Coat" + suffix
+        m.shell(ref.torso(add, lo=96), METAL, n=28, sharp=0.9, bust=bust)
+        for k in S:
+            m.path([V(k * 1.6, y, front(y, k * 1.6, 0.4)) for y in np.linspace(sy + 3, 98, 6)], [0.9] * 6, TRIM, 0.6, 5, axis=X)
+        for i in range(3):
+            y = 102 + i * 5
+            m.path([V(x, y, front(y, x, 0.5)) for x in np.linspace(-7, 7, 5)], [0.8] * 5, TRIM, 1, 5, axis=Y)
+        m.part = "Breastplate" + suffix
+        m.shell(ref.torso(add + 0.9, lo=98), METAL, n=28, sharp=0.86, bust=ref.bust(add + 0.9))
+        m.shell([(y, w + 0.5, f + 0.5, k + 0.5) for y, w, f, k in ref.torso(add + 0.9, lo=97, hi=104)], tint(METAL, 1.12), n=28, sharp=0.86)
+        for k in S:
+            for i in range(3):
+                pts = [V(k * x, y, front(y, k * x, 1.4)) for x, y in ((2 + i * 2, 110 + i * 1.5), (8 + i * 2.6, 117 + i * 3.6), (13 + i * 2, sy - 3 - i))]
+                m.path(pts, [0.2, 1.1, 0.2], TRIM, 0.66, 5, Y)
+        gem((0, sy - 6, front(sy - 6, 0, 1.4) + 0.6), 3.2, 5.0, JEWEL, TRIM)
+        m.part = "Pendant" + suffix
+        neck = 5.6 if sex == "f" else 7.0
+        gy = sy - (5 if sex == "f" else 9)
+        for k in S:
+            pts = [V(k * (neck + 2.2), sy + 9, 1.5), V(k * (neck + 3.2), sy + 3, front(sy + 3, k * (neck + 3.2), 0.6)), V(k * 3.4, gy + 4, front(gy + 4, k * 3.4, 0.6)), V(0, gy + 2.6, front(gy + 2.6, 0, 0.6))]
+            m.path(pts, [0.55] * 4, METAL, n=6, axis=Y)
+        gem((0, gy, front(gy, 0, 0.6) + 1.0), 2.6, 3.8, JEWEL, METAL)
+        m.part = "Belt" + suffix
+        rows = ref.band(88.0, 95.5, ENVELOPE + 1.4, steps=4)
+        r0, r1 = rows[0], rows[-1]
+        m.shell([(r0[0], r0[1] - 0.6, r0[2] - 0.6, r0[3] - 0.6), *rows, (r1[0], r1[1] - 0.6, r1[2] - 0.6, r1[3] - 0.6)], METAL, n=24, sharp=0.8)
+        w_, f_, k_ = ref.girth_at(91.75, ENVELOPE + 1.4)
+        for i in range(-3, 4):
+            if i == 0:
+                continue
+            a = i * 0.42
+            b((np.sin(a) * (w_ + 0.3), 91.75, np.cos(a) * (f_ + 0.3)), 1.1, TRIM, n=6)
+        box((0, 91.75, f_ + 0.7), (5.6, 3.4, 1.2), TRIM, bev=0.8)
+        gem((0, 91.75, f_ + 2.2), 2.2, 3.0, JEWEL)
 
 
 def glory(m):

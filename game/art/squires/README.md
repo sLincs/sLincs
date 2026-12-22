@@ -12,7 +12,7 @@ Each file under `frames/` is a Godot SpriteFrames resource for one character and
 
 The [four squires](../../../docs/screenshots/squire-armor.png) wear blue and keep their personal features. [Sculpted](../../../art-source/sculpted/README.md) supplies the models for battles, scripted scenes, dialogue, the job wheel, Units, Equip, pause and save slots. Each outfit shares meshes between matching units. Gear changes update the model in battle.
 
-[Dialogue](../../../docs/screenshots/dialogue.gif) shows the speaker’s 3D head and shoulders directly on the leather panel. The text reveal drives nods, turns and pauses. Instant text gives the portrait a reading pace and lets the player advance immediately. The neutral, joy and worry moods affect the head tilt, eyelids and brows.
+[Dialogue](../../../docs/screenshots/dialogue.gif) shows the speaker’s 3D head and shoulders directly on the leather panel. The text reveal drives nods, turns and pauses. Instant text gives the portrait a reading pace and lets the player advance immediately. A line's `mood` picks one of [49 emotes](../../../docs/screenshots/dialogue-emotes.gif) in `game/src/battle/dialog_emotes.gd`, such as laugh, cackle, sigh, shrug, scared, furious, weak or look_around. Each sets the brows, lids, smile, gaze and pupils, a pose, looping head and shoulder motion, an opening move, the accent on each word, and how the speaker blinks and breathes. The 2D faces borrow the nearest of neutral, joy and worry.
 
 [Lincs](../../../docs/screenshots/lincs-hero.png) keeps his ivory forelock visible in battle, scripted scenes and chat bubbles, even with a full Glory set. His scarf sits over the cape of his current job. Helmets stay equipped for stats and set bonuses. Units and Equip show his equipped headgear on the new model. The job wheel and pause menu use the uncovered battle look. The world map keeps its 2D equipped walk and portrait.
 
@@ -26,7 +26,7 @@ Each GLB contains rigid parts with named pivots, vertex colors and Idle, Walk an
 
 ### Shared job uniforms
 
-The [nine shared jobs](../../../docs/screenshots/class-uniforms.png) use a single design per job. Each has male and female variants. The allied uniform uses blue where the opposing uniform uses red. Allied Wizards wear royal blue and enemy Wizards wear purple. The character supplies skin, hair, eyes and personal details such as Lincs's scarf. Epic body armor adds violet crystal pauldrons and hip plates. Legendary armor adds gilded wings, even before the full set is complete.
+Every job has [its own silhouette](../../../docs/screenshots/job-designs.png), never just a recolor, with its own cut for men and for women. The [nine shared jobs](../../../docs/screenshots/class-uniforms.png) use a single design per job for both teams. The allied uniform uses blue where the opposing uniform uses red. Allied Wizards wear royal blue and enemy Wizards wear purple. The character supplies skin, hair, eyes and personal details such as Lincs's scarf. Epic body armor adds violet crystal pauldrons and hip plates. Legendary armor adds gilded wings, even before the full set is complete.
 
 Run `scripts/play.sh uniforms` or start with a job ID such as `scripts/play.sh uniforms time_caster`. Press Up to switch teams, Down to switch gender and Tab or Shift+Tab to change gear. The viewer can show the base uniform with empty hands, starting gear and both armor tiers. It lets you inspect armor independently of level and job restrictions. Battles still use the unit's actual equipment.
 

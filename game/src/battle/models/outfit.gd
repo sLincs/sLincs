@@ -1,30 +1,23 @@
 extends RefCounted
 ## A poseable Sculpted figure. Art recipes may change each piece independently.
 ## Item stats and the legal contents of the two hands still come from Party.
+##
+## Every job has its own kit for each sex ("knight", "knight~f"). Kit pieces named
+## "<joint>/<slot>" belong to that joint but stay off while the slot is filled
+## ("<joint>/<slot>.<field>" when the worn recipe has that field), so a boot replaces the
+## foot under it instead of clipping through. Gear goes on through the kit's frames, which
+## the bake measures from each body: Chest, Hips, Shoulder*, Grip*, Wrist*, Shin*, Foot*,
+## Ankle* and Head. Right-side frames are mirror images, as gear is modelled on the left.
 
 const FigureMesh := preload("res://src/battle/models/figure_mesh.gd")
 const EQUIPMENT := preload("res://art/sculpted/equipment.json")
 const CREATURES := ["big_parrot", "bat", "ghost", "fire_bomb", "water_bomb", "rock_crab", "earthworm", "water_creature"]
 const BRUTES := ["skeletal_remains", "demon", "swamp_monster", "rock_monster"]
-const ROBES := ["wizard", "priest", "time_caster", "white_mage", "warlock", "saint"]
-# A later job reuses a tailored base, with its own cloth, facing, armor and crest.
-const VARIANTS := {
-	"white_knight": ["knight", "edeaff", "9581df", "d6d9ed", "Laurel"],
-	"black_knight": ["knight", "372248", "b83353", "363450", "Horns"],
-	"lancer": ["knight", "1c767d", "8be4de", "468ca0", "Crescent"],
-	"warden": ["knight", "154c48", "68c288", "375552", "Diadem"],
-	"samurai": ["knight", "ae2839", "f1a33c", "6f283b", "Crescent"],
-	"archer": ["fletcher", "2c715b", "c1d38b", "a37743", ""],
-	"ranger": ["fletcher", "153a3b", "58b674", "675130", "Laurel"],
-	"thief": ["brigand_archer", "255776", "48c1bc", "a45538", "Veil"],
-	"ninja": ["brigand_archer", "241e3a", "9294df", "444468", "Veil"],
-	"assassin": ["brigand_archer", "491e42", "e34866", "652c50", "Horns"],
-	"monk": ["brawler", "dc762e", "703844", "a06648", "Diadem"],
-	"gunslinger": ["chemist", "994b34", "293452", "ac6433", ""],
-	"warlock": ["wizard", "30204b", "bc4fb5", "48325c", "Horns"],
-	"saint": ["priest", "fff5e5", "7094d8", "d4e3ff", "Laurel"],
-}
-# Blue facings replace the rival reds.
+## Long sleeves and skirts: these casters swing their arms less.
+const ROBES := ["wizard", "priest", "time_caster", "white_mage", "warlock", "saint", "hedge_mage"]
+## Jobs whose enemy uniforms appear in Chapter I. Every other job is player-only for now.
+const SHARED := ["knight", "squire", "chemist", "fletcher", "brawler", "wizard", "priest", "time_caster", "white_mage"]
+## Allied cloth and facing for every job. Enemies use the kit palette (their reds).
 const ALLIES := {
 	"knight": ["194aad", "17264b"],
 	"squire": ["1554bf", "ffe1a2"],
@@ -35,6 +28,25 @@ const ALLIES := {
 	"priest": ["f6d398", "1843a9"],
 	"time_caster": ["13646c", "183eb4"],
 	"white_mage": ["fff8df", "145de0"],
+	"white_knight": ["eef0f7", "2a5bd7"],
+	"black_knight": ["262433", "3d6fe0"],
+	"lancer": ["1d3f86", "e2bc58"],
+	"warden": ["5a4a3c", "2453b8"],
+	"samurai": ["1f3f8a", "1b1d2e"],
+	"archer": ["6b4a2e", "2c63c9"],
+	"ranger": ["46562c", "2b5fc0"],
+	"thief": ["2c4f86", "e0ae4a"],
+	"ninja": ["1e2238", "3a6fe0"],
+	"assassin": ["232338", "3f67d6"],
+	"gunslinger": ["6e4a32", "2d5ab8"],
+	"warlock": ["1d1d48", "6a8dff"],
+	"saint": ["fbf6ea", "2f62d0"],
+	"monk": ["d8701f", "1e4fb8"],
+}
+## The finish of each job's own armor (dyed by worn body armor).
+const METALS := {
+	"knight": "ab6336", "white_knight": "d6dbec", "black_knight": "35324a", "lancer": "8696aa",
+	"warden": "6d6a78", "samurai": "5d2433", "squire": "8a5a3a",
 }
 # Complexion, hair and iris. The four squires and their opponents follow the portrait atlas.
 const COLORS := {
@@ -54,6 +66,9 @@ const COLORS := {
 	"hedge_mage": ["bb865d", "afa699", "9c4a68"],
 	"practice_chemist": ["dd9361", "743634", "43a87a"],
 }
+## Characters whose own hair pieces sit on the short base cut.
+const NAMED := ["imani", "lys", "pip", "odran"]
+const BEARDS := {"enemy_wizard": "BeardLong", "hedge_mage": "BeardShort", "brigand": "Stubble"}
 
 
 class Part:
@@ -62,6 +77,7 @@ class Part:
 	var mesh: ArrayMesh
 	var upright := false
 	var grip := Vector3.ZERO
+	var kit := {}  # the kit's motion notes (step, reach, follow), on the Torso
 
 
 # Indices correspond to pigment() in art-source/sculpted/mesh.py.
@@ -74,8 +90,11 @@ const DEFAULTS := {
 const BODY_DYES := {"hands": GLOVE, "feet": BOOT, "legs": LEG, "armor": METAL}
 
 var parts: Dictionary[String, Part] = {}
+var meta: Dictionary = {}
 var _kit: Dictionary
 var _gear: Dictionary = FigureMesh.kits.gear.pieces
+var _heads: Dictionary = FigureMesh.kits.heads.pieces
+var _female := false
 var _paint := PackedColorArray()
 var _worn := {}
 var _recipes := {}
@@ -83,28 +102,52 @@ var _dyes := {}
 var _layers: Dictionary[String, FigureMesh] = {}
 
 
-func build(db: GameData, art: CharacterArt, u: BattleUnit, cache: Dictionary, preview: bool) -> Dictionary:
-	var job := u.job
-	var design := str(VARIANTS[job][0]) if VARIANTS.has(job) else job
-	if job == "beast":
+## The kit for a unit: its job (or story design) in the unit's sex when both exist.
+static func kit_for(u: BattleUnit) -> Dictionary:
+	var design := u.job
+	if u.job == "beast":
 		design = "ashfang"
 	elif u.data_id in ["brigand", "brigand_archer", "hedge_mage"]:
 		design = u.data_id
-	_kit = FigureMesh.kits.get(design, FigureMesh.kits.squire)
-	if not _kit.palette.is_empty():
+	var kits: Dictionary = FigureMesh.kits
+	if u.gender == "female" and kits.has(design + "~f"):
+		return kits[design + "~f"]
+	return kits.get(design, kits.squire)
+
+
+func build(db: GameData, art: CharacterArt, u: BattleUnit, cache: Dictionary, preview: bool) -> Dictionary:
+	_kit = kit_for(u)
+	meta = _kit.get("meta", {})
+	_female = u.gender == "female"
+	var person: bool = not _kit.palette.is_empty()
+	if person:
 		_fit(db, art, u)
 	for key: String in _kit.joints:
 		var joint: Array = _kit.joints[key]
 		_joint(key, joint[0], joint[1])
 		_layers[key].add(_kit.pieces[key], _paint)
-	if not _kit.palette.is_empty():
+	if person:
+		for key: String in _kit.pieces:
+			var owner := key.get_slice("/", 0)
+			if "/" in key and _layers.has(owner) and not _covered(key.get_slice("/", 1)):
+				_layers[owner].add(_kit.pieces[key], _paint)
 		_head(u, preview)
 		_dress(u, Party.completed_set(db, u.job, u.equipment))
 		_hand(u, "weapon", "R")
 		_hand(u, "shield", "L")
 	for key: String in parts:
 		parts[key].mesh = _layers[key].finish(cache, key == "Head")
+	if parts.has("Torso"):
+		parts.Torso.kit = meta
 	return parts
+
+
+## True while worn gear replaces a kit piece. rule: "<slot>" or "<slot>.<field>".
+func _covered(rule: String) -> bool:
+	var slot := rule.get_slice(".", 0)
+	if not _worn.has(slot):
+		return false
+	return not "." in rule or _recipes[slot].has(rule.get_slice(".", 1))
 
 
 func _joint(key: String, parent: String, pivot: Vector3) -> void:
@@ -120,11 +163,8 @@ func _fit(db: GameData, art: CharacterArt, u: BattleUnit) -> void:
 	var identity: Array = COLORS.get(u.data_id, [colors[3], colors[2], colors[4]])
 	var friendly := u.team == "player"
 	var cloth: Array = ALLIES.get(u.job, colors) if friendly else colors
-	var metal := "ab6336" if u.job == "knight" else "444860"
-	if VARIANTS.has(u.job) and _kit.id == VARIANTS[u.job][0]:
-		cloth = VARIANTS[u.job].slice(1, 3)
-		metal = VARIANTS[u.job][3]
-	var glove := "462733" if _kit.id != "brawler" else "444660"
+	var metal: String = METALS.get(u.job, "444860")
+	var glove := "462733" if u.job != "brawler" else "444660"
 	_paint = PackedColorArray([Color.WHITE, Color(identity[0]), Color(identity[1]), Color(identity[2]),
 		Color(cloth[0]), Color(cloth[1]), Color("1857ce" if friendly else "bd1832"),
 		Color("27acff" if friendly else "ff1937"), Color(metal), Color("edb450"),
@@ -152,75 +192,117 @@ func _fit(db: GameData, art: CharacterArt, u: BattleUnit) -> void:
 func _head(u: BattleUnit, preview: bool) -> void:
 	_joint("Head", "Torso", _kit.sockets.Head)
 	var head := _layers.Head
-	var female := u.gender == "female"
-	var face := "FaceF" if female else "FaceM"
+	var face := "FaceF" if _female else "FaceM"
 	if CharacterArt.bareheaded_in_battle(u.data_id) and not (preview and _worn.has("head")):
-		head.add(FigureMesh.kits.squire.pieces[face], _paint)
+		head.add(_heads[face], _paint)
 		head.add(_gear.Lincs, _paint)
 		return
-	head.add(_kit.pieces[face], _paint)
+	head.add(_kit.pieces.get("Face", _heads[face]), _paint)
+	if _kit.pieces.has("Ornament"):
+		head.add(_kit.pieces.Ornament, _paint)
 	var hat := str(_recipes.get("head", {}).get("shape", ""))
 	var helmet := not hat.is_empty() and hat != "Leather"
+	var named := u.data_id in NAMED
+	var design := str(_kit.id).get_slice("~", 0)
+	var masked: bool = meta.get("masked", false) and not helmet and hat != "Leather"
 	if helmet:
-		_add("Head", "head")
-		if female and hat != "Visor":
+		_add("Head", "head", "Head")
+		if _female and hat != "Visor":
 			head.add(_gear.Braid, _paint)
 	else:
-		var crown := "Hat" if _kit.pieces.has("Hat") else ("HairF" if female else "HairM")
 		# A job helmet gets its own metal, independent of the chest piece.
 		var colors := _paint.duplicate()
-		colors[METAL] = Color(VARIANTS[u.job][3] if VARIANTS.has(u.job) else "ab6336")
-		if hat == "Leather" and _kit.id == "squire":
-			_add("Head", "head", Vector3.ZERO, false, "cap")
+		colors[METAL] = Color(METALS.get(u.job, "ab6336"))
+		if hat == "Leather" and design == "squire":
+			_add("Head", "head", "Head", "cap")
 			head.add(_gear.Nape, _paint)
 			if u.data_id == "lincs":
 				head.add(_gear.Forelock, _paint)
+		elif _kit.pieces.has("Hat"):
+			head.add(_kit.pieces.Hat, colors)
+			# The kit says what hair shows with its headwear (see Look.hat in people.py).
+			match str(meta.get("hair", "under")):
+				"base":
+					head.add(_heads[_hair(u)], _paint)
+				"short":
+					head.add(_heads["HairF" if _female else "HairM"], _paint)
+			if _kit.pieces.has("HatHair") and not named:
+				head.add(_kit.pieces.HatHair, _paint)
 		else:
-			head.add(_kit.pieces[crown], colors)
+			head.add(_heads[_hair(u)], _paint)
 		if hat == "Leather":
-			_add("Head", "head")
-		if VARIANTS.has(u.job) and VARIANTS[u.job][4] != "":
-			head.add(_gear[VARIANTS[u.job][4]], colors)
-		if u.data_id == "imani" and _kit.id in ["squire", "brawler", "chemist"]:
+			_add("Head", "head", "Head")
+		if u.data_id == "imani" and design in ["squire", "brawler", "chemist"]:
 			head.add(_gear.Puff, _paint)
-		if u.data_id == "pip" and _kit.id in ["squire", "brawler", "chemist"]:
+		if u.data_id == "pip" and design in ["squire", "brawler", "chemist"]:
 			head.add(_gear.Curls, _paint)
-	if u.data_id in ["imani", "lys", "pip", "odran"] and hat != "Visor" and (helmet or _kit.id != "knight"):
+	if named and hat != "Visor" and not masked:
 		head.add(_gear[u.data_id.capitalize()], _paint)
-	if hat != "Visor" and not female and _kit.pieces.has("Beard") and u.data_id in ["enemy_wizard", "brigand", "hedge_mage"]:
-		head.add(_kit.pieces.Beard, _paint)
+	if hat != "Visor" and not masked and not _female and BEARDS.has(u.data_id):
+		head.add(_heads[BEARDS[u.data_id]], _paint)
 
 
-func _add(joint: String, slot: String, offset := Vector3.ZERO, mirror := false, field := "shape") -> void:
+## The base cut for a bareheaded job. Named characters build on the short cuts.
+func _hair(u: BattleUnit) -> String:
+	if not _female:
+		return "HairM"
+	return "HairF" if u.data_id in NAMED else "HairLong"
+
+
+## A gear piece, in its women's cut when the kit is a woman's and one exists.
+func _piece(key: String) -> Dictionary:
+	if _female and _gear.has(key + "~F"):
+		return _gear[key + "~F"]
+	return _gear[key]
+
+
+## A kit frame moved into the joint's space.
+func _place(frame: String, joint: String) -> Transform3D:
+	var f: Transform3D = _kit.frames.get(frame, Transform3D.IDENTITY)
+	return Transform3D(f.basis, f.origin - parts[joint].pivot)
+
+
+func _add(joint: String, slot: String, frame: String, field := "shape") -> void:
 	var recipe: Dictionary = _recipes.get(slot, {})
-	if not recipe.has(field):
+	if not recipe.has(field) or not _layers.has(joint):
 		return
-	_layers[joint].add(_gear[recipe[field]], _dyes[slot], offset, mirror)
+	var place := _place(frame, joint)
+	_layers[joint].add(_piece(recipe[field]), _dyes[slot], place)
 	if field == "shape" and recipe.has("detail"):
-		_layers[joint].add(_gear[recipe.detail], _dyes[slot], offset, mirror)
+		_layers[joint].add(_piece(recipe.detail), _dyes[slot], place)
 
 
 func _dress(u: BattleUnit, complete: String) -> void:
 	if not parts.has("Mantle") and (u.data_id == "lincs" or _gear.has(complete)):
-		_joint("Mantle", "Torso", Vector3(0, 134, -9))
+		var at: Array = meta.get("mantle", [0, 134, -9])
+		_joint("Mantle", "Torso", Vector3(at[0], at[1], at[2]))
 	if _gear.has(complete):
 		_layers.Mantle.add(_gear[complete], _dyes.get("armor", _paint))
 	if u.data_id == "lincs":
-		_layers.Mantle.add(_gear.Scarf, _paint, -parts.Mantle.pivot)
-	_add("Torso", "armor", -parts.Torso.pivot)
-	_add("Insignia", "amulet")
-	_add("Waist", "armor", Vector3.ZERO, false, "hip")
-	_add("Waist", "belt")
-	_add("HandR", "ring", _kit.sockets.GripR - parts.HandR.pivot)
+		_layers.Mantle.add(_gear.Scarf, _paint, Transform3D(Basis.IDENTITY, -parts.Mantle.pivot))
+	_add("Torso", "armor", "Chest")
+	_add("Insignia", "amulet", "Chest")
+	_add("Waist", "armor", "Hips", "hip")
+	_add("Waist", "belt", "Hips")
+	_add("HandR", "ring", "GripR")
 	for side: String in ["R", "L"]:
 		var arm := "Arm" + side
 		var hand := "Hand" + side
 		var shin := "Shin" + side
-		_add(arm, "armor", Vector3.ZERO, side == "R", "shoulder")
-		_add(arm, "armor", Vector3.ZERO, side == "R", "wings")
-		_add(hand, "hands", _kit.sockets["Grip" + side] - parts[hand].pivot, side == "R")
-		_add(shin, "legs", Vector3.ZERO, side == "R")
-		_add(shin, "feet", _kit.sockets["Foot" + side] - parts[shin].pivot, side == "R")
+		_add(arm, "armor", "Shoulder" + side, "shoulder")
+		_add(arm, "armor", "Shoulder" + side, "wings")
+		_add(hand, "hands", "Grip" + side)
+		_cuff(hand, "hands", "Wrist" + side)
+		_add(shin, "legs", "Shin" + side)
+		_add(shin, "feet", "Foot" + side)
+		_cuff(shin, "feet", "Ankle" + side)
+
+
+## Gloves and boots close over the sleeve or trouser on the limb's own axis.
+func _cuff(joint: String, slot: String, frame: String) -> void:
+	var recipe: Dictionary = _recipes.get(slot, {})
+	if recipe.has("shape") and _gear.has(str(recipe.shape) + "Cuff"):
+		_layers[joint].add(_piece(str(recipe.shape) + "Cuff"), _dyes[slot], _place(frame, joint))
 
 
 func _hand(u: BattleUnit, slot: String, side: String) -> void:
@@ -231,12 +313,16 @@ func _hand(u: BattleUnit, slot: String, side: String) -> void:
 	var hand := "Hand" + side
 	var key := "Weapon" if side == "R" else "Shield"
 	if side == "R" and _recipes[slot].has("sheath") and u.team == "player":
-		var hip := Vector3(-22, 87, 5)
+		var at: Array = meta.get("sheath", [-22, 87, 5])
+		var hip := Vector3(at[0], at[1], at[2])
 		_joint("Sheath", "Torso", hip)
-		_add("Sheath", slot, Vector3.ZERO, false, "sheath")
+		_layers.Sheath.add(_piece(_recipes[slot].sheath), _dyes[slot])
 		_joint(key, "Torso", hip)
 		parts[key].grip = grip - parts[hand].pivot
 	else:
 		_joint(key, hand, grip)
 	parts[key].upright = shape in ["staff", "lily", "clock", "wand", "scepter", "rifle", "polearm", "great_axe", "short_bow", "long_bow"]
-	_add(key, slot, Vector3.ZERO, side == "L" and shape not in ["shield", "book"])
+	var mirror := side == "L" and shape not in ["shield", "book"]
+	_layers[key].add(_piece(shape), _dyes[slot], Transform3D(Basis.FLIP_X if mirror else Basis.IDENTITY, Vector3.ZERO))
+	if _recipes[slot].has("detail"):
+		_layers[key].add(_piece(_recipes[slot].detail), _dyes[slot], Transform3D(Basis.FLIP_X if mirror else Basis.IDENTITY, Vector3.ZERO))

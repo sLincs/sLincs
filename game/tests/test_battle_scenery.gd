@@ -27,7 +27,8 @@ func test_dialog_portrait_uses_the_speakers_outfit_and_its_own_pose() -> void:
 	check_eq(face._head.mesh, field.mesh, "the helm leaves Lincs's hair visible")
 	var worn := Model.outfit(battle.db, battle.art, hero, battle._model_meshes)
 	check_eq(face._bust.get_node("ArmL").mesh, worn.ArmL.mesh, "current armor")
-	check_eq(face._enamel.get_shader_parameter("mood"), -1.0)
+	check_eq(face._mood, "worry")
+	check(face._enamel.get_shader_parameter("brow_tilt") > 0.5, "worried brows")
 	check_eq(hud._dialog_text.visible_ratio, 1.0, "instant text")
 	var rest := face._head.transform
 	hud._reveal.custom_step(0.12)
@@ -43,7 +44,8 @@ func test_dialog_portrait_uses_the_speakers_outfit_and_its_own_pose() -> void:
 	var foe := battle.state.find_unit("goblin")
 	battle._play_command({"say": "$enemy", "text": "Mine!", "mood": "joy"}, {"enemy": foe})
 	check_eq(face._head.mesh, battle.unit_nodes[foe.id].get_node("Body/Rig/Torso/Head").mesh)
-	check_eq(face._enamel.get_shader_parameter("mood"), 1.0)
+	check(face._enamel.get_shader_parameter("smile") > 0.5, "joyful eyes")
+	check_eq(face._enamel.get_shader_parameter("brow_tilt"), 0.0, "a new mood leaves the last face behind")
 	hud.advance_dialog()
 	battle._play_command({"say": "enemy_wizard", "text": "Stay there."}, {})
 	check(face.visible and face._head != null, "off-field speaker without a 2D atlas")
@@ -240,7 +242,7 @@ func test_lincs_keeps_one_uncovered_head_with_every_job_and_equipped_helm() -> v
 		hero.equipment = PackedStringArray(["leather_cap"])
 		var dressed := Model.outfit(db, art, hero, cache)
 		check_eq(dressed.Head.mesh, bare.Head.mesh, job)
-		if job == "wizard":
+		if job == "knight":
 			check(dressed.Mantle.mesh.get_aabb().size.y > bare.Mantle.mesh.get_aabb().size.y, "cape plus scarf")
 	hero.job = "squire"
 	hero.equipment = PackedStringArray(db.get_record("equipment_sets", "lincs_glory").pieces)
@@ -315,8 +317,11 @@ func test_sculpted_equipment_recipes_reference_real_pieces() -> void:
 				check(pieces.has(value), id + " piece " + value)
 	for kind: String in GameData.WEAPON_CLASSES + GameData.OFF_HAND_CLASSES:
 		check(pieces.has(kind), "default shape for " + kind)
+	var kits: Dictionary = Model.Outfit.FigureMesh.kits
 	for job: String in db.table("jobs"):
-		check(job in Model.Outfit.FigureMesh.kits or job in Model.Outfit.VARIANTS or job == "beast", job)
+		check(job in kits or job == "beast", job)
+	for job: String in Model.Outfit.ALLIES:
+		check(kits.has(job + "~f"), job + " has its own cut for women")
 
 
 func test_each_equipment_slot_changes_its_own_geometry() -> void:
@@ -342,13 +347,13 @@ func test_each_equipment_slot_changes_its_own_geometry() -> void:
 			check_eq(worn.Head.mesh, base.Head.mesh, item + " preserves hair")
 		if joint != "Torso":
 			check_eq(worn.Torso.mesh, base.Torso.mesh, item + " preserves clothing")
-	# Each of these pairs shares a joint. Neither piece replaces the other.
+	# Each of these pairs shares a joint. Neither piece replaces the other, so the first adds
+	# the same geometry with or without the second.
 	for pair: Array in [["iron_greaves", "swift_boots", "ShinR"], ["iron_gauntlets", "gold_jade_ring", "HandR"]]:
-		u.equipment = PackedStringArray([pair[0]])
-		var one := Model.outfit(db, art, u, cache)
-		u.equipment.append(pair[1])
-		var both := Model.outfit(db, art, u, cache)
-		check(both[pair[2]].mesh.surface_get_array_len(0) > one[pair[2]].mesh.surface_get_array_len(0), pair[1])
+		var size := func(items: Array) -> int:
+			u.equipment = PackedStringArray(items)
+			return Model.outfit(db, art, u, cache)[pair[2]].mesh.surface_get_array_len(0)
+		check_eq(size.call(pair) - size.call([pair[1]]), size.call([pair[0]]) - size.call([]), pair[1])
 
 
 func test_sculpted_pieces_stay_immutable_between_previews_and_battles() -> void:

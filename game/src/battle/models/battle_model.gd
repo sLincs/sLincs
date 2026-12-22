@@ -22,6 +22,9 @@ var _torso_y := 0.0
 var _upright_weapon := false
 var _time := 0.0
 var _stride := 0.0
+var _reach := 1.0  # how far the arms swing; robes and fists swing less
+var _step := 1.0  # leg swing; long skirts take shorter steps
+var _follow := 0.85  # how much of each thigh's swing its skirt half follows
 static var _material: ShaderMaterial  # one for every figure, so matching joints draw together
 
 
@@ -36,7 +39,7 @@ func _init() -> void:
 ## Stable unit IDs for the preview and glTF exporter. No encounter data required.
 static func uniform_ids() -> Array:
 	var ids := []
-	for job: String in Outfit.ALLIES:
+	for job: String in Outfit.SHARED:
 		ids.append("enemy_" + job)
 	return ids
 
@@ -72,11 +75,8 @@ func dress(db: GameData, art: CharacterArt, unit: BattleUnit, cache: Dictionary)
 			size = 0.9
 		elif unit.data_id == "enemy_squire":
 			size = 0.93
-		var width := 0.94 if unit.gender == "female" else 1.0
-		if _design in ["monk", "brawler"]:
-			width *= 1.21
-		elif unit.data_id in ["pip", "odran"] or _design == "knight":
-			width *= 1.09
+		# Bodies carry their own sex and build; only two of the cast are stockier.
+		var width := 1.07 if unit.data_id in ["pip", "odran"] else 1.0
 		_rig.scale = Vector3(width, 1, width) * size * 0.0088
 		height *= _rig.scale.y
 		_time = float(hash(unit.id) % 100) * 0.17
@@ -87,6 +87,10 @@ func _assemble(parts: Dictionary) -> void:
 	for child in _rig.get_children():
 		child.free()
 	_joints.clear()
+	var meta: Dictionary = parts.Torso.kit if parts.has("Torso") else {}
+	_reach = float(meta.get("reach", 0.52 if _design in Outfit.ROBES or _design in ["brawler", "monk", "vampire", "zombie"] else 1.0))
+	_step = float(meta.get("step", 1.0))
+	_follow = float(meta.get("follow", 0.85))
 	_torso_y = parts.Torso.pivot.y
 	height = 0.0
 	for key: String in parts:
@@ -145,17 +149,27 @@ func pose(delta: float) -> void:
 		_joints.Tail.rotation.y = 0.16 * breath - 0.25 * step
 	if _joints.has("Mantle"):
 		_joints.Mantle.rotation.x = -0.01 + 0.035 * sin(_time * 3.6) + absf(step) * 0.25
+	var lead := 0.0  # the most forward thigh (negative) and the most trailing one
+	var trail := 0.0
 	for side: int in [-1, 1]:
 		var suffix := "L" if side == 1 else "R"
 		var swing := side * step
 		var bend := maxf(0, -cos(_stride) * side) if walking else 0.0
-		_joints["Thigh" + suffix].rotation = Vector3(0.51 * swing - 0.26 * bend, 0, 0)
-		_joints["Shin" + suffix].rotation = Vector3(0.66 * bend, 0, 0)
-		var reach := strike * (0.94 if side == -1 else 0.36)
-		if _design in Outfit.ROBES or _design in ["brawler", "monk", "vampire", "zombie"]:
-			reach *= 0.52
+		var thigh := (0.51 * swing - 0.26 * bend) * _step
+		lead = minf(lead, thigh)
+		trail = maxf(trail, thigh)
+		_joints["Thigh" + suffix].rotation = Vector3(thigh, 0, 0)
+		_joints["Shin" + suffix].rotation = Vector3(0.66 * bend * _step, 0, 0)
+		if _joints.has("Skirt" + suffix):
+			_joints["Skirt" + suffix].rotation = Vector3(thigh * _follow, 0, 0)
+		var reach := strike * (0.94 if side == -1 else 0.36) * _reach
 		_joints["Arm" + suffix].rotation = Vector3(-0.4 * swing - reach, 0, side * 0.022 * breath)
 		_joints["Hand" + suffix].rotation.x = -0.16 * absf(step) + 0.19 * reach
+	# Tabards, aprons and loincloths swing out of the way of the leading and trailing leg.
+	if _joints.has("Front"):
+		_joints.Front.rotation.x = lead
+	if _joints.has("Back"):
+		_joints.Back.rotation.x = trail
 	if _joints.has("Sheath"):
 		_draw_sword()
 	elif _upright_weapon:

@@ -392,7 +392,7 @@ func test_trying_an_item_shows_the_diff_then_wearing_commits() -> void:
 	var preview := screen.party.battle_unit(screen.db, imani, equip.worn_preview())
 	var parts := Model.outfit(screen.db, screen.art, preview, equip._booth._meshes, true)
 	check_eq(equip._portrait.portrait._bust.get_node("Torso").mesh, parts.Torso.mesh, "trying on the coat also dresses the portrait")
-	check_eq(equip._portrait.portrait._mood, 0.0, "no stat-based reaction")
+	check_eq(equip._portrait.portrait._mood, "neutral", "no stat-based reaction")
 	_press("ui_accept")
 	check_eq(imani.gear.armor, "chain_coat")
 	check_eq(screen.party.owned("cloth_tunic"), 1, "the tunic went back to the stash")

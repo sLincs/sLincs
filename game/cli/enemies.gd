@@ -128,7 +128,7 @@ func _select(delta: int) -> void:
 	index = posmod(index + delta, ids.size())
 	var unit := BattleUnit.from_data(db, ids[index])
 	options.visible = unit.gender != "none"
-	var shared := unit.job in Model.Outfit.ALLIES
+	var shared := unit.job in Model.Outfit.SHARED
 	team_button.visible = shared
 	gear_button.visible = shared
 	if shared:

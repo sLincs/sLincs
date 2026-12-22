@@ -100,14 +100,22 @@
     {
       "on": "start",
       "do": [
-        {"say": "pip", "text": "Goblins! Three up ahead, and one behind us!", "mood": "worry"},
+        {"say": "pip", "text": "Goblins! Three up ahead, and one behind us!", "mood": "surprised"},
         {
           "say": "imani",
           "text": "Where's Sir Odran? I can't see him through the trees.",
-          "mood": "worry"
+          "mood": "look_around"
         },
-        {"say": "lincs", "text": "No time to wait for him. Stay close, and remember your drills."},
-        {"say": "lys", "text": "And watch where you swing, Pip. I'm standing right next to you."},
+        {
+          "say": "lincs",
+          "text": "No time to wait for him. Stay close, and remember your drills.",
+          "mood": "determined"
+        },
+        {
+          "say": "lys",
+          "text": "And watch where you swing, Pip. I'm standing right next to you.",
+          "mood": "annoyed"
+        },
         {
           "say": "tip",
           "text": "Squires Move two tiles in a straight line and Attack one tile north, south, east or west. While aiming, point at a unit to see the forecast."
@@ -120,9 +128,10 @@
         {"arrive": "odran", "cell": [26, 3]},
         {
           "say": "odran",
-          "text": "Steady, squires! This fight is yours. I'll see that no one falls for good."
+          "text": "Steady, squires! This fight is yours. I'll see that no one falls for good.",
+          "mood": "confident"
         },
-        {"say": "lincs", "text": "You heard Sir Odran. Hold the line!"}
+        {"say": "lincs", "text": "You heard Sir Odran. Hold the line!", "mood": "shout"}
       ]
     },
     {
@@ -132,22 +141,26 @@
         {
           "say": "lincs",
           "text": "No... that's my grandfather's sword. Give it back...",
-          "mood": "worry"
+          "mood": "pain"
         },
-        {"say": "odran", "text": "Lincs! Hold on, lad!", "mood": "worry"},
-        {"say": "lincs", "text": "Sir Odran... the sword...", "mood": "worry"},
-        {"say": "$enemy", "text": "Shiny old steel! Mine now! Hee hee!", "mood": "joy"},
+        {"say": "odran", "text": "Lincs! Hold on, lad!", "mood": "shocked"},
+        {"say": "lincs", "text": "Sir Odran... the sword...", "mood": "weak"},
+        {"say": "$enemy", "text": "Shiny old steel! Mine now! Hee hee!", "mood": "cackle"},
         {"flee": "$enemy"},
-        {"say": "odran", "text": "Rest now. I'll deal with the rest of them."},
+        {"say": "odran", "text": "Rest now. I'll deal with the rest of them.", "mood": "serious"},
         {"flag": "grandfathers_sword_stolen"}
       ]
     },
     {
       "on": "victory",
       "do": [
-        {"say": "odran", "text": "The road's clear, lad. Catch your breath.", "mood": "joy"},
-        {"say": "lincs", "text": "Sir Odran, it took Grandfather's sword.", "mood": "worry"},
-        {"say": "odran", "text": "Then we'll get it back. Your father would expect nothing less."}
+        {"say": "odran", "text": "The road's clear, lad. Catch your breath.", "mood": "relieved"},
+        {"say": "lincs", "text": "Sir Odran, it took Grandfather's sword.", "mood": "sad"},
+        {
+          "say": "odran",
+          "text": "Then we'll get it back. Your father would expect nothing less.",
+          "mood": "determined"
+        }
       ]
     }
   ]

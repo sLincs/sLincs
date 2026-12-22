@@ -231,8 +231,8 @@ func _draw_stage() -> void:
 	var base := area.y - margin
 	var height := width * 1.125
 	canvas.draw_string(font, Vector2(margin, base - height - 12), "DIALOGUE", HORIZONTAL_ALIGNMENT_LEFT, side, 14, GOLD)
-	for mood in BattleState.MOODS.size():
-		var face := _art.face(unit.unit_id, _outfit(), BattleState.MOODS[mood])
+	for mood in CharacterArt.FACE_MOODS.size():
+		var face := _art.face(unit.unit_id, _outfit(), CharacterArt.FACE_MOODS[mood])
 		if face != null:
 			canvas.draw_texture_rect(face, Rect2(margin + mood * width, base - height, width, height), false)
 	var fps := _sprite.sprite_frames.get_animation_speed(_sprite.animation)

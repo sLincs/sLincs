@@ -1,7 +1,15 @@
-"""Uniform bases and fitted hair, brows, lids and hats for Sculpted figures."""
+"""Job uniforms for Sculpted people. Each job has its own silhouette, built for both sexes.
+
+A design function receives a Rig (body.py) and dresses it joint by joint. Pieces named
+"<joint>/<slot>" are hidden while that equipment slot is filled ("<joint>/<slot>.<field>" when
+the worn item's recipe has that field), so gear replaces them instead of clipping through.
+"""
 
 from math import cos, pi, radians, sin
 
+import numpy as np
+from body import Body, Rig, at_t, cut, fist, foot, grow
+from heads import bangs, cap, curtain, ears, eyes, face, hat_hair, locks, ponytail, skull
 from mesh import (
     BOOT,
     CLOTH,
@@ -24,6 +32,7 @@ from mesh import (
     D,
     Fy,
     G,
+    I,
     Ir,
     L,
     Mar,
@@ -32,6 +41,7 @@ from mesh import (
     Red,
     Ry,
     S,
+    Si,
     St,
     V,
     W,
@@ -41,20 +51,35 @@ from mesh import (
     mix,
     side,
     tint,
+    unit,
 )
 
-# Uniform, facing, hair, skin, iris
+# Enemy colours: uniform, facing, hair, skin, iris. Allied colours live in outfit.gd.
 palettes = {
-    "knight": [Red, Br, "4b2730", "bd714b", "ffae4fg"],
     "squire": [Red, W, "4d2726", "e99a6a", "62bdbag"],
-    "brawler": ["c42522", "262238", "972619", "904839", "ffb33fg"],
-    "fletcher": ["a50d26", "f93930", "e26221", "bf7a50", "a4ff6ag"],
+    "knight": [Red, Br, "4b2730", "bd714b", "ffae4fg"],
     "chemist": ["df8226", "c31732", "331f3e", "b36244", "ffb333g"],
-    "priest": ["f6d9a1", "a50f25", "302638", "eba875", "77c0efg"],
+    "fletcher": ["a50d26", "f93930", "e26221", "bf7a50", "a4ff6ag"],
+    "brawler": ["c42522", "262238", "972619", "904839", "ffb33fg"],
     "wizard": ["4b2679", "a52647", "d5b58f", "a55d40", "ffa93dg"],
-    "elf": ["126b53", "afc946", "abdf9f", "d1804b", "55fcacg"],
+    "priest": ["f6d9a1", "a50f25", "302638", "eba875", "77c0efg"],
     "time_caster": ["116571", "be152c", "f0e9ed", "824233", Aq],
     "white_mage": ["f9efdb", "d61832", "e48c96", "ffd1ab", "19afccg"],
+    "white_knight": ["eceaf2", "b3263a", "5a3a2a", "d39a6e", "6fb6ffg"],
+    "black_knight": ["2a2234", "a8213a", "1c1824", "b47b57", "ff3a3ag"],
+    "lancer": ["7d1c2a", "d8b04a", "3a2a2a", "c98a5c", "ffd25ag"],
+    "warden": ["5b4636", "a3272f", "40302a", "a56b4b", "ffb347g"],
+    "samurai": ["8e1f2c", "1f1d2e", "1b1720", "d09a6c", "ff9f45g"],
+    "archer": ["6b4a2e", "a3262f", "6a3d23", "c8885e", "9cff6ag"],
+    "ranger": ["4d5a2e", "8a2c24", "3e2c1c", "b47552", "b9ff7ag"],
+    "thief": ["6c2a30", "d6a447", "2e2121", "c58a5f", "ffc845g"],
+    "ninja": ["2b2233", "b3203a", "141018", "c8946a", "ff5a5ag"],
+    "assassin": ["3a1f2b", "9a1b33", "1e1418", "b88466", "ff2b55g"],
+    "gunslinger": ["6e4a32", "a8302a", "3b2a24", "c48a5e", "ffd36ag"],
+    "warlock": ["2b1838", "b52455", "d8d0e6", "a87a96", "ff4fb5g"],
+    "saint": ["fbf3e4", "c0263c", "e9d6a8", "eab08a", "ffe07ag"],
+    "monk": ["c9581f", "7a1f2a", "2a1c1c", "b9784e", "ffb84ag"],
+    "elf": ["126b53", "afc946", "abdf9f", "d1804b", "55fcacg"],
     "vampire": ["291639", "a3102a", "1c1426", "c1b1ce", Ry],
     "zombie": ["504155", "8e522e", "294841", "99a868", "eefa63g"],
     "brigand": ["791d32", "2e2837", "522b25", "c87649", Fy],
@@ -63,918 +88,669 @@ palettes = {
     "goblin": ["692834", "86634d", "12676b", "97a943", "ffbf19g"],
 }
 
+# Designs with only one look: monsters with a person's body.
+SEXLESS = ("vampire", "zombie", "goblin")
+BUILDS = {"brawler": "broad", "monk": "broad", "warden": "broad", "thief": "slim", "ninja": "slim", "assassin": "slim", "goblin": "slim"}
+STANCES = {
+    "brawler": "wide", "monk": "wide", "warden": "wide", "knight": "wide", "black_knight": "wide", "samurai": "wide",
+    "wizard": "narrow", "priest": "narrow", "white_mage": "narrow", "time_caster": "narrow", "warlock": "narrow",
+    "saint": "narrow", "hedge_mage": "narrow", "vampire": "narrow", "goblin": "squat", "zombie": "squat",
+}
 
-def people(m):
-    j = m.id
-    knight = j == "knight"
-    sq = j == "squire"
-    bw = j == "brawler"
-    ch = j == "chemist"
-    vamp = j == "vampire"
-    zom = j == "zombie"
-    gob = j == "goblin"
-    elf = j == "elf"
-    pri = j == "priest"
-    wiz = j in ("wizard", "hedge_mage")
-    wm = j == "white_mage"
-    tc = j == "time_caster"
-    mage = wiz or pri or wm or tc
-    bow = j in ("fletcher", "brigand_archer")
-    brig = j == "brigand"
-    fem = j in ["fletcher", "chemist", "elf", "time_caster", "white_mage", "brigand_archer"]
-    cloth, edge, _hair, skin, eye = CLOTH, EDGE, HAIR, SKIN, IRIS
-    trim = G2 if wm or pri else G
-    metal = METAL
-    b = m.ball
-    w = m.path
-    rod = m.rod
-    lo = m.loft
-    pl = m.plate
-    gem = m.gem
-    box = m.box
-    m.joint("Torso", (0, 90, 0), "")
-    m.socket("Head", (-4 if zom else 0, 145 if zom else 157, 12 if zom else 6 if gob else 2))
-    # stance
-    for s in S:
-        x = s * (13 if mage or vamp else 24 if bw else 19)
-        hip = V(9 * s, 87, 0)
-        knee = V(0.75 * x, 51, 11 if s == -1 else 2)
-        foot = V(x, 10, 9 if s == -1 else -7)
-        if mage or vamp:
-            hip = V(s * 7, 84, -2)
-            knee = V(s * 9, 49, -1)
-            foot = V(s * 11, 10, 4 if s < 0 else -6)
-        if gob or zom:
-            knee += V(s * 8, 1, 8)
-        if bw:
-            knee += V(s * 4, 0, 9)
-        m.joint("Thigh" + side(s), hip, "")
-        w(
-            [hip + Y * 6, hip - Y * 10, knee + Y * 8, knee, knee - Y * 5],
-            [8, 10.2, 7.8, 8.1, 6],
-            skin if gob else LEG,
-            1.1,
-        )
-        m.joint("Shin" + side(s), knee, "Thigh" + side(s))
-        m.socket("Foot" + side(s), foot)
-        w(
-            [knee, knee - Y * 9, foot + Y * 12, foot, foot - Y * 5],
-            [6, 8.2, 5.5, 5.2, 6],
-            tint(BOOT, 0.55),
-            1.1,
-        )
-        with m.at(foot, R(0, s * 17, 0)):
-            lo([(-10, 7, 13, 5), (-7, 7.6, 14.6, 5), (-4, 7.1, 14, 5)], Black, sharp=0.57)
-            lo([(-6, 7.4, 14, 5), (-1, 7.5, 13.8, 5), (2, 7, 9, 1), (7, 6.1, 7, 0)], BOOT, sharp=0.63)
-            for i in range(3 if knight else 1):
-                b((0, -2 + i, 14 - i * 4), (7.4, 3.8, 5), tint(BOOT, 1.08 + i * 0.11), R(9, 0, 0), sm=0)
-            lo([(2, 6.5, 7), (4, 6.9, 7.6), (6, 6.3, 7)], G if knight else L2, sharp=0.7)
-        end = mix(foot, knee, 0.79)
-        w(
-            [foot, foot + Y * 8, end - Y * 6, end, end + Y * 2],
-            [5.4, 6.3, 8.6, 8.1, 8.7],
-            BOOT,
-            1.07,
-            sharp=0.83,
-        )
-        rod(end - 2 * Y, end + Y * 1, 8.9, G if knight else tint(L, 1.4), d=1.08)
-        if knight or brig or sq:
-            with m.at(end + Z * 7, R(0, 10 * s, 0)):
-                pl([(-7, 1), (0, 10), (7, 1), (4, -9), (0, -22), (-4, -9)], LEG, 4, 4)
-                pl([(-8, 5), (0, 13), (8, 5), (6, -1), (0, -6), (-6, -1)], G if knight else St, 2, 5)
-                pl([(-6, 5, 2), (0, 11, 2), (6, 5, 2), (0, -3, 2)], LEG, 2, 5)
-        else:
-            for k in [12, 21]:
-                rod(mix(foot, end, k / 32), mix(foot, end, (k + 2) / 32), 7.7 if k == 12 else 8.6, B, d=1.14)
-    m.joint("Waist", (0, 90, 0), "")
-    # coat, folded panels and spine
-    if mage or vamp:
-        r = 36 if mage else 29
-        length = 14 if not vamp else 37
-        skirt = [
-            (length, r, r * 0.68, -6),
-            (length + 4, r * 0.98, r * 0.675, -5),
-            (53, 23, 16, -2),
-            (94, 16, 12),
-        ]
-        lo(skirt, cloth, 24, fold=0.07, sm=0)
-        lo(
-            [
-                (length - 0.5, r + 1, r * 0.68 + 1, -6),
-                (length + 1, r + 1, r * 0.68 + 1, -6),
-                (length + 2, r + 0.5, r * 0.68 + 0.5, -5),
-            ],
-            trim,
-            24,
-            fold=0.07,
-            sm=0,
-        )
+
+class Look(Rig):
+    """Garment helpers shared by the designs."""
+
+    def __init__(self, m, b, job):
+        super().__init__(m, b)
+        self.job = job
+        self.meta = {}
+        self.skirts = False
+
+    # --- legs ---------------------------------------------------------------
+
+    def trousers(self, col, shin_end=0.6, add=0.5, thigh_add=None, sharp=1.0, flare=0.0, gather=None):
+        """Trouser legs. flare widens them toward the ankle (wide hakama or sailor cut);
+        gather closes a flared leg into a cuff of that colour just above shin_end."""
+        b = self.b
         for s in S:
-            a = V(s * 6, 98, 13)
-            c = V(s * 10, length, 19)
-            w([a, V(s * 7, 60, 16), c + Y * 2, c + Y * (-5)], [5, 6, 7, 0.06], edge, 0.23, 4)
-            rod(c - Y * 3, c + Y * 4, 1.6, G, n=4)
-            gem(c + V(0, 12, 2), 2.4, 5, cloth)
-    else:
-        lo([(72, 23, 16, -2), (87, 19, 13), (97, 16, 12)], cloth, 16, fold=0.075)
-        for k in range(12):
-            a = 30 * k
-            with m.at(r=R(0, a, 0)):
-                l = 29 if k == 0 or k == 6 else 15 + 5 * (k % 3 == 0)
-                if zom:
-                    l += k * 13 % 15
-                if elf:
-                    l *= 1.18
-                rd = 16 + 6 * abs(sin(radians(a)))
-                co = cloth if not elf else (edge if k % 2 == 0 else "2d995e")
-                w(
-                    [
-                        (0, 92, rd * 0.69),
-                        (0, 78, rd * 0.94),
-                        (0, 78 - l * 0.61, rd + 3),
-                        (s * 3 if zom else 0, 78 - l, rd + 4),
-                    ],
-                    [4, 6.3, 6 if not elf else 4, 0.1],
-                    co if k % 2 == 0 else tint(co, 0.8),
-                    0.25,
-                    4,
+            self.thigh_tube(s, grow(b.thigh(), add if thigh_add is None else thigh_add), col, sharp=sharp)
+            if shin_end > 0:
+                prof = cut(grow(b.shin(), add), -0.09, shin_end)
+                if flare:
+                    prof = [(t, r + flare * max(0.0, t) ** 0.8) for t, r in prof]
+                if gather is not None:
+                    r = at_t(b.shin(), shin_end) + add + 1.0
+                    prof = [(t, q) for t, q in prof if t < shin_end - 0.12] + [(shin_end - 0.12, at_t(prof, shin_end - 0.12)), (shin_end - 0.03, r - 0.3)]
+                    self.shin_tube(s, [(shin_end - 0.07, r - 0.5), (shin_end - 0.06, r), (shin_end, r), (shin_end + 0.01, r - 0.6)], gather)
+                self.shin_tube(s, prof, col, sharp=sharp)
+
+    def boots(self, col, top=0.3, add=1.5, cuff=None, cuff_add=2.3, flare=0.0, sharp=0.92):
+        """Boot shafts from `top` (0 knee, 1 ankle) into the foot, with an optional cuff."""
+        b = self.b
+        for s in S:
+            prof = grow(cut(b.shin(), top, 1.1), add)
+            if flare:
+                prof = [(t, r + flare * max(0.0, 1 - (t - top) / 0.25)) for t, r in prof]
+            self.shin_tube(s, prof, col, sharp=sharp)
+            if cuff is not None:
+                r = at_t(b.shin(), top) + cuff_add + flare
+                self.shin_tube(s, [(top - 0.035, r - 0.5), (top - 0.02, r), (top + 0.05, r), (top + 0.065, r - 0.7)], cuff, sharp=sharp)
+
+    def shin_band(self, s, t0, t1, add, col, part=None, sharp=0.92):
+        b = self.b
+        with self.m.at(part=part or "Shin" + side(s)):
+            r0, r1 = at_t(b.shin(), t0) + add, at_t(b.shin(), t1) + add
+            self.m.tube(self.legs[s][1], self.legs[s][2], [(t0, r0 - 0.4), (t0 + 0.01, r0), (t1 - 0.01, r1), (t1, r1 - 0.4)], col, sharp=sharp)
+
+    def feet(self, style, col, sole=Black, trim=None):
+        for s in S:
+            foot(self.m, self.b, s, self.legs[s][2], style, col, sole, trim)
+
+    def knee_cop(self, col, trim=None, part="legs", size=1.0):
+        """A rounded knee guard over the joint, hidden by greaves."""
+        b = self.b
+        for s in S:
+            lat, down, fwd = self.shin_basis(s)
+            r = at_t(b.shin(), 0.0)
+            p = self.on_shin(s, 0.03) + fwd * (r - 0.6)
+            with self.m.at(part="Shin" + side(s) + ("/" + part if part else "")):
+                self.m.ball(p, (r * 0.8 * size, r * 0.72 * size, r * 0.48 * size), col, sm=0.5)
+                if trim is not None:
+                    self.m.ball(p + fwd * r * 0.32 * size, (r * 0.36 * size, r * 0.34 * size, r * 0.26 * size), trim, n=8, sm=0.3)
+
+    def shin_plate(self, col, trim=None, t0=0.08, t1=0.82, part="legs"):
+        """A plate on the front of the shin that follows it, hidden by greaves."""
+        b = self.b
+        for s in S:
+            lat, down, fwd = self.shin_basis(s)
+            with self.m.at(part="Shin" + side(s) + ("/" + part if part else "")):
+                pts = []
+                for t, w in ((t0, 0.55), (t0 + 0.12, 0.95), ((t0 + t1) / 2, 0.85), (t1, 0.42)):
+                    r = at_t(b.shin(), t) + 1.6
+                    pts.append((t, r, w))
+                for i in range(len(pts) - 1):
+                    pass
+                prof = [(t, r) for t, r, _ in pts]
+                c0 = self.on_shin(s, t0)
+                c1 = self.on_shin(s, t1)
+                self.m.path(
+                    [self.on_shin(s, t) + fwd * (r * 0.62) for t, r, _ in pts],
+                    [r * w for _, r, w in pts],
+                    col,
+                    0.34,
+                    6,
+                    axis=lat,
+                    sharp=0.7,
                 )
-                if knight and k not in (0, 6):
-                    for i in range(2):
-                        with m.at((0, 86 - i * 6, rd * 0.91 + i * 2.3), R(-18, 0, 0)):
-                            pl([(-5, 4), (5, 4), (6, -3), (0, -6), (-6, -3)], METAL, 2, 2)
-                            b((0, -3, 1.6), 0.88, G2, n=5)
-                if k == 0 and not zom:
-                    gem((0, 70, rd + 4), 3, 7, edge if not knight else G2)
-    m.part = "Torso"
-    lo(
-        [
-            (82, 17, 12),
-            (102, 16, 11),
-            (120, 21 if not fem else 18, 12.8),
-            (131, 24, 13),
-            (137, 19, 10),
-            (142, 8, 8),
-        ],
-        skin if bw or gob else cloth,
-        sharp=0.85,
-    )
-    if knight or brig or vamp or ch or sq or bow:
-        body = metal if knight or brig or vamp else edge if ch else tint(cloth, 0.95)
-        lo(
-            [(96, 17, 12), (102, 18, 13), (112, 19, 14), (124, 24, 16, 1), (133, 23, 14), (139, 11, 10)],
-            body,
-            sharp=0.78,
-        )
-        if knight or vamp or brig:
-            for i in range(3):
-                y = 97 + i * 5
-                lo(
-                    [
-                        (y, 18 + i * 0.7, 13.5 + i * 0.5),
-                        (y + 1, 18.8 + i * 0.7, 14.2 + i * 0.5),
-                        (y + 6, 18 + i * 0.7, 14 + i * 0.5),
-                    ],
-                    tint(body, 1 + i * 0.15),
-                    sharp=0.8,
-                )
-            for s in S:
-                pl(
-                    [(0, 112, 15), (17 * s, 117, 13), (22 * s, 130, 9), (16 * s, 136, 11), (0, 131, 16)],
-                    metal,
-                    2,
-                    4,
-                )
-                for i in [0, 1, 2]:
-                    a = V(s * (2 + i * 2), 114 + i, 17.1)
-                    u = V(s * (13 + i * 3), 134 - i * 2, 13)
-                    w([a, mix(a, u, 0.55) + Z * 3, u], [0.2, 1.35, 0.1], G if knight else St, 0.7, 4, axis=Y)
-            gem((0, 126, 18), 4, 7, TEAM if knight else JEWEL)
-        else:
-            w(
-                [(-18, 133, 9), (-9, 123, 16), (0, 115, 16), (14, 98, 10.6)],
-                [3.4, 3.4, 3.6, 3.4],
-                L,
-                0.36,
-                6,
-                axis=Y,
-            )
-            for i in range(3):
-                b((9 - i * 3, 104 + i * 3, 14 + i * 1.45), 1.03, G, n=5)
-            if sq:
+                if trim is not None:
+                    self.m.path(
+                        [self.on_shin(s, t) + fwd * (r * 0.62 + r * 0.3) for t, r, _ in pts[:3]],
+                        [0.6, 0.9, 0.5],
+                        trim,
+                        1,
+                        5,
+                    )
+
+    # --- waist --------------------------------------------------------------
+
+    def hips(self, col, add=0.4):
+        with self.m.at(part="Waist"):
+            self.m.shell(self.b.hips(add), col, n=24, sharp=0.9)
+
+    def belt(self, col, buckle=G, lo=None, hi=None, add=1.0, jewel=None, studs=None, part="Waist/belt"):
+        b = self.b
+        lo = b.hip_y - 1 if lo is None else lo
+        hi = lo + 8.5 if hi is None else hi
+        rows = b.band(lo, hi, add)
+        with self.m.at(part=part):
+            r0 = rows[0]
+            r1 = rows[-1]
+            self.m.shell([(r0[0], r0[1] - 0.6, r0[2] - 0.6, r0[3] - 0.6), *[(y, w, f, k) for y, w, f, k in rows], (r1[0], r1[1] - 0.6, r1[2] - 0.6, r1[3] - 0.6)], col, n=24, sharp=0.85)
+            mid = (lo + hi) / 2
+            front = b.girth_at(mid, add)[1]
+            if buckle is not None:
+                self.m.box((0, mid, front + 0.6), (4.2, (hi - lo) * 0.42, 1.0), buckle, bev=0.6)
+                self.m.box((0, mid, front + 1.4), (2.8, (hi - lo) * 0.26, 0.6), tint(col, 0.6))
+            if jewel is not None:
+                self.m.gem((0, mid, front + 1.9), 1.6, 2.4, jewel)
+            if studs is not None:
+                w, f, k = b.girth_at(mid, add)
+                for a in range(-150, 180, 30):
+                    if abs(a) < 20:
+                        continue
+                    t = radians(a)
+                    self.m.ball((sin(t) * (w + 0.3), mid, cos(t) * ((f if cos(t) > 0 else k) + 0.3)), 0.8, studs, n=5)
+
+    def skirt(self, col, length=26, flare=1.0, panels=12, alt=None, top=None, edge=None, sides=None, add=1.2, part=None, tip=0.1, depth=0.25, start=0):
+        """Pleated panels from the waist on two hinged halves that follow the thighs."""
+        b = self.b
+        top = b.hip_y + 1.5 if top is None else top
+        self._skirt_joints()
+        for k in range(panels):
+            a = (k + 0.5) * 360 / panels + start
+            t = radians(a)
+            u = V(sin(t), 0, cos(t))
+            s = 1 if sin(t) >= 0 else -1
+            ln = length * (sides if sides is not None and abs(cos(t)) < 0.5 else 1.0)
+            pts = []
+            widths = []
+            for i, y in enumerate(np.linspace(top, top - ln, 5)):
+                w, f, kk = b.girth_at(min(y, b.hip_y + 10), 0.6 if i == 0 else add)
+                rad = max(w * abs(sin(t)), (f if cos(t) > 0 else kk) * abs(cos(t)))
+                if i:
+                    rad = self._clear(y, u, rad) + flare * (top - y) * 0.12
+                pts.append(u * rad + Y * y)
+            seg = 2 * pi * np.linalg.norm(pts[0][[0, 2]]) / panels * 0.62
+            widths = [seg, seg * 1.18, seg * 1.25, seg * 1.2, tip]
+            c = col if k % 2 == 0 or alt is None else alt
+            with self.m.at(part=(part or "Skirt") + side(s)):
+                self.m.path(pts, widths, c if k % 2 == 0 else tint(c, 0.86), depth, 4, axis=V(cos(t), 0, -sin(t)))
+                if edge is not None:
+                    e = [p + u * 0.5 for p in pts[2:]]
+                    self.m.path(e, [seg * 1.27, seg * 1.22, tip * 1.2], edge, depth, 4, axis=V(cos(t), 0, -sin(t)))
+
+    def _skirt_joints(self):
+        if self.skirts:
+            return
+        self.skirts = True
+        for s in S:
+            self.m.joint("Skirt" + side(s), self.legs[s][0], "Waist")
+        self.m.part = "Waist"
+
+    def _clear(self, y, u, r):
+        """Push a skirt radius out until it clears both thighs at height y."""
+        b = self.b
+        need = r
+        for s in S:
+            hip, knee, _ = self.legs[s]
+            if y > hip[1] - 2 or y < knee[1] - 4:
+                continue
+            t = (hip[1] - y) / (hip[1] - knee[1])
+            c = hip + (knee - hip) * t
+            rr = at_t(b.thigh(), t) + 2.2
+            # Distance along u that clears the thigh circle around c.
+            cu = c[0] * u[0] + c[2] * u[2]
+            perp = abs(c[0] * u[2] - c[2] * u[0])
+            if perp < rr:
+                need = max(need, cu + np.sqrt(rr * rr - perp * perp))
+        return need
+
+    # --- torso --------------------------------------------------------------
+
+    def torso_shell(self, col, add=1.0, lo=None, hi=None, front=0.0, back=0.0, sharp=0.9, part="Torso"):
+        b = self.b
+        with self.m.at(part=part):
+            self.m.shell(b.torso(add, front, back, lo, hi), col, n=28, sharp=sharp, bust=b.bust(add))
+
+    def front_at(self, y, add=1.0, x=0.0):
+        """z of the torso's front surface at height y (and x across)."""
+        b = self.b
+        rows = b.torso(add)
+        ys = [r[0] for r in rows]
+        w = float(np.interp(y, ys, [r[1] for r in rows]))
+        f = float(np.interp(y, ys, [r[2] for r in rows]))
+        z = f * max(0.0, 1 - (abs(x) / max(w, 1)) ** 2.2) ** (1 / 2.2)
+        bust = b.bust(add)
+        if bust:
+            by, spread, height, bx, bw = bust
+            k = height * np.exp(-(((y - by) / spread) ** 2))
+            z += k * (np.exp(-(((x - bx) / bw) ** 2)) + np.exp(-(((x + bx) / bw) ** 2)))
+        return z
+
+    def back_at(self, y, add=1.0):
+        rows = self.b.torso(add)
+        return float(np.interp(y, [r[0] for r in rows], [r[3] for r in rows]))
+
+    def width_at(self, y, add=1.0):
+        rows = self.b.torso(add)
+        return float(np.interp(y, [r[0] for r in rows], [r[1] for r in rows]))
+
+    def rings(self, col, ys, add=1.35, part="Torso/armor", h=0.7):
+        """Thin bands around the torso: quilting, lames or lacing rows."""
+        b = self.b
+        with self.m.at(part=part):
+            for y in ys:
+                rows = b.torso(add)
+                yy = [r[0] for r in rows]
+                w, f, k = (float(np.interp(y, yy, [r[i] for r in rows])) for i in (1, 2, 3))
+                self.m.shell([(y - h, w - 0.3, f - 0.3, k - 0.3), (y - h * 0.4, w, f, k), (y + h * 0.4, w, f, k), (y + h, w - 0.3, f - 0.3, k - 0.3)], col, n=28, sharp=0.9, bust=b.bust(add) if b.f else None)
+
+    def strap(self, col, a, c, add=1.6, w=1.6, part="Torso/armor", d=0.4):
+        """A strap across the chest from point a to c (x, y) hugging the front surface."""
+        pts = []
+        for t in np.linspace(0, 1, 7):
+            x = a[0] + (c[0] - a[0]) * t
+            y = a[1] + (c[1] - a[1]) * t
+            pts.append(V(x, y, self.front_at(y, add, x)))
+        with self.m.at(part=part):
+            self.m.path(pts, [w] * len(pts), col, d, 5, axis=Z)
+        return pts
+
+    def neck(self, col=SKIN):
+        super().neck(col)
+
+    # --- arms ----------------------------------------------------------------
+
+    def sleeve(self, s, sh, el, wr, col, add=0.8, fore_to=1.0, upper=True, fore=True, sharp=1.0):
+        b = self.b
+        if upper:
+            self.upper_tube(s, sh, el, grow(b.upper(), add), col, sharp=sharp)
+        if fore:
+            self.fore_tube(s, el, wr, cut(grow(b.fore(), add), -0.12, fore_to), col, sharp=sharp)
+
+    def cuff(self, s, el, wr, col, t0=0.72, t1=1.0, add=1.8, sharp=1.0):
+        b = self.b
+        r0, r1 = at_t(b.fore(), t0) + add, at_t(b.fore(), t1) + add
+        self.fore_tube(s, el, wr, [(t0 - 0.02, r0 - 0.4), (t0, r0), (t1, r1), (t1 + 0.02, r1 - 0.5)], col, sharp=sharp)
+
+    def bell(self, s, el, wr, col, edge=None, flare=6.5, trim=None):
+        """A wide sleeve that opens from the elbow."""
+        b = self.b
+        r = at_t(b.fore(), 0.0) + 1.5
+        prof = [(-0.15, r), (0.2, r + flare * 0.25), (0.7, r + flare * 0.8), (0.92, r + flare), (0.96, r + flare * 0.92)]
+        self.fore_tube(s, el, wr, prof, col, n=16)
+        if edge is not None:
+            self.fore_tube(s, el, wr, [(0.8, r + flare * 0.9 + 0.3), (0.82, r + flare * 0.95 + 0.4), (0.96, r + flare + 0.4), (0.98, r + flare)], edge, n=16)
+        if trim is not None:
+            self.fore_tube(s, el, wr, [(0.78, r + flare * 0.86 + 0.5), (0.785, r + flare * 0.9 + 0.65), (0.81, r + flare * 0.92 + 0.65), (0.815, r + flare * 0.92 + 0.5)], trim, n=16)
+
+    def pauldron(self, s, sh, col, trim=None, layers=3, size=1.0, part=None, gem=None, spikes=None, tilt=10):
+        b = self.b
+        k = b.sx / 22.4 * size
+        with self.m.at(part=part or "Arm" + side(s) + "/armor.shoulder"):
+            for i in range(layers):
+                y = sh[1] - 5 + i * 5.5 * k
+                rx = (11 + i * 1.4) * k
+                with self.m.at((s * (b.sx + 3 - i * 1.0) * (1 if i else 1), y, 0), R(0, 0, s * tilt)):
+                    self.m.loft([(-3 * k, rx, 12.5 * k), (0, rx + 0.5, 13.2 * k), (6 * k, rx * 0.8, 9.5 * k), (9 * k, rx * 0.25, 4 * k)], tint(col, 1 + 0.08 * i), sharp=0.83)
+                    if trim is not None:
+                        self.m.loft([(-4 * k, rx + 0.2, 12.7 * k), (-3 * k, rx + 1, 13.6 * k), (-1.6 * k, rx + 0.9, 13.4 * k)], trim, sharp=0.83)
+                    if gem is not None and i == layers - 1:
+                        self.m.gem((0, 3 * k, 12 * k), 1.6, 2.8, gem)
+            if spikes is not None:
                 for i in range(3):
-                    rod((-10, 107 + i * 5, 14 + i * 0.8), (10, 107 + i * 5, 14 + i * 0.8), 0.84, G)
-    if bw:
+                    p = V(s * (b.sx + 6 - i), sh[1] + 6 * k + i, 2 - i * 5)
+                    self.m.path([p, p + V(s * 5, 9 - i * 2, -2)], [2.4 * k, 0.05], spikes, n=6)
+
+    def gloves(self, col, cuff=None, knuckle=None):
         for s in S:
-            b((s * 10, 124, 9), (11.2, 7, 6.6), skin, R(10, 0, 8 * s))
-            for i in range(3):
-                b((s * 4.9, 113 - i * 6, 10), (5, 4.4, 3.2), tint(skin, 0.96))
-        w([(-14, 136, 5), (-8, 125, 16), (0, 114, 15), (13, 97, 10)], [5, 5, 5, 4], TEAM, 0.4, 8, axis=Y)
-    if mage or elf:
+            fist(self.m, self.b, s, self.grips[s], col, knuckle=knuckle)
+
+    def hands(self, col=SKIN):
         for s in S:
-            w(
-                [(s * 12, 140, 2), (s * 14, 129, 12), (s * 11, 117, 13), (s * 6, 94, 12)],
-                [4, 6, 4, 3.5],
-                edge,
-                0.38,
-                6,
-            )
-            w(
-                [(s * 12, 139, 6), (s * 13, 129, 15), (s * 10, 117, 15), (s * 6, 94, 13)],
-                [0.3, 0.89, 0.94, 0.45],
-                G,
-                0.82,
-                5,
-            )
-        for i in range(3):
-            gem((0, 104 + i * 6, 13.3), 1.35, 2, edge)
-    m.part = "Waist"
-    lo([(87, 19, 14), (88, 20, 14.8), (97, 18.5, 14), (98, 17, 13)], L if not bw else TEAM, sharp=0.8)
-    for y in (88, 96):
-        lo(
-            [(y, 20.2 - (y - 88) * 0.16, 15.1), (y + 1, 20 - (y - 88) * 0.16, 15)],
-            G if not zom else L2,
-            sharp=0.8,
-        )
-    box((0, 92, 15.3), (6, 4.3, 1.8), G, bev=0.7)
-    box((0, 92, 17), (4, 2.6, 1), B)
-    gem((0, 92, 18), 2, 3.1, eye if mage else TEAM)
-    for s in S:
-        with m.at((s * 15, 88, 10), R(0, s * 35, -9 * s)):
-            if ch or (wiz and s > 0):
-                for i, t in enumerate([Aq, JEWEL]):
-                    with m.at((i * 6 - 3, 0, 4)):
-                        lo([(-9, 0, 0), (-7, 2.9, 3), (-1, 3, 3), (1, 1.7, 1.7), (4, 1.7, 1.7)], t, 8)
-                        rod((0, 0, 0), (0, 3, 0), 2.45, Br)
-                        rod((0, 3, 0), (0, 5, 0), 1.6, L)
-            elif not knight:
-                box(O, (5, 5, 3.5), L, bev=1)
-                box((0, 2, 2), (5.5, 3, 2.1), L2, bev=0.6)
-                b((0, 0.3, 4.2), 1, G, n=6)
-    m.part = "Torso"
-    rod((0, 131, 1), (0, 154, 2), 8, skin)
-    # Cape with individually pleated panels
-    if mage or knight or vamp or elf or sq or bow or brig:
-        m.joint("Mantle", (0, 134, -9))
-        l = 16 if knight or vamp or mage else 55 if elf or bow else 78
-        mantle = TEAM if knight or tc or prim(j) or vamp or sq else tint(cloth, 0.78)
-        for k in range(-3, 4):
-            x = k * 6
-            wid = 1.3 if not vamp else 1.55
-            bot = V(x * 1.63 * wid + 9, l + abs(k) * 2 - (k % 2) * 9, -32 - 12 * (vamp) + 0.023 * x * x)
-            a = V(x, 136 - abs(k), -6 - 8 * (1 - abs(k) / 4))
-            c = V(x * 1.32, 111, -21 + 0.024 * x * x)
-            w(
+            fist(self.m, self.b, s, self.grips[s], col)
+
+    def set_arms(self, poses):
+        """poses: {s: (elbow, grip)}. Declares joints; returns {s: (shoulder, elbow, wrist)}."""
+        self.grips = {}
+        out = {}
+        for s in S:
+            el, gr = poses[s]
+            sh, el, wr, gr = self.arm(s, V(*el), V(*gr))
+            self.grips[s] = gr
+            out[s] = (sh, el, wr)
+        return out
+
+    def default_arms(self, right=None, left=None):
+        """Relaxed arms, scaled to the body; right/left override (elbow, grip) per side."""
+        b = self.b
+        poses = {}
+        for s in S:
+            x = b.sx
+            el = (s * (x + 5.5), b.shoulder_y - 23, -2)
+            gr = (s * (x + 8.2), b.shoulder_y - 43, 8)
+            poses[s] = (el, gr)
+        if right:
+            poses[-1] = right
+        if left:
+            poses[1] = left
+        return self.set_arms(poses)
+
+    # --- cape, collar --------------------------------------------------------
+
+    def cape(self, col, length=78, width=1.0, edge=None, panels=7, hem=None, tattered=False, z=None, leafy=False):
+        b = self.b
+        m = self.m
+        m.joint("Mantle", b.mantle)
+        top_y = b.shoulder_y + 7
+        back = self.back_at(top_y - 8, 1.0)
+        half = (panels - 1) / 2
+        for k in range(panels):
+            i = k - half
+            x = i * 6 * (b.sx / 22.4) * width
+            a = V(x, top_y - abs(i), -back * 0.55 - 5 * (1 - abs(i) / (half + 1)))
+            c = V(x * 1.32, top_y - 25, -self.back_at(top_y - 25, 1.0) - 6 + 0.024 * x * x)
+            drop = length + abs(i) * 2 - (k % 2) * (9 if tattered else 6 if leafy else 4)
+            bot = V(x * 1.63 + 0.0, drop, -32 + 0.023 * x * x - (6 if tattered else 0))
+            m.path(
                 [a, c, mix(c, bot, 0.7), bot + Y * 7, bot],
-                [5.5, 6.9, 8 * wid, 7 * wid, 0.15],
-                tint(mantle, 1 - 0.16 * (k % 2)),
+                [5.5, 6.9, 8 * width, 7 * width * (0.7 if leafy else 1), 0.15 if not tattered else 2.5],
+                tint(col, 1 - 0.14 * (k % 2)),
                 0.33,
                 6,
             )
-            if abs(k) == 3:
-                w([a, c, bot], [1, 1.9, 0.3], G if mage or knight else Mar, n=6)
-    m.joint("Insignia", (0, 133, 0))
-    # collars, scarf and throat jewel
-    if vamp:
-        for s in S:
-            pl([(0, 126, -15), (s * 26, 136, -12), (s * 39, 172, -16), (s * 13, 155, -16)], TEAM, 5, 4)
-    if not zom:
-        lo(
-            [(126, 10, 8, 4), (134, 22, 15.5), (141, 17, 13), (142 if not bow else 151, 13.5, 12)],
-            cloth if mage or bw or gob or elf else TEAM,
-            sharp=0.78,
-        )
-        for s in S:
-            w(
-                [(s * 19, 138, 2), (s * 13, 134, 12), (0, 128, 17)],
-                [3, 3.3, 1.7],
-                edge if not knight else TEAM,
-                0.76,
-                6,
-            )
-        gem((0, 132, 17.8), 3.5, 5.2, JEWEL)
-    if zom:
-        for i in range(4):
-            w(
-                [(-18, 119 + i * 3, 8), (0, 112 + i * 4, 13), (14, 105 + i * 5, 9)],
-                [2, 1, 0.1],
-                Mar,
-                0.6,
-                5,
-                Y,
-            )
-        w([(-24, 122, 3), (-15, 136, 7), (11, 135, 8), (19, 122, 8)], [3, 6, 5, 1], edge)
-        for i in range(3):
-            w(
-                [(10 + i * 4, 132, 8), (13 + i * 3, 127, 9), (8 + i * 4, 114 + i % 2 * 6, 11)],
-                [3, 3, 0.1],
-                edge,
-                0.5,
-            )
-    # arms
-    for s in S:
-        a = V(23 * s, 129, 0)
-        el = V(30 * s, 106, -2)
-        p = V(32 * s, 85, 9)
-        fist = 6
-        hand = skin if bw or gob or zom or vamp or mage else GLOVE
-        if s == -1 and mage:
-            p = V(-38, 112, 24)
-            el = V(-31, 103, 2)
-        if s == 1 and mage:
-            p = V(27, 87, 8)
-        if j == "hedge_mage" and s == 1:
-            p = V(34, 109, 23)
-        if pri and s == 1:
-            p = V(6, 115, 21)
-            el = V(28, 100, 10)
-        if tc and s == 1:
-            p = V(39, 126, 22)
-            el = V(32, 104, 8)
-        if wm and s == 1:
-            p = V(35, 96, 17)
-        if wiz and s == 1 and j != "hedge_mage":
-            p = V(42, 113, 23)
-            el = V(33, 100, 8)
-        if sq and s == 1:
-            p = V(21, 94, 15)
-            el = V(35, 107, 0)
-        if knight and s == 1:
-            p = V(29, 103, 19)
-        if s == -1 and (knight or sq or brig):
-            p = V(-35, 88, 16)
-            el = V(-31, 105, 1)
-        if s == -1 and ch:
-            p = V(-34, 105, 23)
-        if bow and s == -1:
-            p = V(-36, 95, 21)
-        if bw:
-            el = V(34 * s, 105, 8)
-            p = V(23 * s, 126 if s == 1 else 116, 26)
-            fist = 8
-        if elf and s == -1:
-            p = V(-37, 86, 17)
-        if zom or vamp:
-            el = V(s * 33, 104, 5)
-            p = V(s * 37, 102 + 15 * s, 25)
-        if gob:
-            p = V(41 * s, 78, 16)
-        arm = skin if bw or gob or zom else cloth
-        m.joint("Arm" + side(s), a)
-        m.socket("Grip" + side(s), p)
-        w([a + Y * 5, a, mix(a, el, 0.52), el - Y * 3], [6, 9.4, 8.4, 6.6], arm, 1.1)
-        if mage:
-            w([a, el], [9.5, 11], cloth, 1.02, 12, X)
-        m.joint("Hand" + side(s), el, "Arm" + side(s))
-        w([el + Y * 3, el, mix(el, p, 0.45), p], [6.5, 7.6, 7.1, 4.7], arm)
-        if mage:
-            w([el + Y * 3, el, mix(el, p, 0.63), mix(el, p, 0.86)], [10.6, 11, 12.4, 13], cloth, 1.02, 12, X)
-            w([mix(el, p, 0.71), mix(el, p, 0.81), mix(el, p, 0.87)], [13, 13.6, 13.2], edge, 1.02, 12)
-            rod(mix(el, p, 0.805), mix(el, p, 0.86), 13.9, G, 12)
-        if not mage and not zom:
-            co = GLOVE
-            w([mix(el, p, 0.12), mix(el, p, 0.27), mix(el, p, 0.8), p], [8.2, 8.5, 5.9, 5.5], co)
-            for i in range(5 if bw or knight else 2):
-                t = 0.2 + i * (0.14 if bw or knight else 0.49)
-                rod(
-                    mix(el, p, t),
-                    mix(el, p, t + 0.087),
-                    9.2 - (t - 0.2) * 4.4,
-                    tint(Br, 1.3) if knight else TEAM if bw else G,
-                )
-        m.part = "Arm" + side(s)
-        if not gob and not zom:
-            pa = metal if knight or brig or vamp else edge if elf or mage or ch else cloth
-            for i in range(3 if knight or vamp or brig else 2 if not bw else 1):
-                y = 124 + i * 6
-                rx = 11 + i * 1.36
-                with m.at((s * (26 - i * 1), y, 0), R(0, 0, s * 10)):
-                    lo(
-                        [(-3, rx, 12), (0, rx + 0.4, 12.8), (6, rx * 0.78, 9), (9, rx * 0.21, 4)],
-                        tint(pa, 1 + 0.09 * i),
-                        sharp=0.83,
-                    )
-                    lo(
-                        [(-4, rx + 0.2, 12.2), (-3, rx + 1, 13.2), (-1.5, rx + 0.9, 13)],
-                        G if not bw else W,
-                        sharp=0.83,
-                    )
-                    if knight or vamp:
-                        gem((0, 2, 12), 1.45, 2.65, TEAM)
-            if elf or wm or vamp or knight:
-                for i in range(3):
-                    t = V(s * (34 - i * 3), 130 + i, 7 - i * 4)
-                    w(
-                        [t - Y * 6, t + Y * 5, t + V(s * (6 + i * 1.65), 10 + i * 4, -4)],
-                        [2.1, 4, 0.08],
-                        G if knight else pa,
-                        0.6,
-                        4,
-                    )
-        with m.at(p, part="Hand" + side(s)):
-            b(O, (fist, fist * 1.04, fist * 1.05), hand)
-            if not zom and not vamp:
-                for k in range(4):
-                    b(
-                        (s * 1.5, (k - 1.5) * fist * 0.43, fist * 0.63),
-                        (fist * 0.69, fist * 0.25, fist * 0.49),
-                        tint(hand, 1.13) if not bw else TEAM,
-                        n=6,
-                    )
-                b((-s * fist * 0.71, 1, fist * 0.33), (2.6, 4.6, 3.4), hand, R(23, 0, -s * 21))
-            else:
-                for k in range(5):
-                    t = V((k - 2) * 2.3, 0, 4)
-                    w(
-                        [t, t + V((k - 2) * 1.4, 1, 6), t + V((k - 2) * 1.9, -6, 11)],
-                        [1.6, 1.4, 0.1],
-                        skin,
-                        n=5,
-                    )
-    if bow:
-        with m.at((11, 120, -15), R(-10, 0, -23), part="Torso"):
-            rod((0, -35, 0), (0, 15, 0), 7, L)
-            rod((0, 14, 0), (0, 18, 0), 7.6, G)
+            if edge is not None and abs(i) == half:
+                m.path([a, c, bot], [1, 1.9, 0.3], edge, n=6)
+
+    def collar(self, col, edge=None, gem=JEWEL, high=0.0, add=1.4):
+        """A standing collar on the Insignia joint, grown from the torso rows so it stays outside."""
+        b = self.b
+        m = self.m
+        m.joint("Insignia", (0, b.shoulder_y + 4, 0))
+        y0 = b.shoulder_y
+        neck = (5.6 if b.f else 7.0) * (1 + (b.g - 1) * 0.6) + 1.6
+        rows = []
+        for y in (y0 + 3, y0 + 4, y0 + 7, y0 + 10, y0 + 12.5 + high, y0 + 13 + high):
+            w = max(self.width_at(y, 1.0) + add, neck)
+            f = max(self.front_at(y, 1.0) + add, neck)
+            bk = max(self.back_at(y, 1.0) + add, neck)
+            rows.append((y, w, f, bk))
+        rows[0] = (rows[0][0], rows[0][1] - 1.0, rows[0][2] - 1.0, rows[0][3] - 1.0)
+        rows[-1] = (rows[-1][0], rows[-2][1] - 1.0, rows[-2][2] - 1.0, rows[-2][3] - 1.0)
+        m.shell(rows, col, n=24, sharp=0.85)
+        if edge is not None:
+            for s in S:
+                pts = []
+                for y, x in ((y0 + 10, rows[3][1] * 0.8), (y0 + 6, rows[2][1] * 0.5), (y0 + 3.5, 0)):
+                    pts.append(V(s * x, y, self.front_at(y, 1.0, s * x) + add + 0.7))
+                m.path(pts, [1.8, 2.2, 1.4], edge, 0.6, 6)
+        if gem is not None:
+            m.gem((0, y0 + 4, self.front_at(y0 + 4, 1.0) + add + 1.2), 2.6, 3.8, gem)
+
+
+    def clasp(self):
+        """The team jewel at the throat, on the Insignia joint where amulets hang, so every
+        uniform shows its side in battle and in dialogue. It sits on whatever is worn there."""
+        b = self.b
+        m = self.m
+        y = b.shoulder_y + 1.5
+        z = self.front_at(y, 1.0)
+        for part, items in m.geom.items():
+            if part.split("/")[0] in ("Torso", "Mantle"):
+                for vs, *_ in items:
+                    near = vs[(np.abs(vs[:, 0]) < 1.5) & (np.abs(vs[:, 1] - y) < 1.5)]
+                    if len(near):
+                        z = max(z, float(near[:, 2].max()))
+        m.joint("Insignia", (0, b.shoulder_y + 4, 0))
+        m.gem((0, y, z + 0.5), 1.7, 2.4, JEWEL)
+
+    # --- long garments ------------------------------------------------------
+
+    def robe(self, col, hem=12.0, flare=1.0, top=None, n=28, part="Waist", sharp=0.95, add=0.0):
+        """A long skirt on one rigid joint, from the waist to the hem. The legs take short steps
+        inside it (meta step), so it only has to clear their swing. Returns its rows."""
+        b = self.b
+        top = b.hip_y + 7 if top is None else top
+        w0, f0, k0 = b.girth_at(top, 1.6)
+        y1 = b.hip_y - 4
+        wh, fh, kh = b.girth_at(y1, 2.2)
+        ankle = abs(self.legs[1][2][0])
+        wb = (ankle + 13) * flare
+        db = 25 * flare
+        rows = [(top + 0.8, w0 - 0.7, f0 - 0.7, k0 - 0.7), (top, w0, f0, k0), (y1, wh, fh, kh)]
+        for t in (0.3, 0.62, 0.9, 1.0):
+            y = y1 + (b.ankle_y + 2 - y1) * t
+            e = t**0.85
+            rows.append((y, wh + (wb - wh) * e, fh + (db - fh) * e, kh + (db - kh) * e))
+        # A shorter layer keeps the same flare, so an overskirt always lies outside the robe.
+        full = sorted(rows)
+        ys = [q[0] for q in full]
+        cut_rows = [q for q in rows if q[0] > hem]
+        cut_rows.append((hem, *(float(np.interp(hem, ys, [q[i] for q in full])) for i in (1, 2, 3))))
+        rows = [(y, w + add, f + add, k + add) for y, w, f, k in cut_rows]
+        with self.m.at(part=part):
+            self.m.shell(rows, col, n=n, sharp=sharp)
+        self.robe_rows = rows
+        self.robe_sharp = sharp
+        return rows
+
+    def surface(self, rows, y, x=0.0, sharp=0.95, back=False):
+        """z of a shell's front (or back) at height y and x across."""
+        r = sorted(rows)
+        ys = [q[0] for q in r]
+        w = float(np.interp(y, ys, [q[1] for q in r]))
+        d = float(np.interp(y, ys, [q[3] if back else q[2] for q in r]))
+        k = max(0.0, 1 - (abs(x) / max(w, 0.1)) ** (2 / sharp)) ** (sharp / 2)
+        return -d * k if back else d * k
+
+    def ring(self, rows, y, col, h=1.0, add=0.5, part="Waist", sharp=0.95, n=28):
+        """A band around a shell at height y (hems, sashes, trims)."""
+        r = sorted(rows)
+        ys = [q[0] for q in r]
+        w, f, k = (float(np.interp(y, ys, [q[i] for q in r])) for i in (1, 2, 3))
+        with self.m.at(part=part):
+            self.m.shell([(y - h, w + add - 0.4, f + add - 0.4, k + add - 0.4), (y - h * 0.5, w + add, f + add, k + add), (y + h * 0.5, w + add, f + add, k + add), (y + h, w + add - 0.4, f + add - 0.4, k + add - 0.4)], col, n=n, sharp=sharp)
+
+    def robe_band(self, col, x, width=2.2, add=0.5, y0=None, y1=None, part="Waist", d=0.3):
+        """A vertical band down the robe's front at x (front edges, stoles)."""
+        rows = self.robe_rows
+        y0 = rows[1][0] if y0 is None else y0
+        y1 = rows[-1][0] + 0.5 if y1 is None else y1
+        pts = [V(x, y, self.surface(rows, y, x, self.robe_sharp) + add) for y in np.linspace(y0, y1, 7)]
+        with self.m.at(part=part):
+            self.m.path(pts, [width] * len(pts), col, d, 4, axis=X)
+
+    def hem_points(self, col, count=12, depth=7.0, width=None, alt=None, add=0.3, part="Waist", round_tip=False):
+        """Petals or jagged points hanging from the robe's hem."""
+        rows = self.robe_rows
+        y = rows[-1][0]
+        r = sorted(rows)
+        ys = [q[0] for q in r]
+        w, f, k = (float(np.interp(y + 1, ys, [q[i] for q in r])) for i in (1, 2, 3))
+        with self.m.at(part=part):
+            for i in range(count):
+                a = 2 * pi * (i + 0.5) / count
+                u = V(sin(a), 0, cos(a))
+                rad = 1 / np.sqrt((sin(a) / (w + add)) ** 2 + (cos(a) / ((f if cos(a) > 0 else k) + add)) ** 2)
+                p = u * rad + Y * (y + 2.5)
+                q = u * (rad + 1.6) + Y * (y - depth)
+                seg = width or 2 * pi * rad / count * 0.62
+                c = col if alt is None or i % 2 == 0 else alt
+                self.m.path([p, mix(p, q, 0.55), q], [seg, seg * (1.0 if round_tip else 0.8), seg * 0.5 if round_tip else 0.1], c, 0.2, 4, axis=V(cos(a), 0, -sin(a)))
+
+    def coat(self, col, length=40, panels=10, edge=None, flare=1.2, gap=1, vent=True, add=1.6, top=None, alt=None, back=1.0):
+        """Long coat skirts on the two thigh-following halves, open at the front (and a back vent)."""
+        b = self.b
+        top = b.hip_y + 3 if top is None else top
+        self._skirt_joints()
+        for k in range(panels):
+            a = (k + 0.5) * 360 / panels
+            if gap and (a < 360 / panels * gap * 0.75 or a > 360 - 360 / panels * gap * 0.75):
+                continue
+            t = radians(a)
+            u = V(sin(t), 0, cos(t))
+            s = 1 if sin(t) >= 0 else -1
+            pts = []
+            ln = length * (1 + (back - 1) * max(0.0, -cos(t)))
+            for i, y in enumerate(np.linspace(top, top - ln, 6)):
+                w, f, kk = b.girth_at(min(y, b.hip_y + 10), add if i == 0 else add + 0.6)
+                rad = max(w * abs(sin(t)), (f if cos(t) > 0 else kk) * abs(cos(t)))
+                if i:
+                    rad = self._clear(y, u, rad) + flare * (top - y) * 0.13
+                pts.append(u * rad + Y * y)
+            seg = 2 * pi * np.linalg.norm(pts[0][[0, 2]]) / panels * 0.6
+            c = col if alt is None or k % 2 == 0 else alt
+            with self.m.at(part="Skirt" + side(s)):
+                self.m.path(pts, [seg, seg * 1.15, seg * 1.22, seg * 1.25, seg * 1.25, seg * 1.2], c if k % 2 == 0 else tint(c, 0.92), 0.22, 4, axis=V(cos(t), 0, -sin(t)))
+                if edge is not None:
+                    self.m.path([p + u * 0.4 for p in pts[-2:]], [seg * 1.27, seg * 1.22], edge, 0.24, 4, axis=V(cos(t), 0, -sin(t)))
+
+    def flaps(self, col, length=34, width=9.0, edge=None, back=True, front=True, emblem=None, top=None, add=2.0):
+        """Front and back cloth panels (tabards, aprons, loincloths) on the Front and Back joints,
+        which swing out with whichever thigh leads, so the legs never pass through them."""
+        b = self.b
+        m = self.m
+        top = b.hip_y + 4 if top is None else top
+        for name, sgn, on in (("Front", 1, front), ("Back", -1, back)):
+            if not on:
+                continue
+            w0, f0, k0 = b.girth_at(top, add)
+            z0 = sgn * (f0 if sgn > 0 else k0)
+            m.joint(name, (0, b.hip_y + 2, z0), "Waist")
+            pts = []
+            for i, y in enumerate(np.linspace(top, top - length, 5)):
+                ht = b.hip_y - y
+                z = z0 + sgn * (max(0.0, ht) * 0.18 + 1.2 * (i > 0))
+                pts.append(V(0, y, z))
+            ws = [width, width * 1.04, width * 1.06, width * 1.08, width * 1.04]
+            m.path(pts, ws, col, 0.08, 4, axis=X)
+            if edge is not None:
+                m.path([p + V(0, 0, sgn * 0.35) for p in pts[-2:]], [ws[-2] + 0.3, ws[-1] + 0.3], edge, 0.12, 4, axis=X)
+            if emblem is not None and sgn > 0:
+                m.gem(pts[1] + V(0, 0, 0.9), 2.6, 3.4, emblem)
+
+    def chest_panel(self, col, y0, y1, w=10.0, add=2.2, back=False, part="Torso/armor", d=0.12):
+        """A stiff cloth panel over the chest or back (the top of a tabard or apron bib)."""
+        pts = []
+        for y in np.linspace(y0, y1, 6):
+            z = (-(self.back_at(y, add)) if back else self.front_at(y, add, 0.0))
+            pts.append(V(0, y, z))
+        ws = [w * (0.9 if i in (0, 5) else 1.0) for i in range(6)]
+        with self.m.at(part=part):
+            self.m.path(pts, ws, col, d, 4, axis=X)
+        return pts
+
+    # --- accessories ----------------------------------------------------------
+
+    def quiver(self, col, fletch=W, alt=TEAM, x=10.0, tilt=-22.0, y=120.0):
+        b = self.b
+        z = -self.back_at(y, 1.0) - 4.6
+        with self.m.at((x, y, z), R(-10, 0, tilt), part="Torso/prop"):
+            self.m.rod((0, -34, 0), (0, 13, 0), 6.4, col, n=10)
+            self.m.rod((0, 12, 0), (0, 16, 0), 7.0, G, n=10)
+            self.m.rod((0, -30, 0), (0, -27, 0), 6.8, G, n=10)
             for k in range(4):
-                a = V(-5 + 3 * k, 9, (-1) ** k * 3)
-                u = a + V(k * 3 - 3, 36 + 4 * (k % 2), 0)
-                rod(a, u, 0.84, B)
-                w([u - Y * 12, u - Y * 7, u + Y * 3], [0.6, 2.6, 0.1], TEAM if k % 2 else W, 0.5, 4)
-    for female in (True, False):
-        face(m, j, HAIR, SKIN, IRIS, female)
-    m.part = "Hat"
-    headgear(m, j, HAIR, CLOTH, EDGE, IRIS)
+                a = V(-4.5 + 3 * k, 14, (-1) ** k * 2.6)
+                u = a + V(k * 2.6 - 3.9, 22 + 3 * (k % 2), 0)
+                self.m.rod(a, u, 0.7, B, n=4)
+                self.m.path([u - Y * 9, u - Y * 5, u + Y * 2], [0.5, 2.3, 0.1], alt if k % 2 else fletch, 0.5, 4)
+        self.strap(L, (12 + x * 0.3, b.shoulder_y + 3), (-b.sx * 0.55, b.hip_y + 10), w=1.4, part="Torso/prop")
+
+    def satchel(self, col, s=-1, flap=None):
+        b = self.b
+        y = b.hip_y - 2
+        w, f, k = b.girth_at(y, 2.4)
+        with self.m.at((s * (w + 1.5), y, 2.0), R(0, s * 80, 0), part="Waist/prop"):
+            self.m.box(O, (5.5, 5.0, 2.4), col, bev=1.0)
+            self.m.box((0, 2.4, 1.2), (5.8, 2.8, 1.8), flap if flap is not None else tint(col, 0.8), bev=0.6)
+            self.m.ball((0, 1.2, 3.0), 0.8, G, n=6)
+        self.strap(tint(col, 0.85), (-s * 15, b.shoulder_y + 2), (s * (w - 2), b.hip_y + 6), w=1.3, part="Torso/prop")
+
+    def vials(self, s=1, colors=(Aq, JEWEL)):
+        b = self.b
+        y = b.hip_y + 1
+        w, f, k = b.girth_at(y, 2.0)
+        for i, c in enumerate(colors):
+            a = radians(30 + i * 22) * s
+            p = V(sin(a) * (w + 0.8), y, cos(a) * (f + 0.8))
+            with self.m.at(p, R(0, np.degrees(a), 0), part="Waist/prop"):
+                self.m.loft([(-7, 0, 0), (-5.6, 2.3, 2.3), (-1, 2.4, 2.4), (0.6, 1.3, 1.3), (3, 1.3, 1.3)], c, 8)
+                self.m.rod((0, 2.6, 0), (0, 4.4, 0), 1.6, Br, n=6)
+
+    def scarf(self, col, tails=2, length=48.0, wrap=True, edge=None, width=4.6):
+        """A scarf wound at the throat with tails streaming behind on the Mantle joint."""
+        b = self.b
+        m = self.m
+        y0 = b.shoulder_y + 6
+        if wrap:
+            neck = (5.6 if b.f else 7.0) * (1 + (b.g - 1) * 0.6)
+            with m.at(part="Torso"):
+                for i in range(2):
+                    y = y0 + i * 3.2 - 1
+                    r = neck + 2.6 - i * 0.4
+                    m.shell([(y - 1.8, r - 0.6, r - 0.6, r - 0.6, 0.4), (y - 1.2, r, r, r, 0.4), (y + 1.2, r, r, r, 0.4), (y + 1.8, r - 0.6, r - 0.6, r - 0.6, 0.4)], tint(col, 1 - 0.1 * i), n=16, sharp=0.9)
+        if "Mantle" not in m.pivots:
+            m.joint("Mantle", b.mantle)
+        for i in range(tails):
+            x = (i - (tails - 1) / 2) * 6
+            a = V(x * 0.6, y0, -6)
+            c = V(x * 1.2 + 3, y0 - length * 0.35, -20 - i * 2)
+            e = V(x * 1.6 + 6, y0 - length, -24 - i * 3)
+            m.path([a, c, e], [width, width * 1.08, width * 0.9], tint(col, 1 - 0.12 * i), 0.3, 6, axis=X)
+            if edge is not None:
+                m.path([mix(c, e, 0.8), e + V(0, -1.5, -0.3)], [width * 0.98, width * 0.92], edge, 0.34, 6, axis=X)
+
+    def sash(self, col, y=None, tails=True, s=1, h=3.2, add=1.8):
+        """A wide cloth sash around the waist with knotted tails on one hip."""
+        b = self.b
+        y = b.hip_y + 4 if y is None else y
+        rows = b.band(y - h, y + h, add)
+        with self.m.at(part="Waist/belt"):
+            r0, r1 = rows[0], rows[-1]
+            self.m.shell([(r0[0], r0[1] - 0.6, r0[2] - 0.6, r0[3] - 0.6), *rows, (r1[0], r1[1] - 0.6, r1[2] - 0.6, r1[3] - 0.6)], col, n=24, sharp=0.88)
+            if tails:
+                w, f, k = b.girth_at(y, add)
+                a = radians(52) * s
+                p = V(sin(a) * (w + 0.6), y, cos(a) * (f + 0.6))
+                self.m.ball(p, (2.6, 2.4, 1.6), tint(col, 1.1))
+        if tails:
+            with self.m.at(part="Waist/belt"):
+                for i in range(2):
+                    q = p + V(s * (1.5 + i * 1.6), -1.5, 1.2 - i * 0.8)
+                    self.m.path([q, q + V(s * (2 + i), -9, 1), q + V(s * (2.5 + i * 2), -19 - i * 4, 0)], [2.3, 2.6, 1.6], tint(col, 1 - 0.1 * i), 0.3, 4, axis=V(1, 0, 0))
+
+    def bandolier(self, col, ammo=G, s=-1):
+        b = self.b
+        pts = self.strap(col, (s * 15, b.shoulder_y + 2), (-s * (b.sx * 0.62), b.hip_y + 9), w=2.2)
+        with self.m.at(part="Torso/armor"):
+            for p in pts[1:-1]:
+                self.m.box(p + V(0, 0, 0.9), (1.0, 1.8, 0.9), ammo, bev=0.3)
+
+    def beads(self, col, big=None, count=16):
+        """A string of prayer beads hanging around the neck."""
+        b = self.b
+        with self.m.at(part="Torso/armor"):
+            for i in range(count):
+                a = (i / (count - 1) - 0.5) * 2.3
+                x = sin(a) * (b.sx * 0.55)
+                y = b.shoulder_y + 6 - (1 - cos(a)) * 0 - abs(sin(a * 0.5)) * 0 - (1 - abs(a) / 1.15) * 14
+                z = self.front_at(y, 2.0, x) + 0.8 if y < b.shoulder_y + 2 else 6.5
+                self.m.ball((x, y, z), 1.2 if i != count // 2 else 2.2, big if (big is not None and i == count // 2) else col, n=6)
 
 
-def braid(m):
-    b = m.ball
-    w = m.path
-    rod = m.rod
-    hair = HAIR
-    m.part = "Braid"
-    for direction in S:
-        nape = V(
-            (direction * 6, -7, -9),
-            (direction * 7, -9, -15),
-            (direction * 8, -13, -21),
-            (direction * 10, -18, -25),
-            (direction * 12, -23, -28),
-            (direction * 14, -28, -30),
-        )
-        w(nape, [2.3, 2.8, 2.8, 2.7, 2.4, 1.8], hair, n=7)
-        for i, p0 in enumerate(nape[1:]):
-            b(
-                p0 + X * direction * (-1) ** i,
-                (2.76, 3.2, 3.5),
-                tint(hair, 1 + 0.17 * (i % 2)),
-                R(-14, 0, direction * 31 * (-1) ** i),
-                n=7,
-            )
-        rod((direction * 14, -28, -30), (direction * 15, -31, -31), 2.6, G)
-        w(
-            [(direction * 15, -31, -31), (direction * 16, -34, -32), (direction * 17, -42, -33)],
-            [1.8, 3, 0.1],
-            hair,
-        )
+    def band(self, col, lo, hi, add=0.9, part="Torso"):
+        """A torso band (wrap top, cummerbund) that tapers into the body at both edges."""
+        rows = self.b.torso(add, lo=lo, hi=hi)
+        if len(rows) < 2:
+            rows = [(y, *self.b.girth_at(y, add)) for y in np.linspace(lo, hi, 4)]
+        r0, r1 = rows[0], rows[-1]
+        with self.m.at(part=part):
+            self.m.shell([(r0[0] - 0.4, r0[1] - 0.7, r0[2] - 0.7, r0[3] - 0.7), *rows, (r1[0] + 0.4, r1[1] - 0.7, r1[2] - 0.7, r1[3] - 0.7)], col, n=28, sharp=0.9, bust=self.b.bust(add))
+
+    def waist_belt(self):
+        """Belt placement for tunics: on the hips for men, cinched at the natural waist for
+        women, outside a worn coat so it still reads."""
+        if not self.b.f:
+            return {}
+        return dict(lo=96.5, hi=103.0, add=2.7)
+
+    def hat(self, fn, *args, hair="under", women=None, men=None, **kw):
+        """Headwear in head space on the kit's Hat piece. hair: "base" (the unit's usual cut
+        under it), "short" (the short cut), "under" (only HatHair) or "none". HatHair, in the
+        given style for each sex, goes on unnamed units."""
+        with self.m.at(part="Hat"):
+            fn(self.m, *args, **kw)
+        self.meta["hair"] = hair
+        style = women if self.b.f else men
+        if style:
+            hat_hair(self.m, style)
 
 
-def prim(j):
-    return j in ("priest", "white_mage")
+# --- designs ----------------------------------------------------------------------
 
 
-def face(m, j, hair, skin, eye, fem):
-    b = m.ball
-    w = m.path
-    rod = m.rod
-    lo = m.loft
-    tor = m.tor
-    pl = m.plate
-    gob = j == "goblin"
-    vamp = j == "vampire"
-    zom = j == "zombie"
-    with m.at(part="FaceF" if fem else "FaceM"):
-        # narrower jaw and visible bridge, cheekbones and orbit
-        lo(
-            [
-                (-12, 4.1 if fem else 5.6, 4.5, 4.3),
-                (-10, 7 if fem else 8.3, 7.6, 2.1),
-                (-5, 9.6, 9.5, 1),
-                (-1, 10.2, 10.3, 0.2),
-                (2, 10.5, 10.6),
-                (8, 9.8, 10.4, -0.8),
-                (11, 7.9, 8.8, -1),
-                (13.7, 3, 4, -1),
-            ],
-            skin,
-            16,
-            sharp=0.72,
-            sm=0.94,
-        )
-        sh = tint(skin, 0.77)
-        w(
-            [(0, 4, 10), (0, 0, 10.7), (0, -3.8, 12.2 if not gob else 16), (0, -4.7, 10.9)],
-            [1.1, 1.47, 1.8, 1.9],
-            tint(skin, 1.04),
-            0.85,
-            5,
-            sm=0.28,
-        )
-        for s in S:
-            if gob or j == "elf" or vamp:
-                w(
-                    [(8 * s, -2, 0), (13 * s, 0, 0), (s * (27 if gob else 21), 10, -5)],
-                    [3.5, 4, 0.1],
-                    skin,
-                    0.48,
-                    6,
-                    Y,
-                )
-                w(
-                    [(10 * s, -1, 1.6), (13 * s, 0, 2), (s * (23 if gob else 18), 7, -2)],
-                    [2, 2, 0.06],
-                    sh,
-                    0.26,
-                    5,
-                    Y,
-                )
-            else:
-                b((10 * s, -2, 0), (1.9, 3.3, 2.3), skin, R(0, 0, -14 * s))
-            if j in ("brawler", "elf", "time_caster") or (gob and s == 1):
-                tor((12 * s, -5, 0), 2.8, 0.68, G)
-            with m.at((4.9 * s, 0.3, 9.6), R(0, 17 * s, 9 * s)):
-                m.feature = 1
-                pl(
-                    [(-3.75, 1.3, 0), (2.9, 1.4, 0), (3.4, 0, 0), (0, -1.8, 0), (-3.5, -0.25, 0)],
-                    D,
-                    0.9,
-                    1.25,
-                )
-                if not (zom and s < 0):
-                    m.feature = 2
-                    b((0, -0.32, 0.84), (2.79, 1.03, 0.62), W if not (vamp or gob) else eye, n=8)
-                    b((-s * 0.26, -0.29, 1.29), (1.05, 1.01, 0.37), D if not vamp else JEWEL, n=8)
-                    if not vamp:
-                        b((-s * 0.31, -0.39, 1.59), (0.63, 0.64, 0.14), eye, n=8)
-                    b((-0.48 - s * 0.2, 0.1, 1.78), 0.21, W, n=6)
-                m.feature = 3
-                w(
-                    [(-s * 3.5, 0.87, 0.46), (0, 1.78, 0.89), (s * 2.8, 1.72, 0.7), (s * 4, 1.1, -0.2)],
-                    [0.76, 1.17, 0.83, 0.08],
-                    tint(hair, 0.46),
-                    0.93,
-                    5,
-                    Y,
-                )
-                m.feature = 0
-                if j in ("brawler", "goblin", "zombie", "elf"):
-                    for k in range(2):
-                        rod(
-                            (1 * s, -2.5 - k * 1.5, 0.56),
-                            (3.6 * s, -1.8 - k * 1.5, 0.1),
-                            0.35,
-                            W if not zom else D,
-                            5,
-                        )
-            if vamp:
-                w([(s * 3, -6, 10), (s * 3, -9, 10.4)], [1, 0.01], W, n=5)
-        if not fem and j in ("wizard", "hedge_mage", "brigand"):
-            m.part = "Beard"
-            for i in range(-3, 4):
-                long = 18 if j == "wizard" else 9 if j == "hedge_mage" else 3
-                w(
-                    [
-                        (i * 2.6, -5, 9 - 0.43 * i * i),
-                        (i * 2.55, -10, 10 - i * i * 0.4),
-                        (i * 1.4, -12 - long * (1 - 0.056 * i * i), 14 - 0.56 * i * i),
-                    ],
-                    [2, 3.65, 0.03],
-                    tint(hair, 1 - 0.08 * (i % 3)),
-                    0.86,
-                    6,
-                )
-            for s in S:
-                w(
-                    [(0, -5, 11), (s * 4, -6, 12), (s * 9, -12, 10)],
-                    [1.3, 2.35, 0.1],
-                    tint(hair, 1.13),
-                    0.75,
-                    6,
-                    Y,
-                )
-        if zom:
-            rod((-8, 8, 7), (6, 4, 11), 0.5, B)
-            for i in range(-2, 3):
-                rod((i * 2.7, 5 - i * 0.8, 10), (i * 2.7, 8 - i * 0.8, 9), 0.4, Black)
-    with m.at(part="HairF" if fem else "HairM"):
-        if gob:
-            for k in range(8):
-                w(
-                    [(0, 11, 6 - 2 * k), (0, 15, 7 - 2.8 * k), (0, 27 - k * 1.6, -2 - 3 * k)],
-                    [2.6, 4, 0.05],
-                    tint(hair, 1.26 - 0.09 * (k % 3)),
-                    0.73,
-                )
-        else:
-            with m.at((0, 2, -3), R(-27, 0, 0)):
-                lo([(-10, 7.5, 6), (-5, 11, 10.5), (3, 11.9, 12.7), (11, 10.2, 9.7), (14, 4, 5)], hair, 12)
-            for i in range(-3, 4):
-                x = i * 2.8
-                w(
-                    [
-                        (x, 13, -1),
-                        (x + 1.5, 16 - i * i * 0.36, 6),
-                        (x + 2, 10, 10 - i * i * 0.41),
-                        (x - 3, 4 + i * i * 0.39, 11.4 - i * i * 0.28),
-                    ],
-                    [2.6, 3.75, 3.37, 0.02],
-                    tint(hair, 1.18 - 0.12 * (i % 3)),
-                    0.62,
-                    5,
-                )
-            for s in S:
-                for k in range(4):
-                    w(
-                        [
-                            (7 * s, 11, 5 - 3 * k),
-                            (s * 10.6, 6, 5 - 3 * k),
-                            (s * (9.8 + 1.5 * k), -4 - (6 if fem else 1) * k / 3, 5 - 4.5 * k),
-                        ],
-                        [3.2, 3.4, 0.01],
-                        tint(hair, 1.25 - 0.08 * k),
-                        0.76,
-                        5,
-                        Z,
-                    )
-                if vamp:
-                    for k in range(3):
-                        w(
-                            [(0, 9, 8), (8 * s, 14, -k * 3), (s * (17 + k * 2), 20 - k * 4, -10)],
-                            [4, 5, 0.02],
-                            hair,
-                            0.8,
-                            6,
-                            Y,
-                        )
-            if j in ("brawler", "time_caster", "squire", "chemist", "knight", "elf", "white_mage"):
-                q = V(0, 12, -10) if j not in ("white_mage", "elf") else V(0, 0, -11)
-                rod(q, q - Z * 5, 4, G)
-                for i in range(-2, 3):
-                    if j in ("elf", "white_mage"):
-                        w(
-                            [
-                                q - 4 * Z,
-                                (i * 2, -4, -18),
-                                (i * 3, -19, -20),
-                                (i * 4 + 3, -48 + 4 * abs(i), -31),
-                            ],
-                            [2.6, 4, 3.8, 0.1],
-                            tint(hair, 1.27 - 0.1 * (i % 3)),
-                            0.86,
-                            6,
-                        )
-                    else:
-                        w(
-                            [
-                                q - 4 * Z,
-                                (i * 2, 17 - i * i, -22),
-                                (i * 3, 6 - i * i, -31),
-                                (i * 3 + 4, -16 - i, -33),
-                            ],
-                            [2, 4.3, 3.6, 0.1],
-                            tint(hair, 1.27 - 0.1 * (i % 3)),
-                            0.93,
-                            6,
-                        )
+def people(m, sex):
+    from foes import FOES
+    from jobs import DESIGNS
 
-
-def helmet(m, crest=True):
-    lo = m.loft
-    pl = m.plate
-    w = m.path
-    rod = m.rod
-    b = m.ball
-    co = METAL
-    if crest:
-        lo(
-            [
-                (-12, 9, 10, -0.5),
-                (-8, 11.5, 12.5),
-                (1, 12.1, 13.4),
-                (5, 12, 13.1),
-                (11, 10.1, 11.2),
-                (15, 4, 5),
-            ],
-            Ir,
-            12,
-            sharp=0.77,
-        )
-    lo([(3, 13.35, 15), (5, 14, 15), (11, 12.7, 13.5), (16, 8, 9), (19, 0.35, 0.5)], co, 12, sharp=0.92)
-    lo([(2.9, 14, 15.8), (4, 14.9, 16.4), (5.7, 14.5, 16.2)], TRIM, 12)
-    if crest:
-        lo([(-12, 9.8, 11, 1), (-9, 12, 13, 1), (-2, 13.2, 15, 2), (-1.1, 13.4, 15.3, 2)], co, 10)
-        for s in S:
-            pl([(0, 3, 16), (s * 11, 4.3, 10), (s * 10, -1, 12), (0, -1.8, 17.4)], Black, 1, 0.1)
-            pl([(s * 0.6, -1.6, 17.8), (s * 10.5, -0.4, 12), (s * 8, -10.7, 10), (0, -14, 13)], co, 2, 0.65)
-            for i in range(3):
-                x = 2.4 + i * 2.6
-                w(
-                    [(s * x, -3, 18 - 0.53 * x), (s * (x - 0.3), -10 + i, 15.55 - 0.52 * x)],
-                    [0.71, 0.4],
-                    Black,
-                    1,
-                    5,
-                )
-            w([(s * 1.4, 0.3, 17), (s * 6, 1.3, 14.9), (s * 10, 2, 12)], [0.26, 0.55, 0.15], Fy, n=5, axis=Y)
-    else:
-        lo([(-12, 10, 6, -6), (-4, 13, 9, -5), (5, 13, 10, -4)], Ir, 12)
-        for s in S:
-            w(
-                [(s * 11, 4, 4), (s * 12, -2, 3), (s * 10, -9, 5), (s * 9, -13, 8)],
-                [4, 4, 3.5, 0.3],
-                co,
-                1.2,
-                6,
-                axis=Z,
-            )
-            w([(s * 11, 3, 9), (s * 11, -6, 8), (s * 9, -12, 8)], [0.72, 1.26, 0.09], TRIM, n=5)
-        m.gem((0, 6, 16.4), 2.1, 3, TEAM)
-    if crest:
-        w(
-            [(0, 16, -8), (0, 19, 0.2), (0, 14, 11), (0, 4, 16.5), (0, -4, 18), (0, -12, 13)],
-            [1.5, 1.9, 1.6, 1.9, 1.3, 0.1],
-            TRIM,
-            0.78,
-            5,
-        )
-    for s in S:
-        with m.at((s * 13, 0, 0), R(0, s * 90, 0)):
-            b(O, (4.5, 4.5, 1.8), TRIM)
-            m.gem((0, 0, 1.4), 2, 3, TEAM)
-            for i in range(3):
-                w(
-                    [(0, 0 - i * 3, 0), (6, 2 - i * 4, 1), (14 - i * 1.5, 5 - i * 5, 2)],
-                    [2, 3, 0.08],
-                    TRIM if i == 0 else co,
-                    0.5,
-                    4,
-                    Y,
-                )
-    if crest:
-        rod((0, 15, -2), (0, 24, -2), 3.8, TRIM)
-        for i in range(9):
-            x = (i - 4) * 0.9
-            h = i * 0.8
-            w(
-                [
-                    (0, 21, -2),
-                    (x, 28 + h, -4),
-                    (x * 1.5, 27 + h, -15),
-                    (x * 1.6, 20 + h, -26),
-                    (x * 1.5, 1 + 1.7 * h, -30 - h),
-                    (x, 3 * h - 16, -26 - 2 * h),
-                ],
-                [2, 3.5, 4.8, 3.6, 2.6, 0.1],
-                tint(TEAM, 0.64 + i * 0.073),
-                0.85,
-                6,
-            )
-        m.gem((0, 7, 16.3), 2.4, 3.7, TEAM)
-
-
-def headgear(m, j, hair, cl, ed, eye):
-    if j == "knight":
-        return helmet(m)
-    b = m.ball
-    lo = m.loft
-    pl = m.plate
-    w = m.path
-    rod = m.rod
-    tor = m.tor
-    gem = m.gem
-    if j in ("goblin", "zombie", "vampire"):
-        return
-    # close-cut hair gasket only under open crowns
-    if j not in ("brawler", "brigand", "elf", "chemist", "white_mage"):
-        with m.at((0, 3, -3), R(-28, 0, 0)):
-            lo([(-10, 7, 7), (-4, 11, 10), (5, 11.8, 11.7), (10, 7, 7)], hair, 12)
-    if j == "squire":
-        lo([(4, 11, 12), (6, 12.6, 13), (9, 12, 13)], B, 12)
-        lo(
-            [(6, 12.6, 13), (9, 17, 14, -1, 2), (13, 17, 14, -2, 4), (16, 10, 10, -1, 3), (17, 1, 2, 0, 4)],
-            cl,
-            12,
-        )
-        w([(-8, 7, 11), (-14, 14, 7), (-22, 23, -2)], [1, 3.4, 0.01], W, 0.4, 4, axis=Y)
-        gem((-8, 8, 11), 2.6, 3.6, TEAM)
-    if j in ("brawler", "brigand", "elf", "chemist", "white_mage"):
-        with m.at((0, 3, -3), R(-30, 0, 0)):
-            lo([(-11, 5, 6), (-4, 11.6, 11), (4, 12.4, 12.5), (11, 9, 9), (13, 2, 1)], hair, 14)
-        if j == "brawler":
-            rod((0, 12, -4), (0, 19, -6), 4.5, G)
-            for i in range(5):
-                w(
-                    [(0, 18, -6), (i - 2, 25, -9 - i), (i * 2 - 4, 25, -20), (i * 2 - 5, 6 - i * 2, -34)],
-                    [3, 4, 5, 0.02],
-                    tint(hair, 1.32 - 0.11 * i),
-                    0.91,
-                    7,
-                )
-        for s in S:
-            if j in ("white_mage", "chemist", "elf"):
-                for i in range(7):
-                    b(
-                        (s * (11.5 + sin(0.8 * i) + 0.87 * (i % 2)), -3.9 * i, 2 + i * 1.85),
-                        (2.86, 4.6, 3.2),
-                        tint(hair, 1 + 0.1 * (i % 2)),
-                        R(0, 0, s * 28 * (-1) ** i),
-                        n=7,
-                    )
-                rod((s * 11, -24, 13), (s * 11, -27, 14), 2.5, G)
-                w([(s * 11, -26, 14), (s * 11, -29, 15), (s * 13, -36, 16)], [2, 3.2, 0.1], hair)
-        lo(
-            [(3, 12.4, 13), (5, 13, 14), (9, 12, 13)],
-            ed if j == "white_mage" else TEAM if j != "elf" else cl,
-            14,
-        )
-        gem((0, 6, 13.8), 2.1, 3, eye)
-        if j == "chemist":
-            for s in S:
-                with m.at((s * 6.3, 8, 11), R(-16, 24 * s, 0)):
-                    rod((0, 0, -4), (0, 0, 4), 6, Ir, 12)
-                    tor((0, 0, 4), 5.6, 1.2, G)
-                    b((0, 0, 4), (5, 5, 1.9), "147d89m", n=12)
-                    rod((-2, 2.8, 5.8), (-3, 1, 5.8), 0.5, Aq)
-            for k in range(4):
-                b((0, 7 + k * 2, -12), (8 - k, 7, 7), hair)
-        if j in ("elf", "white_mage"):
-            for i in range(9):
-                with m.at(r=R(0, 40 * i, 0)):
-                    l = 21 if i % 3 == 0 else 14
-                    w(
-                        [(0, 6, 11), (0, 13, 12.2), (0, l + 3, 15)],
-                        [2.8, 5.5, 0.02],
-                        cl if j != "elf" else ed,
-                        0.51,
-                        5,
-                    )
-                    w([(0, 7, 12), (0, 12, 15), (0, l, 15.6)], [0.7, 1, 0.01], G, 0.7, 4)
-            gem((0, 8, 15.3), 3, 5, JEWEL)
-    if j in ("fletcher", "brigand_archer"):
-        lo([(-11, 13, 9, -6), (2, 15, 11, -5), (10, 14, 13, -4), (17, 9, 9, -5), (20, 1, 1, -12)], cl, 12)
-        for s in S:
-            w(
-                [(0, 7, 15), (s * 9, 7, 11), (s * 13, 1, 6), (s * 14, -9, 2), (s * 16, -21, 4)],
-                [2, 4.4, 5.6, 6, 9],
-                cl,
-                0.93,
-                7,
-            )
-            w(
-                [(0, 6, 15), (s * 9, 5, 14), (s * 12, 0, 10), (s * 12, -12, 10), (s * 16, -18, 12)],
-                [0.24, 1.1, 0.96, 1.3, 0.2],
-                ed,
-                n=6,
-            )
-        pl([(-14, 7, 8), (0, 5, 16), (14, 7, 8), (8, 15, 5), (0, 20, -4), (-8, 15, 5)], cl, 4, 4, (0, 13, 10))
-        w([(10, 8, 9), (16, 16, 2), (24, 28, -4)], [0.7, 4, 0.02], W, 0.33, 4, Y)
-        gem((0, 9, 16), 1.9, 3, G2)
-        w([(-10, -3, 6), (0, -6, 11), (10, -3, 6)], [3, 6, 3], Mar, 0.58, 7, Y)
-    if j == "priest":
-        lo([(4, 12, 13), (9, 14, 14), (20, 13, 11), (30, 1.5, 6)], W, 8)
-        for s in S:
-            pl([(0, 5, 15), (s * 13, 9, 9), (s * 12, 23, 6), (0, 32, 8)], W, 2, 1.1)
-            w([(0, 4, 16), (s * 12, 11, 10), (s * 17, 25, 3)], [1.6, 2.4, 0.15], G, 0.77, 5, Y)
-            w(
-                [(s * 10, 8, -7), (s * 15, -4, -10), (s * 19, -32, -14), (s * 27, -46, -12)],
-                [3, 4.5, 4, 0.02],
-                ed,
-                0.35,
-                5,
-            )
-        gem((0, 16, 14), 4, 7, JEWEL)
-    if j in ("wizard", "hedge_mage"):
-        lo([(5, 25, 23), (6, 28, 25), (8, 24, 22), (10, 14, 15)], cl, 16, fold=0.046)
-        lo([(5, 27, 24), (6.3, 28.6, 25.7), (7, 28, 25)], G, 16, fold=0.046)
-        lo(
-            [(6, 15, 16), (17, 12, 12, -2), (30, 7, 8, -6, 2), (36, 4, 4, -9, 7), (33, 0.1, 0.1, -14, 17)],
-            cl,
-            10,
-        )
-        lo([(8, 15.3, 16.3), (13, 13.7, 14.7, -0.8)], ed, 14)
-        gem((0, 11, 15.6), 3, 5, "cd67ffg")
-        for s in S:
-            for i in range(3):
-                gem((s * (i * 3 + 1), 24 - i * 3, 5 + i * 1.2), 0.72, 1.8, G2, None)
-    if j == "time_caster":
-        lo([(4, 12, 14), (8, 14, 15), (14, 13, 13), (18, 9, 10), (19, 0, 0)], cl)
-        tor((0, 10, 1), 18, 1.15, G, R(64, 0, -30))
-        for s in S:
-            w([(s * 10, 8, -1), (s * 15, 0, 0), (s * 17, -20, 0)], [4, 5, 0.1], hair, 0.7)
-        rod((0, 9, 10), (0, 9, 15), 8, ed, 20)
-        tor((0, 9, 15), 8, 1, G2)
-        for i in range(12):
-            a = V(sin(i * pi / 6), cos(i * pi / 6), 0)
-            rod((0, 9, 15) + a * 5.8, (0, 9, 15) + a * 7, 0.43, G2, n=4)
-        for t in [(-3, 11, 16), (2, 14, 16)]:
-            rod((0, 9, 16), t, 0.55, W)
-        gem((0, 9, 16), 1, 1, Aq)
+    j = m.id.split("~")[0]
+    b = Body(sex, BUILDS.get(j, "std"), STANCES.get(j, "std"))
+    look = Look(m, b, j)
+    look.start()
+    design = DESIGNS.get(j) or FOES.get(j) or DESIGNS["squire"]
+    design(look)
+    if "Insignia" not in m.pivots and j != "zombie":
+        look.clasp()
+    look.meta.setdefault("mantle", [float(v) for v in b.mantle])
+    m.meta = look.meta

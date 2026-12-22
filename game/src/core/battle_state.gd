@@ -26,8 +26,9 @@ extends RefCounted
 ##              triggers: "start", "round:<n>" (every unit that started the battle has
 ##              finished n turns; knocked-out countdown turns count), "ko:<unit_id>",
 ##              "victory", "defeat"
-##              commands: {"say": speaker, "text": "...", "mood": one of MOODS (the speaker's
-##                        face, default "neutral")}, {"wait": seconds}, {"focus": unit}
+##              commands: {"say": speaker, "text": "...", "mood": one of MOODS (how the
+##                        speaker's portrait acts the line, default "neutral"; see DialogEmotes in
+##                        src/battle/dialog_emotes.gd)}, {"wait": seconds}, {"focus": unit}
 ##                        (scene only), {"steal": item, "from": unit, "by": unit},
 ##                        {"flee": unit}, {"arrive": unit_id, "cell": [x, z]}, {"flag": name}
 ##              unit refs: a unit id, or for "ko:" events "$attacker", "$victim" and "$enemy"
@@ -42,7 +43,16 @@ extends RefCounted
 
 const COMMANDS: PackedStringArray = ["say", "wait", "focus", "steal", "flee", "arrive", "flag"]
 const CONTEXT_REFS: PackedStringArray = ["$attacker", "$victim", "$enemy"]  # only in "ko:" events
-const MOODS: PackedStringArray = ["neutral", "joy", "worry"]  # dialogue faces
+## Dialogue moods, each a portrait emote in src/battle/dialog_emotes.gd.
+const MOODS: PackedStringArray = [
+	"neutral", "calm", "serious", "determined", "confident", "proud", "smug", "thinking", "curious",
+	"joy", "laugh", "excited", "cheer", "relieved", "warm", "wink", "taunt", "cackle", "evil_laugh",
+	"worry", "sad", "cry", "pleading", "embarrassed", "ashamed", "nervous", "scared", "pain",
+	"exhausted", "weak", "sleepy", "sigh",
+	"annoyed", "angry", "furious", "menace", "disgust", "shout",
+	"surprised", "shocked", "confused", "skeptical", "dizzy",
+	"nod", "shake", "shrug", "whisper", "bow", "look_around",
+]
 const SELECTOR_KEYWORDS: PackedStringArray = ["any", "ally", "enemy"]
 const NOWHERE := Vector2i(-1, -1)
 const ITEM_COMMANDS: PackedStringArray = ["item", "throw"]  # battle commands a passive unlocks

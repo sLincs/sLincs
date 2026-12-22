@@ -30,12 +30,18 @@ func test_every_battle_unit_with_art_has_a_walk_and_faces() -> void:
 		sorted.sort()
 		check_eq(drawn, sorted, unit_id + " is drawn in exactly the gear it starts with")
 		check(art.walk(unit_id, outfit) != null, unit_id)
-		for mood in BattleState.MOODS:
+		for mood in CharacterArt.FACE_MOODS:
 			var bubble := art.face(unit_id, outfit, mood) as AtlasTexture
 			check(bubble != null, "%s %s" % [unit_id, mood])
 			check_eq(bubble.region.size, Vector2(160, 180))
 	check(art.face("pip", 0, "joy").region != art.face("pip", 1, "joy").region, "the uniform has its own faces")
 	check_eq(art.face("pip", 1, "sulk").region, art.face("pip", 1, "neutral").region, "unknown moods look neutral")
+	check_eq(art.face("pip", 1, "laugh").region, art.face("pip", 1, "joy").region, "a laugh borrows the joyful face")
+	check_eq(art.face("pip", 1, "scared").region, art.face("pip", 1, "worry").region)
+	for mood in BattleState.MOODS:
+		check(CharacterArt.face_mood(mood) in CharacterArt.FACE_MOODS, mood)
+	for mood in CharacterArt.JOYFUL + CharacterArt.TROUBLED:
+		check(mood in BattleState.MOODS, "%s is a dialogue mood" % mood)
 
 
 func test_a_kept_leather_cap_stays_in_the_portrait() -> void:
@@ -56,7 +62,7 @@ func test_lincs_shows_his_hair_in_dialogue_and_keeps_the_map_avatar() -> void:
 	var db := GameData.load_all()
 	var hero := BattleUnit.from_data(db, "lincs")
 	var look := art.dressed(db, hero.data_id, hero.job, hero.equipment)
-	for mood: String in BattleState.MOODS:
+	for mood: String in CharacterArt.FACE_MOODS:
 		var plain := art.face("lincs", 0, mood).get_image().get_data()
 		check(art.dressed_face(look, mood).get_image().get_data() == plain, mood)
 		check(art.face("lincs", 1, mood).get_image().get_data() == plain, "direct bubble preview")

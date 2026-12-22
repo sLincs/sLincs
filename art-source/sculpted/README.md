@@ -19,7 +19,11 @@ Edit [equipment.json](../../game/art/sculpted/equipment.json) using the item ID 
 
 ## Make a new shape
 
-Work in [gear.py](gear.py) for equipment, [people.py](people.py) for faces and uniforms, and [creatures.py](creatures.py) for monsters. [mesh.py](mesh.py) provides the modeling tools. The bind pose faces +Z with +Y up. Dimensions are in centimeters. Define joints parent first. Gear uses the local origin of its socket. Model one shoulder, boot, glove or greave on the wearer's left and the game mirrors it on the right.
+Work in [gear.py](gear.py) for equipment and [creatures.py](creatures.py) for monsters. People are built in layers: [body.py](body.py) holds the proportions of each sex and build, [heads.py](heads.py) the faces, eyes and hair, [hats.py](hats.py) the job headwear, [jobs.py](jobs.py) one design per job and [foes.py](foes.py) the story enemies (Elf, Vampire, Zombie, Brigand, Brigand Archer, Hedge Mage, Goblin). [people.py](people.py) provides the garment helpers those designs call (robes, coats, flaps, capes, sashes, quivers) and assembles each kit. [mesh.py](mesh.py) provides the modeling tools.
+
+Keep every job's silhouette its own: a new job needs new garments or headwear, not a recolor. Women get their own cut from the same design: `Body` gives them a bust and waist, belts cinch at the natural waist (`waist_belt`), and `hat(..., women=...)` picks their hair under headwear. Kit pieces follow three naming rules. `<joint>/<slot>` (such as `ShinL/feet` or `Torso/armor`) is hidden while that equipment slot is filled, so a worn boot or breastplate replaces the kit's own instead of clipping through it. `<joint>/<slot>.<field>` is hidden only when the worn recipe has that field. `<joint>/prop` (quivers, satchels, holsters) always shows and stays out of the gear fit. Every design gets an Insignia joint, a team jewel at the throat unless the design adds its own, because amulets hang there.
+
+The bind pose faces +Z with +Y up. Dimensions are in centimeters. Define joints parent first. Gear uses the local origin of its socket. Model one shoulder, boot, glove or greave on the wearer's left and the game mirrors it on the right.
 
 The builder uses Python 3 with NumPy, as in the Stage 1 art tools, and the pinned Godot executable. From the repository root run
 
