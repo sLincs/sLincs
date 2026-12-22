@@ -444,11 +444,14 @@ def heroes(m):
     for i in range(11):
         a = 2 * pi * i / 11
         b((sin(a) * 8, 18 + cos(a) * 8, -18), (6, 6, 9), tint(HAIR, 1.59 - 0.16 * (i % 4)), n=9)
+    # Pip's fringe spills over the band of a cap or goggles but stays above the brows.
     m.part = "Curls"
-    for i in range(7):
+    for i in range(9):
+        k = i - 4
+        big = i % 2
         b(
-            (i * 3 - 9, 3.3 + 0.42 * (i % 3), 10.4 - 0.46 * (i - 3) ** 2),
-            (3.1, 2, 2.6),
+            (k * 2.35, 4.8 + 0.35 * (i % 3) + 0.25 * big, 12.2 - 0.25 * k * k - 0.5 * big),
+            (2.7 + 0.4 * big, 1.65 + 0.35 * big, 2.5),
             tint(HAIR, 1 + 0.15 * (i % 3)),
             n=9,
         )
